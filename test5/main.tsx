@@ -55,6 +55,7 @@ export function App() {
   const upPool = funded ? 475 : 25, downPool = funded ? 500 : 0;
   const selectedPool = side === 'UP' ? upPool : downPool;
   const payout = funded && valid ? Math.max(stake, stake / (selectedPool + stake) * (upPool + downPool + stake) * .95) : undefined;
+  const payoutMultiplier = payout === undefined ? undefined : payout / stake;
   const change = quote ? (quote.price - quote.target) / quote.target : undefined;
   useEffect(() => {
     const update = () => setOnline(navigator.onLine);
@@ -464,7 +465,7 @@ export function App() {
         </div>
       </div>
       <div ref={payoutBox} className="payout box" data-funded={funded}>
-        <div className="payout-row"><span className="estimate-label"><button type="button" className="help-link estimate-info" aria-haspopup="dialog" aria-label="About estimated payout if you win" onClick={() => setDialog('payout')}><Icon name="PoolInfoIcon"/>Estimated payout if you win</button></span><strong>{payout === undefined ? '—' : payout.toFixed(2) + ' USDT'}</strong></div>
+        <div className="payout-row payout-with-multiplier"><span className="estimate-label"><button type="button" className="help-link estimate-info" aria-haspopup="dialog" aria-label="About estimated payout if you win" onClick={() => setDialog('payout')}><Icon name="PoolInfoIcon"/><span>Estimated payout if you win</span></button>{payoutMultiplier !== undefined && <span className="payout-multiplier" aria-label={payoutMultiplier.toFixed(2) + ' times your entry amount'}>×{payoutMultiplier.toFixed(2)}</span>}</span><strong>{payout === undefined ? '—' : payout.toFixed(2) + ' USDT'}</strong></div>
         <hr/>{funded ? <div className="payout-row"><span className="estimate-label"><button type="button" className="help-link estimate-info" aria-haspopup="dialog" aria-label="About estimated profit" onClick={() => setDialog('profit')}><Icon name="PoolInfoIcon"/>Estimated profit</button></span><strong className="profit">{payout === undefined ? '—' : '+' + (payout - stake).toFixed(2) + ' USDT'}</strong></div> : <><h3>Waiting for the opposite side</h3><p>Both sides need funds for the round to run.</p></>}
       </div>
       {!funded && <p className="payout-note"><Icon name="PoolInfoIcon"/>Payout appears once both sides have funds.</p>}

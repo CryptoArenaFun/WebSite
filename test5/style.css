@@ -305,3 +305,15 @@ body {padding-inline:env(safe-area-inset-left,0px) env(safe-area-inset-right,0px
 .pool-balance-labels > span {min-width:0; overflow-wrap:anywhere}
 .pool-balance-up-label {color:#16d68a}
 .pool-balance-down-label {color:#eb475c; text-align:right}
+
+/* Test5: compact payout multiplier beside the existing estimate label. */
+.payout-with-multiplier {height:auto;min-height:2.4375rem}
+.payout-with-multiplier > .estimate-label {display:flex;align-items:center;gap:0.75em;min-width:0}
+.payout-with-multiplier .estimate-info {flex:0 1 auto;min-width:0}
+.payout-with-multiplier .estimate-info > span {min-width:0;line-height:1.25}
+.payout-multiplier {
+  display:inline-flex;align-items:center;justify-content:center;flex:none;
+  padding:0.14em 0.62em;border:1px solid #32658e;border-radius:999px;
+  background:#102131;color:#eef2f7;font-size:0.86em;font-weight:600;
+  line-height:1.15;white-space:nowrap;font-variant-numeric:tabular-nums;
+}
