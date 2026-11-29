@@ -258,7 +258,7 @@ body {padding-inline:env(safe-area-inset-left,0px) env(safe-area-inset-right,0px
   mask-image:url('/test4-assets/imgDownIdleArrow.svg');
 }
 
-/* Connection placeholder is not a price series or Target line. */
+/* Test5 only: connection placeholder is not a price series or Target line. */
 .chart-loading{position:absolute;inset:0;z-index:1;pointer-events:none;opacity:0;visibility:hidden;transition:opacity 180ms ease,visibility 180ms;overflow:hidden;color:#aab6c7}
 .chart-loading[data-show=true]{opacity:1;visibility:visible;transition:none}
 .chart-loading-line{position:absolute;left:0;right:0;top:46%;height:2px;overflow:hidden;background:rgba(146,155,164,.25)}
@@ -282,3 +282,26 @@ body {padding-inline:env(safe-area-inset-left,0px) env(safe-area-inset-right,0px
 .plot[data-chart-loading=true] .price-axis,
 .plot[data-chart-loading=true] .time-axis{visibility:hidden!important}
 .chart-loading[data-show=false]{transition:none}
+
+/* Test5: pool distribution with one total and proportional UP/DOWN segments. */
+.pool-details > .pool-balance-card {
+  display:flex; flex-direction:column; align-items:stretch; justify-content:flex-start;
+  height:auto; min-width:0; gap:0.875rem;
+  padding:1.125rem 1.25rem;
+  border:0.078125rem solid #364453; border-radius:0.9375rem;
+  background:#1b2733;
+}
+.pool-balance-total,.pool-balance-labels {
+  display:flex; align-items:center; justify-content:space-between; gap:0.625rem;
+  font-size:clamp(11px,1.375rem,22px); line-height:1.25;
+}
+.pool-balance-total > span {color:#aab6c7}
+.pool-balance-total > strong {color:#eef2f7; font-weight:700; white-space:nowrap; font-variant-numeric:tabular-nums}
+.pool-balance-track {display:flex; width:100%; height:clamp(7px,0.875rem,14px); border-radius:999px; overflow:hidden; background:#364453; flex:none}
+.pool-balance-track > span {display:block; flex:none; height:100%}
+.pool-balance-up {background:#16d68a}
+.pool-balance-down {background:#eb475c}
+.pool-balance-labels {font-weight:600; font-variant-numeric:tabular-nums; align-items:flex-start}
+.pool-balance-labels > span {min-width:0; overflow-wrap:anywhere}
+.pool-balance-up-label {color:#16d68a}
+.pool-balance-down-label {color:#eb475c; text-align:right}
