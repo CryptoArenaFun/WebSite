@@ -16,6 +16,12 @@ const money = (value?: number) => value === undefined ? '—' : new Intl.NumberF
 const time = (value: number) => new Intl.DateTimeFormat('en-GB', {hour:'2-digit',minute:'2-digit'}).format(value * 1000);
 const asset = (name: string) => '/test4-assets/img' + name + '.svg';
 function Icon({name, className = ''}: {name: string; className?: string}) { return <img className={'icon ' + className} src={asset(name)} alt="" aria-hidden="true"/>; }
+function DirectionArrow({direction}: {direction: 'UP' | 'DOWN'}) {
+  const up = direction === 'UP';
+  return <svg className="icon" aria-hidden="true" focusable="false" width={up ? 36.9655 : 38.069} height={36.9655} viewBox={up ? '0 0 36.9655 36.9655' : '0 0 38.069 36.9655'} preserveAspectRatio="none" overflow="visible" fill="none">
+    <path d={up ? 'M2.48276 34.4828L34.4828 2.48276M34.4828 23.4483V2.48276H14.6207' : 'M2.48276 2.48276L35.5862 34.4828M35.5862 12.4138V34.4828H14.6207'} stroke="currentColor" strokeWidth={4.96552} strokeLinecap="round" strokeLinejoin="round"/>
+  </svg>;
+}
 
 export function App() {
   const mode = useRef<ChartView>('round');
@@ -444,7 +450,7 @@ export function App() {
     <section className="prediction panel">
       <div className="section-title"><h2>Make a Prediction</h2><button className="help-link" onClick={() => setDialog('help')}><Icon name="PoolInfoIcon"/>How it works</button></div>
       <div className="timing"><div><span>NEXT ROUND</span><strong>{nextRound}</strong></div><div><span>ENTRY CLOSES IN</span><div><strong>{remaining === undefined ? '—' : String(Math.floor(remaining / 60)).padStart(2,'0') + ':' + String(remaining % 60).padStart(2,'0')}</strong><small>min : sec</small></div></div></div>
-      <div className="choices">{(['UP','DOWN'] as const).map(s => <button key={s} className={s.toLowerCase()} aria-pressed={side === s} onClick={() => setSide(s)}><b><Icon name={s === 'UP' ? (side === 'UP' ? 'UpSelectedArrow' : 'UpDirectionArrow') : (side === 'DOWN' ? 'DownDirectionArrow' : 'DownIdleArrow')}/>{s === 'UP' ? 'Up' : 'Down'}<i aria-hidden="true"/></b><span>{s === 'UP' ? 'Above' : 'Below'} opening price</span></button>)}</div>
+      <div className="choices">{(['UP','DOWN'] as const).map(s => <button key={s} className={s.toLowerCase()} aria-pressed={side === s} onClick={() => setSide(s)}><b><DirectionArrow direction={s}/>{s === 'UP' ? 'Up' : 'Down'}<i aria-hidden="true"/></b><span>{s === 'UP' ? 'Above' : 'Below'} opening price</span></button>)}</div>
       <div className="entry" dir="ltr" onPointerDownCapture={event => {if (event.target instanceof Element && event.target.closest('.amount-input,label[for="amount"]')) captureAmountOrigin();}}>
         <div className="amount-label"><label htmlFor="amount">Amount</label><span>Available: {availableBalance.toFixed(2)} USDT</span></div>
         <div className="amount-control" data-open={percentOpen}>
