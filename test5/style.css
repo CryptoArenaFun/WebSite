@@ -306,3 +306,5 @@ body {padding-inline:env(safe-area-inset-left,0px) env(safe-area-inset-right,0px
   background:#102131;color:#eef2f7;font-size:0.86em;font-weight:600;
   line-height:1.15;white-space:nowrap;font-variant-numeric:tabular-nums;
 }
+
+.round-entry-status{position:absolute;left:38.4844rem;top:4.125rem;width:11.1875rem;display:flex;align-items:center;justify-content:center;gap:.375rem;color:#aab6c7;font-size:1rem;line-height:1.375rem;white-space:nowrap}
