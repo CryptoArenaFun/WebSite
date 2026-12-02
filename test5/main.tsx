@@ -1,5 +1,4 @@
 import { useEffect, useLayoutEffect, useRef, useState } from 'react';
-import { Lock } from 'lucide-react';
 import { createRoot } from 'react-dom/client';
 import { startLiveChart, type Quote } from './live-chart';
 import { startRoundClock } from '../src/home/round-clock';
@@ -424,7 +423,7 @@ export function App() {
     <section className="overview panel" aria-label="Current Bitcoin round">
       <div className="market">
         <Icon name="BitcoinBadge" className="bitcoin"/>
-        <div className="market-title"><h1>BTC Up / Down</h1><p><Lock className="icon" role="img" aria-label="Entry closed" />{start === undefined ? '—' : `${time(start)}–${time(start + interval)}`} Round</p></div>
+        <div className="market-title"><h1>BTC Up / Down</h1><p><svg className="round-lock" viewBox="2 0 12 16" role="img" aria-label="Entry closed" fill="none" stroke="currentColor" strokeWidth="1.35" strokeLinejoin="round"><rect x="3" y="7" width="10" height="8" rx="1.6"/><path d="M5 7V5a3 3 0 0 1 6 0v2"/></svg>{start === undefined ? '—' : `${time(start)}–${time(start + interval)}`} Round</p></div>
         <span className="change" data-negative={change !== undefined && change < 0}><Icon name={change !== undefined && change < 0 ? "DownRightArrow" : "UpRightArrow"}/>{change === undefined ? '—' : new Intl.NumberFormat('en-US',{style:'percent',minimumFractionDigits:2,maximumFractionDigits:2,signDisplay:'exceptZero'}).format(change)}</span>
         <span className="feed" data-live={feedStatus === 'Live'} role="status"><Icon name="LiveGreenDot"/>Binance · {feedStatus}</span>
       </div>
