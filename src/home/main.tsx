@@ -423,7 +423,7 @@ export function App() {
     <section className="overview panel" aria-label="Current Bitcoin round">
       <div className="market">
         <Icon name="BitcoinBadge" className="bitcoin"/>
-        <div className="market-title"><h1>BTC Up / Down</h1><p><Icon name="RoundClock"/>15-Minute Round</p></div>
+        <div className="market-title"><h1>BTC Up / Down</h1><p><svg className="round-lock" viewBox="0 0 16 16" role="img" aria-label="Entry closed" fill="none" stroke="currentColor" strokeWidth="1.25" strokeLinejoin="round" strokeLinecap="round"><rect x="1.6" y="6.8" width="12.8" height="8.3" rx="1.7"/><path d="M4.6 6.8V4.5a3.4 3.4 0 0 1 6.8 0v2.3"/><circle cx="8" cy="10.9" r=".85" fill="currentColor" stroke="none"/></svg>{start === undefined ? '—' : `${time(start)}–${time(start + interval)}`} Round</p></div>
         <span className="change" data-negative={change !== undefined && change < 0}><Icon name={change !== undefined && change < 0 ? "DownRightArrow" : "UpRightArrow"}/>{change === undefined ? '—' : new Intl.NumberFormat('en-US',{style:'percent',minimumFractionDigits:2,maximumFractionDigits:2,signDisplay:'exceptZero'}).format(change)}</span>
         <span className="feed" data-live={feedStatus === 'Live'} role="status"><Icon name="LiveGreenDot"/>Binance · {feedStatus}</span>
       </div>
@@ -448,7 +448,7 @@ export function App() {
       </div>
     </section>
     <section className="prediction panel">
-      <div className="section-title"><h2>Make a Prediction</h2><button className="help-link" onClick={() => setDialog('help')}><Icon name="PoolInfoIcon"/>How it works</button></div>
+      <div className="section-title"><h2>Predict the Next Round</h2><button className="help-link" onClick={() => setDialog('help')}><Icon name="PoolInfoIcon"/>How it works</button></div>
       <div className="timing"><div><span>NEXT ROUND</span><strong>{nextRound}</strong></div><div><span>ENTRY CLOSES IN</span><div><strong>{remaining === undefined ? '—' : String(Math.floor(remaining / 60)).padStart(2,'0') + ':' + String(remaining % 60).padStart(2,'0')}</strong><small>min : sec</small></div></div></div>
       <div className="choices">{(['UP','DOWN'] as const).map(s => <button key={s} className={s.toLowerCase()} aria-pressed={side === s} onClick={() => setSide(s)}><b><DirectionArrow direction={s}/>{s === 'UP' ? 'Up' : 'Down'}<i aria-hidden="true"/></b><span>{s === 'UP' ? 'Above' : 'Below'} opening price</span></button>)}</div>
       <div className="entry" dir="ltr" onPointerDownCapture={event => {if (event.target instanceof Element && event.target.closest('.amount-input,label[for="amount"]')) captureAmountOrigin();}}>
