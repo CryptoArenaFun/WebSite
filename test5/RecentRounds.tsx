@@ -75,8 +75,16 @@ export function RecentRounds({start}:{start?:number}) {
       {selected?<><small>BTC/USDT · {range(selected.t)}</small>
       <h3 data-tone={refunded?'neutral':result}>{outcome(selected,refunded)} <small>{((selected.c-selected.o)/selected.o*100).toFixed(2)}%</small></h3>
       {refunded&&<p>{selected.c===selected.o?'Opening and closing prices matched.':'Only one side entered the sample pool.'}</p>}
+      {participated && <section className="rr-position" aria-label="Your prediction">
+        <h4>Your prediction</h4>
+        <dl>
+          <div><dt>Your side</dt><dd data-tone={refunded?'Up':side}><Arrow down={!refunded && side==='Down'}/> {refunded?'Up':side}</dd></div>
+          <div><dt>Amount entered</dt><dd>25.00 USDT</dd></div>
+          <div><dt>{refunded?'Refund':'Payout'}</dt><dd>{refunded?'25.00':won?'47.50':'0.00'} USDT</dd></div>
+          <div><dt>{refunded?'Net result':won?'Net profit':'Net loss'}</dt><dd data-tone={refunded?'neutral':won?'Up':'Down'}>{refunded?'0.00':won?'+22.50':'−25.00'} USDT</dd></div>
+        </dl>
+      </section>}
       <div className="rr-chart"><CandleGraphic r={selected}/><div>{(selected.c>=selected.o?[['Close price',selected.c],['Lock price',selected.o]]:[['Lock price',selected.o],['Close price',selected.c]]).map(([label,v])=><p key={label}><small>{label}</small><strong>${fmt.format(Number(v))}</strong></p>)}</div><small>{detail.live?'Binance Spot':'Sample candle'} · 15m</small></div>
-      {participated&&<details key={selected.t}><summary><span>Your prediction · {refunded?'Up':side}</span><b data-tone={refunded?'neutral':won?'Up':'Down'}>{refunded?'25.00 refunded':won?'+22.50 USDT':'−25.00 USDT'}</b><i aria-hidden="true">⌄</i></summary><p>Amount entered <strong>25.00 USDT</strong></p><p>{refunded?'Refund':'Payout'} <strong>{refunded?'25.00':won?'47.50':'0.00'} USDT</strong></p></details>}
       <small>Demo settlement</small>
       {detail.live&&<a href={api+'&startTime='+selected.t+'&endTime='+(selected.t+period-1)+'&limit=1'} target="_blank" rel="noreferrer">Verify candle on Binance <Arrow/></a>}
       {archive&&<button onClick={()=>setSelected(undefined)}>‹ All rounds</button>}</>:<div className="rr-list">{rows?.map(tile)}</div>}</div>
