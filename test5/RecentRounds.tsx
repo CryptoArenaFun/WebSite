@@ -7,86 +7,105 @@ const fmt = new Intl.NumberFormat('en-US', { minimumFractionDigits: 2, maximumFr
 const time = (t: number) => new Date(t).toLocaleTimeString('en-GB',{hour:'2-digit',minute:'2-digit'});
 const range = (t: number) => time(t) + '–' + time(t + period);
 const api = 'https://data-api.binance.vision/api/v3/klines?symbol=BTCUSDT&interval=15m';
-const sample = [[59432.1,59503.44],[59432.1,59432.1],[59510,59432.1]];
-function fallback(end: number): Candle[] {
-  return sample.map(([o,c],i)=>({t:end-(i+1)*period,o,c,h:Math.max(o,c)+15,l:Math.min(o,c)-14}));
-}
 function direction(r: Candle) { return r.c===r.o?'Tied':r.c>r.o?'Up':'Down'; }
 function Arrow({down=false}:{down?:boolean}) {
   return <svg aria-hidden="true" width=".85em" height=".85em" viewBox="0 0 16 16" style={{verticalAlign:'baseline',transform:down?'scaleY(-1)':undefined}} fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round"><path d="M3 13 13 3M5 3h8v8"/></svg>;
 }
-function outcome(r: Candle, refund: boolean) { return refund?'— Refunded':r.c===r.o?'— Tied':<><Arrow down={r.c<r.o}/> {direction(r)}</>; }
+function outcome(r: Candle) { return r.c===r.o?'— Tied':<><Arrow down={r.c<r.o}/> {direction(r)}</>; }
+
+async function pageBefore(bound:number,limit:number,signal:AbortSignal):Promise<Candle[]> {
+  const response=await fetch(api+'&endTime='+(bound-1)+'&limit='+limit,{signal});
+  if(!response.ok) throw Error('Binance unavailable');
+  const raw:unknown=await response.json();
+  if(!Array.isArray(raw)) throw Error('Invalid candle data');
+  const rows:Candle[]=raw.map(v=>({t:+v[0],o:+v[1],h:+v[2],l:+v[3],c:+v[4]})).reverse();
+  if(rows.some((r,i)=>!Object.values(r).every(Number.isFinite)||r.l<=0||r.h<Math.max(r.o,r.c)||r.l>Math.min(r.o,r.c)||r.t%period!==0||r.t+period>bound||(i>0&&r.t>=rows[i-1].t))) throw Error('Invalid candles');
+  return rows;
+}
 
 function CandleGraphic({r}:{r:Candle}) {
-  const y=(price:number)=>8+80*(r.h-price)/(r.h-r.l||1);
-  const top=Math.min(y(r.o),y(r.c)), bottom=Math.max(y(r.o),y(r.c));
-  return <svg viewBox="0 0 120 96" role="img" aria-label="15-minute candle" data-tone={direction(r)}>
-    <path d="M40 8V88" stroke="currentColor" strokeWidth="2"/>
-    <rect x="28" y={top} width="24" height={Math.max(1.5,bottom-top)} fill="currentColor"/>
-    <path d={`M54 ${top} L80 23 H118 M54 ${bottom} L80 73 H118`} fill="none" stroke="#8794a5" strokeWidth="1" strokeDasharray="4 4"/>
-  </svg>;
+  const body=Math.abs(r.o-r.c);
+  const mid=(r.o+r.c)/2;
+  const span=body?body*2:Math.max(.02,2.2*Math.max(r.h-mid,mid-r.l));
+  const y=(p:number)=>50-(p-mid)*100/span;
+  const high=y(r.h),low=y(r.l);
+  const levels=body?[{y:25,name:r.c>r.o?'Close price':'Lock price',v:Math.max(r.o,r.c)},{y:75,name:r.c>r.o?'Lock price':'Close price',v:Math.min(r.o,r.c)}]:[{y:50,name:'Lock / close price',v:r.o}];
+  return <div className="rr-candle"><div className="rr-plot">
+    <svg viewBox="0 0 100 100" preserveAspectRatio="none" role="img" aria-label="15-minute candle" data-tone={direction(r)}>
+      <path d={`M42 ${Math.max(1,high)} V${Math.min(99,low)}`} stroke="currentColor" strokeWidth="2"/>
+      {body?<rect x="32" y="25" width="20" height="50" fill="currentColor"/>:<path d="M32 50H52" stroke="currentColor" strokeWidth="2"/>}
+      {levels.map(p=><path key={p.name} d={`M56 ${p.y} H98`} stroke="#aab6c7" strokeWidth="1" strokeDasharray="4 3"/>)}
+    </svg>
+    {levels.map(p=><div className="rr-price" key={p.name} style={{top:p.y+'%'}}><small>{p.name}</small><strong>${fmt.format(p.v)}</strong></div>)}
+  </div><small>Binance Spot · 15m{(high<0||low>100)&&' · Wicks cropped'}</small></div>;
 }
 
 export function RecentRounds({start}:{start?:number}) {
-  const end = start === undefined ? undefined : start*1000;
-  const [data,setData] = useState<{end:number;rows:Candle[];live:boolean}>();
-  const [retry,setRetry] = useState(0);
-  const [selected,setSelected] = useState<Candle>();
-  const [archive,setArchive] = useState(false);
-  const panel = useRef<HTMLDialogElement>(null);
-  const [detail,setDetail] = useState({live:false,kind:0});
+  const end=start===undefined?undefined:start*1000;
+  const [rows,setRows]=useState<Candle[]>([]);
+  const [retry,setRetry]=useState(0);
+  const [error,setError]=useState(false);
+  const [selected,setSelected]=useState<Candle>();
+  const [archive,setArchive]=useState(false);
+  const [limit,setLimit]=useState(3);
+  const [finished,setFinished]=useState(false);
+  const [kind,setKind]=useState(-1);
+  const panel=useRef<HTMLDialogElement>(null);
+  const sentinel=useRef<HTMLDivElement>(null);
+  const touch=useRef<{x:number;y:number}|null>(null);
+  const cursor=useRef<Candle[]>([]);
+  const revision=useRef(end);
   useEffect(()=>{
     if(end===undefined)return;
+    if(revision.current!==end){revision.current=end;cursor.current=[];setRows([]);setFinished(false);setLimit(3);if(limit!==3)return;}
+    const old=cursor.current;
+    if(old.length>=limit)return;
     const controller=new AbortController();
-    const timer=window.setTimeout(()=>controller.abort(),9000);
     let active=true;
-    async function read(bound:number){
-      try {
-        const res=await fetch(api+'&endTime='+(bound-1)+'&limit=96',{signal:controller.signal});
-        if(!res.ok)throw Error();
-        const raw:unknown=await res.json();
-        if(!Array.isArray(raw))throw Error();
-        const rows:Candle[]=raw.map(v=>({t:+v[0],o:+v[1],h:+v[2],l:+v[3],c:+v[4]})).filter(r=>Object.values(r).every(Number.isFinite)&&r.o>0&&r.t+period<=bound).reverse();
-        if(rows.length<3||rows[0].t!==bound-period)throw Error();
-        if(active)setData({end:bound,rows,live:true});
-      }catch{if(active)setData({end:bound,rows:fallback(bound),live:false});}
-      finally{clearTimeout(timer);}
-    }
-    void read(end);
+    const timer=setTimeout(()=>controller.abort(),12000);
+    setError(false);
+    const count=Math.min(1000,limit-old.length);
+    pageBefore(old.length?old[old.length-1].t:end,count,controller.signal).then(batch=>{
+      if(!active)return;
+      cursor.current=[...old,...batch];setRows(cursor.current);setFinished(batch.length<count);
+    }).catch(()=>{if(active)setError(true);}).finally(()=>clearTimeout(timer));
     return ()=>{active=false;controller.abort();clearTimeout(timer);};
-  },[end,retry]);
-  const rows=data?.end===end?data?.rows:undefined;
-  const kind=(r:Candle)=>Math.max(0,data?.rows.findIndex(x=>x.t===r.t)??0);
-  const open=(r:Candle)=>{setSelected(r);setDetail({live:!!data?.live,kind:kind(r)});if(!panel.current?.open)panel.current?.showModal();};
-  const refunded=!!selected&&(detail.kind===1||selected.o===selected.c);
-  const participated=detail.kind<3;
-  const won=detail.kind===0;
+  },[end,limit,retry]);
+  const batchSize=()=>Math.max(5,Math.ceil(window.innerHeight/44));
+  useEffect(()=>{
+    if(!archive||selected||finished||error||rows.length<limit||!sentinel.current)return;
+    const observer=new IntersectionObserver(entries=>{if(entries.some(e=>e.isIntersecting)){observer.disconnect();setLimit(n=>n+batchSize());}},{root:panel.current});
+    observer.observe(sentinel.current);return ()=>observer.disconnect();
+  },[archive,selected,finished,error,rows.length,limit]);
+  const open=(r:Candle)=>{setKind(rows.findIndex(x=>x.t===r.t));setSelected(r);panel.current?.showModal();if(panel.current)panel.current.scrollTop=0;};
+  const refunded=selected?.c===selected?.o;
+  const participated=kind===0||kind===1;
+  const side=kind===0?'Up':'Down';
   const result=selected?direction(selected):'';
-  const side=won?result:result==='Up'?'Down':'Up';
-  const tile=(r:Candle)=>{
-    const refund=kind(r)===1||r.o===r.c;
-    return <button key={r.t} onClick={()=>open(r)}><small>{range(r.t)}</small><b data-tone={refund?'neutral':direction(r)}>{outcome(r,refund)}</b></button>;
+  const won=side===result;
+  const tile=(r:Candle, dated=false)=>{
+    
+    return <button key={r.t} onClick={()=>open(r)}><small>{dated && new Date(r.t).toLocaleDateString(undefined,{month:'short',day:'numeric',year:'numeric'})} {range(r.t)}</small><b data-tone={direction(r)}>{outcome(r)}</b></button>;
   };
-  return <section className="rr panel"><header><h2>Recent rounds</h2><button disabled={!rows} onClick={()=>{setArchive(true);setSelected(undefined);panel.current?.showModal();}}>View all ›</button></header>
-    {rows?<div className="rr-strip">{rows.slice(0,3).map(tile)}</div>:<p>Loading recent rounds…</p>}
-    {rows&&!data?.live&&<small>Sample candles · Binance unavailable <button onClick={()=>setRetry(v=>v+1)}>Retry</button></small>}
-    <dialog ref={panel} className="rr-sheet" onClose={()=>{setArchive(false);setSelected(undefined);}} onClick={e=>{if(e.target===panel.current)panel.current?.close();}}>
+  return <section className="rr panel"><header><h2>Recent rounds</h2><button disabled={!rows.length} onClick={()=>{setLimit(n=>Math.max(n,batchSize()));setArchive(true);setSelected(undefined);panel.current?.showModal();}}>View all ›</button></header>
+    {rows.length>0?<div className="rr-strip">{rows.slice(0,3).map(r=>tile(r))}</div>:!error&&<p>{finished?'No closed rounds available.':'Loading recent rounds…'}</p>}
+    {error&&<small>Binance unavailable <button onClick={()=>setRetry(v=>v+1)}>Retry</button></small>}
+    <dialog ref={panel} className="rr-sheet" aria-label={selected?'Round result':'Recent rounds'} onTouchStart={e=>{touch.current=e.touches.length===1 && e.currentTarget.scrollTop<=0?{x:e.touches[0].clientX,y:e.touches[0].clientY}:null;}} onTouchCancel={()=>{touch.current=null;}} onTouchEnd={e=>{const p=touch.current;touch.current=null;if(!p)return;const dy=e.changedTouches[0].clientY-p.y;if(dy>65 && dy>1.5*Math.abs(e.changedTouches[0].clientX-p.x) && e.currentTarget.scrollTop<=0)e.currentTarget.close();}} onClose={()=>{setArchive(false);setSelected(undefined);}} onClick={e=>{if(e.target===panel.current)panel.current?.close();}}>
       <div className="rr-inner"><span className="rr-handle"/><header><h2>{selected?'Round result':'Recent rounds'}</h2><button aria-label="Close" onClick={()=>panel.current?.close()}>×</button></header>
-      {selected?<><small>BTC/USDT · {range(selected.t)}</small>
-      <h3 data-tone={refunded?'neutral':result}>{outcome(selected,refunded)} <small>{((selected.c-selected.o)/selected.o*100).toFixed(2)}%</small></h3>
-      {refunded&&<p>{selected.c===selected.o?'Opening and closing prices matched.':'Only one side entered the sample pool.'}</p>}
+      {selected?<><small>BTC/USDT · {new Date(selected.t).toLocaleDateString()} · {range(selected.t)}</small>
+      <h3 data-tone={refunded?'neutral':result}>{outcome(selected)} <small>{((selected.c-selected.o)/selected.o*100).toFixed(2)}%</small></h3>
+      <CandleGraphic r={selected}/>
       {participated && <section className="rr-position" aria-label="Your prediction">
         <h4>Your prediction</h4>
         <dl>
-          <div><dt>Your side</dt><dd data-tone={refunded?'Up':side}><Arrow down={!refunded && side==='Down'}/> {refunded?'Up':side}</dd></div>
+          <div><dt>Your side</dt><dd data-tone={side}><Arrow down={side==='Down'}/> {side}</dd></div>
           <div><dt>Amount entered</dt><dd>25.00 USDT</dd></div>
           <div><dt>{refunded?'Refund':'Payout'}</dt><dd>{refunded?'25.00':won?'47.50':'0.00'} USDT</dd></div>
           <div><dt>{refunded?'Net result':won?'Net profit':'Net loss'}</dt><dd data-tone={refunded?'neutral':won?'Up':'Down'}>{refunded?'0.00':won?'+22.50':'−25.00'} USDT</dd></div>
         </dl>
       </section>}
-      <div className="rr-chart"><CandleGraphic r={selected}/><div>{(selected.c>=selected.o?[['Close price',selected.c],['Lock price',selected.o]]:[['Lock price',selected.o],['Close price',selected.c]]).map(([label,v])=><p key={label}><small>{label}</small><strong>${fmt.format(Number(v))}</strong></p>)}</div><small>{detail.live?'Binance Spot':'Sample candle'} · 15m</small></div>
-      <small>Demo settlement</small>
-      {detail.live&&<a href={api+'&startTime='+selected.t+'&endTime='+(selected.t+period-1)+'&limit=1'} target="_blank" rel="noreferrer">Verify candle on Binance <Arrow/></a>}
-      {archive&&<button onClick={()=>setSelected(undefined)}>‹ All rounds</button>}</>:<div className="rr-list">{rows?.map(tile)}</div>}</div>
+      {participated&&<small>Demo settlement</small>}
+      {<a href={api+'&startTime='+selected.t+'&endTime='+(selected.t+period-1)+'&limit=1'} target="_blank" rel="noreferrer">Verify candle on Binance <Arrow/></a>}
+      {archive&&<button onClick={()=>setSelected(undefined)}>‹ All rounds</button>}</>:<div className="rr-list">{rows.map(r=>tile(r,true))}<div ref={sentinel}/>{error&&<button onClick={()=>setRetry(n=>n+1)}>Retry loading older rounds</button>}</div>}</div>
     </dialog></section>;
 }
