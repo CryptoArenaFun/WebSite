@@ -18,3 +18,12 @@
 .rr-sheet details[open] summary i {transform:rotate(180deg)}
 .rr-sheet details {margin:1rem 0 .45rem;padding:1rem 0}
 .rr-sheet a {font-size:1.45rem;padding:1.25rem 0 .3rem}
+
+.rr-position {margin:1.75rem 0}
+.rr-position h4 {margin:0 0 .85rem;font-size:clamp(17px,2.1rem,28px);line-height:1.25;font-weight:700}
+.rr-position dl {margin:0;padding:.2rem 1.65rem;border:1px solid #354251;border-radius:10px;background:#172330}
+.rr-position dl div {display:grid;grid-template-columns:1fr auto;align-items:center;gap:1rem;padding:.85rem 0;font-size:clamp(14px,1.8rem,24px);line-height:1.35}
+.rr-position dl div+div {border-top:1px solid #354251}
+.rr-position dt {color:#b6c1cf}
+.rr-position dd {margin:0;text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
+.rr-position dd[data-tone] {font-weight:650}
