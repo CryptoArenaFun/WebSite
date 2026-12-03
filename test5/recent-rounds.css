@@ -27,3 +27,13 @@
 .rr-position dt {color:#b6c1cf}
 .rr-position dd {margin:0;text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
 .rr-position dd[data-tone] {font-weight:650}
+
+.rr-candle {padding:1.55rem 1.65rem 1rem;border:1px solid #354251;border-radius:10px}
+.rr-plot {position:relative;height:clamp(120px,14rem,210px);margin-bottom:.55rem}
+.rr-plot svg {height:100%;width:48%;display:block}
+.rr-price {position:absolute;left:49%;right:0;transform:translateY(-50%);line-height:1.2}
+.rr-price small,.rr-price strong {display:block}
+.rr-price strong {font-variant-numeric:tabular-nums;font-size:clamp(15px,1.9rem,28px)}
+.rr-strip {direction:ltr}
+.rr-list>div:last-of-type {height:1px}
+.rr-handle {touch-action:none}
