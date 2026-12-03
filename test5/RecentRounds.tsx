@@ -52,7 +52,73 @@ export function RecentRounds({start}:{start?:number}) {
   const [kind,setKind]=useState(-1);
   const panel=useRef<HTMLDialogElement>(null);
   const sentinel=useRef<HTMLDivElement>(null);
-  const touch=useRef<{x:number;y:number}|null>(null);
+  const motion=useRef<Animation|null>(null);
+  const closing=useRef(false);
+  function slide(el:HTMLDialogElement,from:string,to:string,duration:number,done?:()=>void){
+    motion.current?.cancel();
+    el.style.transform=to;
+    if(window.matchMedia('(prefers-reduced-motion: reduce)').matches){done?.();return;}
+    const animation=el.animate([{transform:from},{transform:to}],{duration,easing:'cubic-bezier(.22,.75,.22,1)'});
+    motion.current=animation;
+    animation.onfinish=()=>{motion.current=null;done?.();};
+  }
+  function showSheet(){
+    const el=panel.current;
+    if(!el||el.open)return;
+    closing.current=false;
+    el.style.removeProperty('--rr-dim');
+    el.showModal();
+    slide(el,'translateY(100%)','translateY(0)',300);
+  }
+  function dismiss(){
+    const el=panel.current;
+    if(!el?.open||closing.current)return;
+    closing.current=true;
+    el.style.setProperty('--rr-dim','0');
+    slide(el,getComputedStyle(el).transform,'translateY(100%)',225,()=>el.close());
+  }
+  useEffect(()=>{
+    const el=panel.current;
+    if(!el)return;
+    let gesture:{x:number;y:number;offset:number;last:number;at:number;velocity:number;drag:boolean}|null=null;
+    const startDrag=(e:TouchEvent)=>{
+      gesture=null;
+      if(e.touches.length!==1||closing.current)return;
+      const handle=e.target instanceof Element && e.target.closest('.rr-handle');
+      if(el.scrollTop>1&&!handle)return;
+      const p=e.touches[0];
+      gesture={x:p.clientX,y:p.clientY,offset:0,last:p.clientY,at:e.timeStamp,velocity:0,drag:false};
+    };
+    const move=(e:TouchEvent)=>{
+      if(!gesture||e.touches.length!==1)return;
+      const p=e.touches[0],dy=p.clientY-gesture.y,dx=Math.abs(p.clientX-gesture.x);
+      if(!gesture.drag){
+        if(Math.max(dx,Math.abs(dy))<5)return;
+        if(dy<=dx||!e.cancelable){gesture=null;return;}
+        gesture.drag=true;
+        motion.current?.cancel();
+      }
+      if(e.cancelable)e.preventDefault();
+      gesture.velocity=(p.clientY-gesture.last)/Math.max(1,e.timeStamp-gesture.at);
+      gesture.last=p.clientY;gesture.at=e.timeStamp;
+      gesture.offset=Math.max(0,dy);
+      el.style.transform='translateY('+gesture.offset+'px)';
+      el.style.setProperty('--rr-dim',String(.67*Math.max(0,1-gesture.offset/el.offsetHeight)));
+    };
+    const endDrag=(e:TouchEvent)=>{
+      const g=gesture;gesture=null;
+      if(!g?.drag)return;
+      const flick=g.offset>24 && e.timeStamp-g.at<100 && g.velocity>.55;
+      if(e.type==='touchend'&&(g.offset>Math.min(115,el.offsetHeight*.24)||flick)){dismiss();return;}
+      el.style.removeProperty('--rr-dim');
+      slide(el,el.style.transform,'translateY(0)',220);
+    };
+    el.addEventListener('touchstart',startDrag,{passive:true});
+    el.addEventListener('touchmove',move,{passive:false});
+    el.addEventListener('touchend',endDrag);
+    el.addEventListener('touchcancel',endDrag);
+    return ()=>{el.removeEventListener('touchstart',startDrag);el.removeEventListener('touchmove',move);el.removeEventListener('touchend',endDrag);el.removeEventListener('touchcancel',endDrag);motion.current?.cancel();};
+  },[]);
   const cursor=useRef<Candle[]>([]);
   const revision=useRef(end);
   useEffect(()=>{
@@ -77,7 +143,7 @@ export function RecentRounds({start}:{start?:number}) {
     const observer=new IntersectionObserver(entries=>{if(entries.some(e=>e.isIntersecting)){observer.disconnect();setLimit(n=>n+batchSize());}},{root:panel.current});
     observer.observe(sentinel.current);return ()=>observer.disconnect();
   },[archive,selected,finished,error,rows.length,limit]);
-  const open=(r:Candle)=>{setKind(rows.findIndex(x=>x.t===r.t));setSelected(r);panel.current?.showModal();if(panel.current)panel.current.scrollTop=0;};
+  const open=(r:Candle)=>{setKind(rows.findIndex(x=>x.t===r.t));setSelected(r);showSheet();if(panel.current)panel.current.scrollTop=0;};
   const refunded=selected?.c===selected?.o;
   const participated=kind===0||kind===1;
   const side=kind===0?'Up':'Down';
@@ -87,11 +153,11 @@ export function RecentRounds({start}:{start?:number}) {
     
     return <button key={r.t} onClick={()=>open(r)}><small>{dated && new Date(r.t).toLocaleDateString(undefined,{month:'short',day:'numeric',year:'numeric'})} {range(r.t)}</small><b data-tone={direction(r)}>{outcome(r)}</b></button>;
   };
-  return <section className="rr panel"><header><h2>Recent rounds</h2><button disabled={!rows.length} onClick={()=>{setLimit(n=>Math.max(n,batchSize()));setArchive(true);setSelected(undefined);panel.current?.showModal();}}>View all ›</button></header>
+  return <section className="rr panel"><header><h2>Recent rounds</h2><button disabled={!rows.length} onClick={()=>{setLimit(n=>Math.max(n,batchSize()));setArchive(true);setSelected(undefined);showSheet();}}>View all ›</button></header>
     {rows.length>0?<div className="rr-strip">{rows.slice(0,3).map(r=>tile(r))}</div>:!error&&<p>{finished?'No closed rounds available.':'Loading recent rounds…'}</p>}
     {error&&<small>Binance unavailable <button onClick={()=>setRetry(v=>v+1)}>Retry</button></small>}
-    <dialog ref={panel} className="rr-sheet" aria-label={selected?'Round result':'Recent rounds'} onTouchStart={e=>{touch.current=e.touches.length===1 && e.currentTarget.scrollTop<=0?{x:e.touches[0].clientX,y:e.touches[0].clientY}:null;}} onTouchCancel={()=>{touch.current=null;}} onTouchEnd={e=>{const p=touch.current;touch.current=null;if(!p)return;const dy=e.changedTouches[0].clientY-p.y;if(dy>65 && dy>1.5*Math.abs(e.changedTouches[0].clientX-p.x) && e.currentTarget.scrollTop<=0)e.currentTarget.close();}} onClose={()=>{setArchive(false);setSelected(undefined);}} onClick={e=>{if(e.target===panel.current)panel.current?.close();}}>
-      <div className="rr-inner"><span className="rr-handle"/><header><h2>{selected?'Round result':'Recent rounds'}</h2><button aria-label="Close" onClick={()=>panel.current?.close()}>×</button></header>
+    <dialog ref={panel} className="rr-sheet" aria-label={selected?'Round result':'Recent rounds'} onCancel={e=>{e.preventDefault();dismiss();}} onClose={()=>{setArchive(false);setSelected(undefined);}} onClick={e=>{if(e.target===panel.current)dismiss();}}>
+      <div className="rr-inner"><span className="rr-handle"/><header><h2>{selected?'Round result':'Recent rounds'}</h2><button aria-label="Close" onClick={dismiss}>×</button></header>
       {selected?<><small>BTC/USDT · {new Date(selected.t).toLocaleDateString()} · {range(selected.t)}</small>
       <h3 data-tone={refunded?'neutral':result}>{outcome(selected)} <small>{((selected.c-selected.o)/selected.o*100).toFixed(2)}%</small></h3>
       <CandleGraphic r={selected}/>
