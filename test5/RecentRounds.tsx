@@ -12,7 +12,10 @@ function fallback(end: number): Candle[] {
   return sample.map(([o,c],i)=>({t:end-(i+1)*period,o,c,h:Math.max(o,c)+15,l:Math.min(o,c)-14}));
 }
 function direction(r: Candle) { return r.c===r.o?'Tied':r.c>r.o?'Up':'Down'; }
-function outcome(r: Candle, refund: boolean) { return refund?'— Refunded':r.c===r.o?'— Tied':r.c>r.o?'↗ Up':'↘ Down'; }
+function Arrow({down=false}:{down?:boolean}) {
+  return <svg aria-hidden="true" width=".85em" height=".85em" viewBox="0 0 16 16" style={{verticalAlign:'baseline',transform:down?'scaleY(-1)':undefined}} fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round"><path d="M3 13 13 3M5 3h8v8"/></svg>;
+}
+function outcome(r: Candle, refund: boolean) { return refund?'— Refunded':r.c===r.o?'— Tied':<><Arrow down={r.c<r.o}/> {direction(r)}</>; }
 
 function CandleGraphic({r}:{r:Candle}) {
   const y=(price:number)=>8+80*(r.h-price)/(r.h-r.l||1);
@@ -75,7 +78,7 @@ export function RecentRounds({start}:{start?:number}) {
       <div className="rr-chart"><CandleGraphic r={selected}/><div>{(selected.c>=selected.o?[['Close price',selected.c],['Lock price',selected.o]]:[['Lock price',selected.o],['Close price',selected.c]]).map(([label,v])=><p key={label}><small>{label}</small><strong>${fmt.format(Number(v))}</strong></p>)}</div><small>{detail.live?'Binance Spot':'Sample candle'} · 15m</small></div>
       {participated&&<details key={selected.t}><summary><span>Your prediction · {refunded?'Up':side}</span><b data-tone={refunded?'neutral':won?'Up':'Down'}>{refunded?'25.00 refunded':won?'+22.50 USDT':'−25.00 USDT'}</b><i aria-hidden="true">⌄</i></summary><p>Amount entered <strong>25.00 USDT</strong></p><p>{refunded?'Refund':'Payout'} <strong>{refunded?'25.00':won?'47.50':'0.00'} USDT</strong></p></details>}
       <small>Demo settlement</small>
-      {detail.live&&<a href={api+'&startTime='+selected.t+'&endTime='+(selected.t+period-1)+'&limit=1'} target="_blank" rel="noreferrer">Verify candle on Binance ↗</a>}
+      {detail.live&&<a href={api+'&startTime='+selected.t+'&endTime='+(selected.t+period-1)+'&limit=1'} target="_blank" rel="noreferrer">Verify candle on Binance <Arrow/></a>}
       {archive&&<button onClick={()=>setSelected(undefined)}>‹ All rounds</button>}</>:<div className="rr-list">{rows?.map(tile)}</div>}</div>
     </dialog></section>;
 }
