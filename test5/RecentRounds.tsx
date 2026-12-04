@@ -51,6 +51,7 @@ export function RecentRounds({start}:{start?:number}) {
   const [finished,setFinished]=useState(false);
   const [kind,setKind]=useState(-1);
   const panel=useRef<HTMLDialogElement>(null);
+  const historyList=useRef<HTMLDivElement>(null);
   const sentinel=useRef<HTMLDivElement>(null);
   const motion=useRef<Animation|null>(null);
   const closing=useRef(false);
@@ -86,6 +87,7 @@ export function RecentRounds({start}:{start?:number}) {
       if(e.touches.length!==1||closing.current)return;
       const handle=e.target instanceof Element && e.target.closest('.rr-handle');
       if(el.scrollTop>1&&!handle)return;
+      if(e.target instanceof Node && historyList.current?.contains(e.target) && historyList.current.scrollTop>1)return;
       const p=e.touches[0];
       gesture={x:p.clientX,y:p.clientY,offset:0,last:p.clientY,at:e.timeStamp,velocity:0,drag:false};
     };
@@ -140,7 +142,7 @@ export function RecentRounds({start}:{start?:number}) {
   const batchSize=()=>Math.max(5,Math.ceil(window.innerHeight/44));
   useEffect(()=>{
     if(!archive||selected||finished||error||rows.length<limit||!sentinel.current)return;
-    const observer=new IntersectionObserver(entries=>{if(entries.some(e=>e.isIntersecting)){observer.disconnect();setLimit(n=>n+batchSize());}},{root:panel.current});
+    const observer=new IntersectionObserver(entries=>{if(entries.some(e=>e.isIntersecting)){observer.disconnect();setLimit(n=>n+batchSize());}},{root:historyList.current});
     observer.observe(sentinel.current);return ()=>observer.disconnect();
   },[archive,selected,finished,error,rows.length,limit]);
   const open=(r:Candle)=>{setKind(rows.findIndex(x=>x.t===r.t));setSelected(r);showSheet();if(panel.current)panel.current.scrollTop=0;};
@@ -156,13 +158,13 @@ export function RecentRounds({start}:{start?:number}) {
   return <section className="rr panel"><header><h2>Recent rounds</h2><button disabled={!rows.length} onClick={()=>{setLimit(n=>Math.max(n,batchSize()));setArchive(true);setSelected(undefined);showSheet();}}>View all ›</button></header>
     {rows.length>0?<div className="rr-strip">{rows.slice(0,3).map(r=>tile(r))}</div>:!error&&<p>{finished?'No closed rounds available.':'Loading recent rounds…'}</p>}
     {error&&<small>Binance unavailable <button onClick={()=>setRetry(v=>v+1)}>Retry</button></small>}
-    <dialog ref={panel} className="rr-sheet" aria-label={selected?'Round result':'Recent rounds'} onCancel={e=>{e.preventDefault();dismiss();}} onClose={()=>{setArchive(false);setSelected(undefined);}} onClick={e=>{if(e.target===panel.current)dismiss();}}>
+    <dialog ref={panel} className={selected ? "rr-sheet" : "rr-sheet rr-archive"} aria-label={selected?'Round result':'Recent rounds'} onCancel={e=>{e.preventDefault();dismiss();}} onClose={()=>{setArchive(false);setSelected(undefined);}} onClick={e=>{if(e.target===panel.current)dismiss();}}>
       <div className="rr-inner"><span className="rr-handle"/><section className="panel rr-sheet-card"><header><h2>{selected?'Round result':'Recent rounds'}</h2><button aria-label="Close" onClick={dismiss}>×</button></header>
       {selected?<><small>BTC/USDT · {new Date(selected.t).toLocaleDateString()} · {range(selected.t)}</small>
       <h3 data-tone={refunded?'neutral':result}>{outcome(selected)} <small>{((selected.c-selected.o)/selected.o*100).toFixed(2)}%</small></h3>
       <CandleGraphic r={selected}/>
       <a href={api+'&startTime='+selected.t+'&endTime='+(selected.t+period-1)+'&limit=1'} target="_blank" rel="noreferrer">Verify candle on Binance <Arrow/></a>
-      </>:<div className="rr-list">{rows.map(r=>tile(r,true))}<div ref={sentinel}/>{error&&<button onClick={()=>setRetry(n=>n+1)}>Retry loading older rounds</button>}</div>}
+      </>:<div ref={historyList} className="rr-list">{rows.map(r=>tile(r,true))}<div ref={sentinel}/>{error&&<button onClick={()=>setRetry(n=>n+1)}>Retry loading older rounds</button>}</div>}
       </section>
       {selected && participated && <section className="panel rr-sheet-card rr-position" aria-label="Your prediction">
         <h4>Your prediction</h4>
