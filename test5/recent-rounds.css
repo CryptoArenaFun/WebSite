@@ -56,3 +56,12 @@
 .rr-archive .rr-handle,.rr-archive header {flex:none}
 .rr-archive .rr-handle {align-self:center}
 .rr-archive .rr-list {min-height:0;overflow-y:auto;overscroll-behavior-y:contain}
+
+.rr-archive .rr-list {
+  scrollbar-width: thin;
+  scrollbar-color: transparent transparent;
+}
+.rr-archive .rr-list[data-scrolling] {scrollbar-color:#687684 transparent}
+.rr-archive .rr-list::-webkit-scrollbar {width:4px;background:transparent}
+.rr-archive .rr-list::-webkit-scrollbar-thumb {background:transparent;border-radius:4px}
+.rr-archive .rr-list[data-scrolling]::-webkit-scrollbar-thumb {background:#687684}
