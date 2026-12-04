@@ -49,3 +49,10 @@
 .rr-sheet .rr-candle,.rr-sheet .rr-position dl,.rr-sheet .rr-list {border:.078125rem solid #364453;border-radius:.9375rem;background:#192430}
 .rr-sheet .rr-list {margin-top:.75rem;padding-inline:1.25rem}
 .rr-sheet .rr-position>small {display:block;margin-top:.85rem}
+
+.rr-sheet.rr-archive {overflow:hidden}
+.rr-archive .rr-inner {display:flex;flex-direction:column;box-sizing:border-box;max-height:calc(90dvh - 2px)}
+.rr-archive .rr-sheet-card {display:flex;flex-direction:column;min-height:0}
+.rr-archive .rr-handle,.rr-archive header {flex:none}
+.rr-archive .rr-handle {align-self:center}
+.rr-archive .rr-list {min-height:0;overflow-y:auto;overscroll-behavior-y:contain}
