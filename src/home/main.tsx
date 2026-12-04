@@ -1,3 +1,4 @@
+import { RecentRounds } from './RecentRounds';
 import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { createRoot } from 'react-dom/client';
 import { startLiveChart, type Quote } from './live-chart';
@@ -485,6 +486,7 @@ export function App() {
         </div><p>Excludes your unconfirmed {valid ? stake : 0} USDT entry.</p><hr/><div><span>Standard game fee</span><span>5% of total pool</span></div><div className="refund"><span>Canceled / tied round</span><span>100% refund · 0% fee</span></div><hr/><p>If you win, your payout will never be less than your entry amount.</p></div>}</div>
       <p className="network-note">Network fee is shown in your wallet.</p>
     </section>
+    <RecentRounds start={start}/>
     <footer className="predict-dock">
       <div className="predict-actions">
         <button className="predict" data-side={side} disabled={!valid} onClick={() => setDialog('wallet')}>Predict {side} · {valid ? stake : '—'} USDT</button>
