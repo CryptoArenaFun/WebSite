@@ -52,6 +52,22 @@ export function RecentRounds({start}:{start?:number}) {
   const [kind,setKind]=useState(-1);
   const panel=useRef<HTMLDialogElement>(null);
   const historyList=useRef<HTMLDivElement>(null);
+  useEffect(()=>{
+    const list=historyList.current;
+    if(!archive || selected || !list)return;
+    let timer:number;
+    const onScroll=()=>{
+      list.dataset.scrolling='true';
+      window.clearTimeout(timer);
+      timer=window.setTimeout(()=>{delete list.dataset.scrolling;},500);
+    };
+    list.addEventListener('scroll',onScroll,{passive:true});
+    return ()=>{
+      list.removeEventListener('scroll',onScroll);
+      window.clearTimeout(timer);
+      delete list.dataset.scrolling;
+    };
+  },[archive,selected]);
   const sentinel=useRef<HTMLDivElement>(null);
   const motion=useRef<Animation|null>(null);
   const closing=useRef(false);
