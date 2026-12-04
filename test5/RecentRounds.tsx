@@ -157,11 +157,14 @@ export function RecentRounds({start}:{start?:number}) {
     {rows.length>0?<div className="rr-strip">{rows.slice(0,3).map(r=>tile(r))}</div>:!error&&<p>{finished?'No closed rounds available.':'Loading recent rounds…'}</p>}
     {error&&<small>Binance unavailable <button onClick={()=>setRetry(v=>v+1)}>Retry</button></small>}
     <dialog ref={panel} className="rr-sheet" aria-label={selected?'Round result':'Recent rounds'} onCancel={e=>{e.preventDefault();dismiss();}} onClose={()=>{setArchive(false);setSelected(undefined);}} onClick={e=>{if(e.target===panel.current)dismiss();}}>
-      <div className="rr-inner"><span className="rr-handle"/><header><h2>{selected?'Round result':'Recent rounds'}</h2><button aria-label="Close" onClick={dismiss}>×</button></header>
+      <div className="rr-inner"><span className="rr-handle"/><section className="panel rr-sheet-card"><header><h2>{selected?'Round result':'Recent rounds'}</h2><button aria-label="Close" onClick={dismiss}>×</button></header>
       {selected?<><small>BTC/USDT · {new Date(selected.t).toLocaleDateString()} · {range(selected.t)}</small>
       <h3 data-tone={refunded?'neutral':result}>{outcome(selected)} <small>{((selected.c-selected.o)/selected.o*100).toFixed(2)}%</small></h3>
       <CandleGraphic r={selected}/>
-      {participated && <section className="rr-position" aria-label="Your prediction">
+      <a href={api+'&startTime='+selected.t+'&endTime='+(selected.t+period-1)+'&limit=1'} target="_blank" rel="noreferrer">Verify candle on Binance <Arrow/></a>
+      </>:<div className="rr-list">{rows.map(r=>tile(r,true))}<div ref={sentinel}/>{error&&<button onClick={()=>setRetry(n=>n+1)}>Retry loading older rounds</button>}</div>}
+      </section>
+      {selected && participated && <section className="panel rr-sheet-card rr-position" aria-label="Your prediction">
         <h4>Your prediction</h4>
         <dl>
           <div><dt>Your side</dt><dd data-tone={side}><Arrow down={side==='Down'}/> {side}</dd></div>
@@ -169,9 +172,9 @@ export function RecentRounds({start}:{start?:number}) {
           <div><dt>{refunded?'Refund':'Payout'}</dt><dd>{refunded?'25.00':won?'47.50':'0.00'} USDT</dd></div>
           <div><dt>{refunded?'Net result':won?'Net profit':'Net loss'}</dt><dd data-tone={refunded?'neutral':won?'Up':'Down'}>{refunded?'0.00':won?'+22.50':'−25.00'} USDT</dd></div>
         </dl>
+        <small>Demo settlement</small>
       </section>}
-      {participated&&<small>Demo settlement</small>}
-      {<a href={api+'&startTime='+selected.t+'&endTime='+(selected.t+period-1)+'&limit=1'} target="_blank" rel="noreferrer">Verify candle on Binance <Arrow/></a>}
-      {archive&&<button onClick={()=>setSelected(undefined)}>‹ All rounds</button>}</>:<div className="rr-list">{rows.map(r=>tile(r,true))}<div ref={sentinel}/>{error&&<button onClick={()=>setRetry(n=>n+1)}>Retry loading older rounds</button>}</div>}</div>
+      {archive && selected && <button onClick={()=>setSelected(undefined)}>‹ All rounds</button>}
+      </div>
     </dialog></section>;
 }
