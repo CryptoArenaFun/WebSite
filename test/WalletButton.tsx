@@ -1,0 +1,203 @@
+import {useCallback, useEffect, useRef, useState} from 'react';
+import {Check, ChevronRight, Copy, LogOut, MonitorSmartphone, QrCode, Search, ShieldCheck, Wallet, X} from 'lucide-react';
+import {directory, popular, projectId, walletLink, type Listing} from './directory';
+import {discover, type Choice, type Connection, type Account} from './providers';
+import {metaMask, solana, tonConnect} from './native';
+
+const mobile = /Android|iPhone|iPad|iPod/i.test(navigator.userAgent) || navigator.maxTouchPoints > 1;
+const storageKey = 'cryptoarena.test.wc';
+function remember(topic?: string) {
+  try {
+    if (topic) localStorage.setItem(storageKey, topic);
+    else localStorage.removeItem(storageKey);
+  } catch { /* Private browsing can disable storage. */ }
+}
+const direct: Choice[] = [
+  {name:'MetaMask', detail:'MetaMask Connect', connect:metaMask},
+  {name:'TON wallets', detail:'Tonkeeper, Telegram & more', connect:tonConnect},
+];
+if (/Android/i.test(navigator.userAgent)) direct.push({name:'Solana wallets', detail:'Mobile Wallet Adapter', connect:solana});
+
+function CopyButton({value, label}: {value:string; label:string}) {
+  const [message,set] = useState('');
+  return <button className="wa-copy" onClick={async () => {
+    try { await navigator.clipboard.writeText(value); set('Copied'); }
+    catch { set('Copy unavailable'); }
+    window.setTimeout(() => set(''), 1800);
+  }}>{message === 'Copied' ? <Check/> : <Copy/>}{message || label}</button>;
+}
+
+function Picker({onConnect, select, error}: {
+  onConnect: (connection: Connection, name: string, topic?:string) => void;
+  select: (wallet: Choice) => void;
+  error: string;
+}) {
+  const [choices,setChoices] = useState<Choice[]>([]);
+  const [wallets,setWallets] = useState<Listing[]>(popular);
+  const [search,setSearch] = useState('');
+  const [limit,setLimit] = useState(12);
+  const [qr,setQR] = useState(!mobile);
+  const [uri,setUri] = useState('');
+  const [image,setImage] = useState('');
+  const [issue,setIssue] = useState('');
+  const [attempt,retry] = useState(0);
+  const [limited,setLimited] = useState(false);
+  useEffect(() => discover(setChoices), []);
+  useEffect(() => {
+    const controller = new AbortController();
+    directory(controller.signal).then(setWallets).catch(() => setLimited(true));
+    return () => controller.abort();
+  }, []);
+  useEffect(() => {
+    const controller = new AbortController();
+    const {signal} = controller;
+    setIssue(''); setUri(''); setImage('');
+    let timer = window.setTimeout(() => {
+      controller.abort(); setIssue('WalletConnect is taking too long. Check your connection.');
+    }, 25000);
+    import('./relay').then(relay => relay.pair(link => {
+      clearTimeout(timer);
+      setUri(link);
+      timer = window.setTimeout(() => {
+        controller.abort(); setUri(''); setIssue('This request expired.');
+      }, 285000);
+      import('qrcode').then(q => q.toDataURL(link,{width:480,margin:4})).then(url => {
+        if (!signal.aborted) setImage(url);
+      }).catch(() => { if (!signal.aborted) setImage('failed'); });
+    }, signal)).then(({connection, topic}) => {
+      if (!signal.aborted) onConnect(connection, 'WalletConnect', topic);
+    }).catch(() => {
+      if (signal.aborted) return;
+      clearTimeout(timer); setUri(''); setIssue('Connection cancelled or unavailable.');
+    });
+    return () => {clearTimeout(timer); controller.abort();};
+  }, [attempt,onConnect]);
+  const list = wallets.filter(w => w.name.toLowerCase().includes(search.trim().toLowerCase()));
+  function row(w: Choice, i:number) {
+    return <button className="wa-row" key={i} onClick={() => select(w)}>
+      <span className="wa-symbol"><Wallet/></span><span>{w.name}<small>{w.detail}</small></span><ChevronRight/>
+    </button>;
+  }
+  return <>
+    <h2 id="wa-title">Connect wallet</h2>
+    <p>Approve in your wallet, then return to this tab.</p>
+    {error && <div className="wa-alert" role="alert">{error}</div>}
+    {choices.length > 0 && <div className="wa-installed">{choices.map(row)}</div>}
+    <div className="wa-tabs">
+      <button aria-pressed={!qr} onClick={() => setQR(false)}><MonitorSmartphone/>Wallet apps</button>
+      <button aria-pressed={qr} onClick={() => setQR(true)}><QrCode/>QR code</button>
+    </div>
+    {issue ? <div className="wa-alert" role="alert">{issue} <button onClick={() => retry(attempt+1)}>Retry</button></div> :
+      !uri && <p className="wa-loading" role="status">Preparing WalletConnect…</p>}
+    {qr ? uri && <div className="wa-qr">
+      {image && image !== 'failed' && <img src={image} alt="WalletConnect pairing QR code"/>}
+      <p>{image === 'failed' ? 'Copy the connection link to your wallet.' : 'Scan with a WalletConnect wallet.'}</p>
+      <CopyButton value={uri} label="Copy pairing link"/>
+    </div> : <>
+      <label className="wa-search"><Search/><input placeholder="Search wallets" type="search" aria-label="Search wallets" value={search} onChange={e => {setLimit(12);setSearch(e.target.value);}}/></label>
+      <div className="wa-list" key={search}>
+        {list.slice(0,limit).map(w => <a className="wa-row" key={w.name} href={uri ? walletLink(w,uri) : undefined}
+          aria-disabled={!uri} rel="noreferrer noopener" target={walletLink(w,uri).startsWith('https:') ? '_blank' : '_self'}>
+          <span className="wa-symbol">{w.name[0]}{w.image_id && <img loading="lazy" alt="" referrerPolicy="no-referrer"
+            src={'https://explorer-api.walletconnect.com/v3/logo/sm/'+encodeURIComponent(w.image_id)+'?projectId='+projectId}
+            onLoad={e => { e.currentTarget.style.opacity = "1"; }} onError={e => { e.currentTarget.style.opacity = "0"; }}/>}</span><span>{w.name}</span><ChevronRight/>
+        </a>)}
+        {!list.length && <p>No matches. Try the QR code or a direct connection.</p>}
+        {list.length > limit && <button className="wa-copy" onClick={() => setLimit(limit+24)}>Show more wallets</button>}
+      </div>
+      {limited && <p>Full directory unavailable. Try the QR code.</p>}
+      {uri && <CopyButton label="Copy WalletConnect link" value={uri}/>}
+    </>}
+    <div className="wa-label">Direct connections</div>
+    {direct.map(row)}
+  </>;
+}
+
+export function WalletButton() {
+  const modal = useRef<HTMLDialogElement>(null);
+  const [open,show] = useState(false);
+  const [account,setAccount] = useState<Account | null>(null);
+  const [name,setName] = useState('');
+  const [busy,setBusy] = useState('');
+  const [error,setError] = useState('');
+  const active = useRef<Connection | null>(null);
+  const stop = useRef<() => void>(() => {});
+  const sequence = useRef(0);
+
+  const connect = useCallback((session: Connection, label:string, topic?:string) => {
+    sequence.current++;
+    stop.current();
+    active.current = session;
+    remember(topic);
+    setAccount(session.account); setName(label); setBusy(''); setError('');
+    stop.current = session.listen(next => {
+      setAccount(next);
+      if (!next) { remember(); stop.current(); active.current = null; show(false); }
+    });
+  }, []);
+  useEffect(() => {
+    let topic: string | null = null;
+    try { topic = localStorage.getItem(storageKey); } catch { return; }
+    const id = sequence.current;
+    let mounted = true;
+    if (topic) import('./relay').then(r => r.restore(topic)).then(s => {
+      if (!mounted || id !== sequence.current) return;
+      if (s) connect(s, 'WalletConnect', topic); else remember();
+    }).catch(() => {});
+    return () => {mounted = false; stop.current();};
+  }, [connect]);
+  useEffect(() => {
+    const dialog = modal.current!;
+    if (open) dialog.showModal(); else dialog.close();
+  },[open]);
+  function close() {
+    if (busy) {sequence.current++; setBusy('');}
+    show(false); setError('');
+  }
+  async function select(wallet: Choice) {
+    const id = ++sequence.current;
+    setBusy(wallet.name); setError('');
+    const external = direct.includes(wallet);
+    if (external) show(false);
+    try {
+      const session = await wallet.connect();
+      if (sequence.current === id) {connect(session,wallet.name);show(true);}
+      else await session.disconnect?.();
+    } catch (e) {
+      if (sequence.current !== id) return;
+      setBusy(''); show(true);
+      setError((e as {code?:number})?.code === 4001 ? 'Connection declined.' : 'Could not connect. Try again or choose another wallet.');
+    }
+  }
+  async function disconnect() {
+    const session = active.current;
+    sequence.current++; stop.current(); active.current = null; remember();
+    setAccount(null);close();
+    try {await session?.disconnect?.();} catch {
+      setError('Disconnected here. Check connected apps in your wallet to remove access.');show(true);
+    }
+  }
+  return <>
+    <button className="connect" aria-haspopup="dialog" data-connected={!!account} onClick={() => {
+      sequence.current++; setBusy(''); show(true);
+    }}>
+      {account ? <><span className="wa-dot"/>{account.address.slice(0,6)}…{account.address.slice(-4)}</> :
+        <><img className="icon" alt="" src="/test4-assets/imgWalletIcon.svg"/><span>{busy ? 'Connecting…' : 'Connect Wallet'}</span></>}
+    </button>
+    <dialog ref={modal} className="wa" aria-labelledby="wa-title" onCancel={close}
+      onClick={e => { if (e.target === modal.current) close(); }}>
+      {open && <div className="wa-body">
+        <button className="wa-close" aria-label="Close wallet" onClick={close}><X/></button>
+        {account ? <>
+          <h2 id="wa-title">Connected</h2>
+          <p>{name} · {account.network}</p>
+          <div className="wa-address">{account.address}</div>
+          <CopyButton value={account.address} label="Copy address"/>
+          <button className="wa-disconnect" onClick={disconnect}><LogOut/>Disconnect from site</button>
+        </> : busy ? <><h2 id="wa-title">Check your wallet</h2><p>Approve the request in {busy}.</p></> :
+          <Picker onConnect={connect} select={select} error={error}/>}
+        <div className="wa-note"><ShieldCheck/>Address only. No signatures or transfers.</div>
+      </div>}
+    </dialog>
+  </>;
+}
