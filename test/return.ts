@@ -1,0 +1,20 @@
+export type PairMode = 'app' | 'qr';
+
+// App links can return to this site. A QR may be scanned on another device.
+export function pairingOptions(mode: PairMode, origin: string) {
+  const url = new URL('/test/', origin).href;
+  return {
+    customStoragePrefix: mode === 'app' ? 'cryptoarena-test-app' : 'cryptoarena-test',
+    metadata: {
+      name: 'CryptoArena', description: 'Wallet connection test', url, icons: [url+'icon.png'],
+      ...(mode === 'app' ? {redirect:{universal:url}} : {}),
+    },
+  };
+}
+
+export function sessionKey(mode: PairMode, topic: string) {
+  return mode === 'app' ? 'app:' + topic : topic;
+}
+export function parseSession(key: string): {mode: PairMode; topic: string} {
+  return key.startsWith('app:') ? {mode:'app',topic:key.slice(4)} : {mode:'qr',topic:key};
+}

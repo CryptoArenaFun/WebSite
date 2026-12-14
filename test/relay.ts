@@ -2,13 +2,18 @@ import SignClient from '@walletconnect/sign-client';
 import {projectId, namespaces} from './directory';
 import {evmAccount, type Account, type Connection} from './providers';
 
-const origin = location.origin + '/test/';
-const start = () => SignClient.init({
-  projectId, customStoragePrefix: 'cryptoarena-test', telemetryEnabled: false,
-  metadata: {name: 'CryptoArena', description: 'Wallet connection test', url: origin, icons: [origin+'icon.png']},
-});
-let client: ReturnType<typeof start> | undefined;
-const getClient = () => client ??= start().catch(error => {client = undefined; throw error;});
+import {pairingOptions, parseSession, sessionKey, type PairMode} from './return';
+
+const clients = new Map<PairMode, Promise<SignClient>>();
+function getClient(mode: PairMode) {
+  const cached = clients.get(mode);
+  if (cached) return cached;
+  const client = SignClient.init({
+    projectId, telemetryEnabled: false, ...pairingOptions(mode, location.origin),
+  }).catch(error => {clients.delete(mode); throw error;});
+  clients.set(mode,client);
+  return client;
+}
 const reason = {code: 6000, message: 'User disconnected'};
 
 function read(groups: Record<string, {accounts: string[]}>): Account | null {
@@ -56,8 +61,9 @@ function bind(wc: SignClient, topic: string): Connection {
   };
 }
 
-export async function restore(topic: string) {
-  const wc = await getClient();
+export async function restore(key: string) {
+  const {mode,topic} = parseSession(key);
+  const wc = await getClient(mode);
   const session = wc.session.getAll().find(s => s.topic === topic && s.expiry > Date.now()/1000);
   if (!session) return;
   if (session.optionalNamespaces.eip155?.chains?.join() !== 'eip155:56' || !read(session.namespaces)) {
@@ -67,8 +73,8 @@ export async function restore(topic: string) {
   return bind(wc, topic);
 }
 
-export async function pair(display: (uri: string) => void, signal: AbortSignal) {
-  const wc = await getClient();
+export async function pair(mode: PairMode, display: (uri: string) => void, signal: AbortSignal) {
+  const wc = await getClient(mode);
   signal.throwIfAborted();
   const {uri, approval} = await wc.connect({requiredNamespaces: {}, optionalNamespaces: namespaces});
   if (!uri) throw Error('Missing URI');
@@ -85,6 +91,6 @@ export async function pair(display: (uri: string) => void, signal: AbortSignal) 
       await wc.disconnect({topic: session.topic, reason});
       throw Error('Session cancelled or unsupported');
     }
-    return {connection: bind(wc, session.topic), topic: session.topic};
+    return {connection: bind(wc, session.topic), topic: sessionKey(mode, session.topic)};
   } finally { signal.removeEventListener('abort', cancel); }
 }

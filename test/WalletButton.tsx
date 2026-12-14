@@ -36,6 +36,10 @@ function Picker({onConnect, select, error}: {
   const [search,setSearch] = useState('');
   const [limit,setLimit] = useState(12);
   const [qr,setQR] = useState(!mobile);
+  function switchMode(next:boolean) {
+    if (qr === next) return;
+    setUri(''); setImage(''); setQR(next);
+  }
   const [uri,setUri] = useState('');
   const [image,setImage] = useState('');
   const [issue,setIssue] = useState('');
@@ -54,7 +58,7 @@ function Picker({onConnect, select, error}: {
     let timer = window.setTimeout(() => {
       controller.abort(); setIssue('WalletConnect is taking too long. Check your connection.');
     }, 25000);
-    import('./relay').then(relay => relay.pair(link => {
+    import('./relay').then(relay => relay.pair(qr ? 'qr' : 'app', link => {
       clearTimeout(timer);
       setUri(link);
       timer = window.setTimeout(() => {
@@ -70,7 +74,7 @@ function Picker({onConnect, select, error}: {
       clearTimeout(timer); setUri(''); setIssue('Connection cancelled or unavailable.');
     });
     return () => {clearTimeout(timer); controller.abort();};
-  }, [attempt,onConnect]);
+  }, [attempt,onConnect,qr]);
   const list = wallets.filter(w => w.name.toLowerCase().includes(search.trim().toLowerCase()));
   function row(w: Choice, i:number) {
     return <button className="wa-row" key={i} onClick={() => select(w)}>
@@ -83,8 +87,8 @@ function Picker({onConnect, select, error}: {
     {error && <div className="wa-alert" role="alert">{error}</div>}
     {choices.length > 0 && <div className="wa-installed">{choices.map(row)}</div>}
     <div className="wa-tabs">
-      <button aria-pressed={!qr} onClick={() => setQR(false)}><MonitorSmartphone/>Wallet apps</button>
-      <button aria-pressed={qr} onClick={() => setQR(true)}><QrCode/>QR code</button>
+      <button aria-pressed={!qr} onClick={() => switchMode(false)}><MonitorSmartphone/>Wallet apps</button>
+      <button aria-pressed={qr} onClick={() => switchMode(true)}><QrCode/>QR code</button>
     </div>
     {issue ? <div className="wa-alert" role="alert">{issue} <button onClick={() => retry(attempt+1)}>Retry</button></div> :
       !uri && <p className="wa-loading" role="status">Preparing WalletConnect…</p>}
@@ -105,7 +109,7 @@ function Picker({onConnect, select, error}: {
         {list.length > limit && <button className="wa-copy" onClick={() => setLimit(limit+24)}>Show more wallets</button>}
       </div>
       {limited && <p>Full directory unavailable. Try the QR code.</p>}
-      {uri && <CopyButton label="Copy WalletConnect link" value={uri}/>}
+
     </>}
     <div className="wa-label">Direct connections</div>
     {direct.map(row)}
@@ -124,12 +128,15 @@ export function WalletButton({account,setAccount,funds,refresh}: {
   const active = useRef<Connection | null>(null);
   const stop = useRef<() => void>(() => {});
   const sequence = useRef(0);
+  const currentKey = useRef<string | undefined>(undefined);
 
   const connect = useCallback((session: Connection, label:string, topic?:string) => {
     sequence.current++;
     stop.current();
     active.current = session;
+    currentKey.current = topic;
     remember(topic);
+    show(false);
     setAccount(session.account); setName(label); setBusy(''); setError('');
     stop.current = session.listen(next => {
       setAccount(next);
@@ -137,16 +144,38 @@ export function WalletButton({account,setAccount,funds,refresh}: {
     });
   }, [setAccount]);
   useEffect(() => {
-    let topic: string | null = null;
-    try { topic = localStorage.getItem(storageKey); } catch { return; }
-    const id = sequence.current;
     let mounted = true;
-    if (topic) import('./relay').then(r => r.restore(topic)).then(s => {
-      if (!mounted || id !== sequence.current) return;
-      if (s) connect(s, 'WalletConnect', topic); else remember();
-    }).catch(() => {});
-    return () => {mounted = false; stop.current();};
-  }, [connect]);
+    function resume() {
+      if (sequence.current !== 0 || !mounted) return;
+      let topic: string | null = null;
+      try { topic = localStorage.getItem(storageKey); } catch { return; }
+      if (!topic) return;
+      const key = topic;
+      import('./relay').then(r => r.restore(key)).then(session => {
+        if (mounted && sequence.current === 0 && session && localStorage.getItem(storageKey) === key)
+          connect(session, 'WalletConnect', key);
+      }).catch(() => {});
+    }
+    // A wallet may open the return URL in a second tab before approval reaches the first.
+    function sync(event: StorageEvent) {
+      if (event.key !== storageKey) return;
+      if (event.newValue) resume();
+      else if (active.current && currentKey.current === event.oldValue) {
+        stop.current(); active.current = null; currentKey.current = undefined;
+        setAccount(null); show(false);
+      }
+    }
+    window.addEventListener('storage',sync);
+    window.addEventListener('pageshow',resume);
+    window.addEventListener('focus',resume);
+    resume();
+    return () => {
+      mounted = false; stop.current();
+      window.removeEventListener('storage',sync);
+      window.removeEventListener('pageshow',resume);
+      window.removeEventListener('focus',resume);
+    };
+  }, [connect,setAccount]);
   useEffect(() => {
     const dialog = modal.current!;
     if (open) dialog.showModal(); else dialog.close();
@@ -162,7 +191,7 @@ export function WalletButton({account,setAccount,funds,refresh}: {
     if (external) show(false);
     try {
       const session = await wallet.connect();
-      if (sequence.current === id) {connect(session,wallet.name);show(true);}
+      if (sequence.current === id) connect(session,wallet.name);
       else await session.disconnect?.();
     } catch (e) {
       if (sequence.current !== id) return;
