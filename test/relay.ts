@@ -60,7 +60,7 @@ export async function restore(topic: string) {
   const wc = await getClient();
   const session = wc.session.getAll().find(s => s.topic === topic && s.expiry > Date.now()/1000);
   if (!session) return;
-  if (session.requiredNamespaces.eip155?.chains?.join() !== 'eip155:56' || !read(session.namespaces)) {
+  if (session.optionalNamespaces.eip155?.chains?.join() !== 'eip155:56' || !read(session.namespaces)) {
     await wc.disconnect({topic,reason});
     return;
   }
@@ -70,7 +70,7 @@ export async function restore(topic: string) {
 export async function pair(display: (uri: string) => void, signal: AbortSignal) {
   const wc = await getClient();
   signal.throwIfAborted();
-  const {uri, approval} = await wc.connect({requiredNamespaces: namespaces, optionalNamespaces: {}});
+  const {uri, approval} = await wc.connect({requiredNamespaces: {}, optionalNamespaces: namespaces});
   if (!uri) throw Error('Missing URI');
   const pending = approval();
   const cancel = () => { void wc.core.pairing.disconnect({topic: uri.slice(3).split('@')[0]}).catch(() => {}); };
