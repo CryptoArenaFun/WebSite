@@ -1,18 +1,8 @@
 // Public client identifier, restrict to https://cryptoarena.fun in the WalletConnect dashboard.
 export const projectId = '74c63ddb2935c269606055b34510c2ae';
-export const networks = {
-  eip155: ['1','56','137','8453','42161','10','43114','324'],
-  solana: ['5eykt4UsFv8P8NJdTREpY1vzqKqZKvdp'],
-  tron: ['0x2b6653dc'],
-  bip122: ['000000000019d6689c085ae165831e93'],
+export const namespaces = {
+  eip155: {chains:['eip155:56'], methods:[], events:['accountsChanged','chainChanged']},
 };
-export const namespaces = Object.fromEntries(Object.entries(networks).map(([namespace, ids]) => [
-  namespace, {
-    chains: ids.map(id => namespace + ':' + id),
-    methods: [],
-    events: namespace === 'eip155' ? ['accountsChanged', 'chainChanged'] : [],
-  },
-]));
 
 export type Listing = {name: string; mobile: {native?: string; universal?: string}; image_id?: string};
 export const popular: Listing[] = [

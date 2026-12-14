@@ -1,8 +1,6 @@
-.test-label,.wa,.wa button,.wa-row,.wa-search,.wa-note,.wa-copy,.wa-symbol {
+.wa,.wa button,.wa-row,.wa-search,.wa-note,.wa-copy,.wa-symbol {
   display:flex;align-items:center
 }
-.test-label{margin:1.2rem 1.5rem 0;gap:1rem;color:#bac8d7;font-size:clamp(11px,1.35rem,17px);justify-content:center}
-.test-label span{color:#8cbfff;background:#153356;border:1px solid #23548a;font-weight:650;padding:.3em .72em;border-radius:20px}
 .connect[data-connected=true]{justify-content:center;background:#103c36;color:#78f3c3;padding-inline:.35rem}
 .wa-dot{height:.64em;width:.64em;border-radius:50%;background:#32e7a6}
 body:has(.wa[open]){overflow:hidden}
@@ -44,3 +42,7 @@ body:has(.wa[open]){overflow:hidden}
 .wa .wa-alert button{display:inline;padding:0;min-height:0;text-decoration:underline}
 .wa .wa-loading{background:#193458;color:#c0ddff;text-align:center}
 @media(max-width:440px){.wa-body{padding:17px}.wa .wa-close{top:11px;right:9px}.wa-tabs button{font-size:13px}.wa-note{font-size:11px}}
+
+.wa-funds{padding:12px 0 0;font-variant-numeric:tabular-nums}
+.wa-funds div{display:flex;justify-content:space-between;padding:5px 0;gap:12px;overflow-wrap:anywhere}
+.wa-funds button{color:#8ab9ff;font-size:14px;justify-content:center;width:100%}
