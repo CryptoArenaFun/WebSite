@@ -2,7 +2,8 @@ import {useCallback, useEffect, useRef, useState} from 'react';
 import {Check, ChevronRight, Copy, LogOut, MonitorSmartphone, QrCode, Search, ShieldCheck, Wallet, X} from 'lucide-react';
 import {directory, popular, projectId, walletLink, type Listing} from './directory';
 import {discover, type Choice, type Connection, type Account} from './providers';
-import {metaMask, solana, tonConnect} from './native';
+import {formatUnits, type Funds} from './balance';
+import {metaMask} from './native';
 
 const mobile = /Android|iPhone|iPad|iPod/i.test(navigator.userAgent) || navigator.maxTouchPoints > 1;
 const storageKey = 'cryptoarena.test.wc';
@@ -14,9 +15,7 @@ function remember(topic?: string) {
 }
 const direct: Choice[] = [
   {name:'MetaMask', detail:'MetaMask Connect', connect:metaMask},
-  {name:'TON wallets', detail:'Tonkeeper, Telegram & more', connect:tonConnect},
 ];
-if (/Android/i.test(navigator.userAgent)) direct.push({name:'Solana wallets', detail:'Mobile Wallet Adapter', connect:solana});
 
 function CopyButton({value, label}: {value:string; label:string}) {
   const [message,set] = useState('');
@@ -80,7 +79,7 @@ function Picker({onConnect, select, error}: {
   }
   return <>
     <h2 id="wa-title">Connect wallet</h2>
-    <p>Approve in your wallet, then return to this tab.</p>
+    <p>BNB Smart Chain only · Approve in your wallet.</p>
     {error && <div className="wa-alert" role="alert">{error}</div>}
     {choices.length > 0 && <div className="wa-installed">{choices.map(row)}</div>}
     <div className="wa-tabs">
@@ -113,10 +112,12 @@ function Picker({onConnect, select, error}: {
   </>;
 }
 
-export function WalletButton() {
+export function WalletButton({account,setAccount,funds,refresh}: {
+  account: Account | null; setAccount: (a:Account|null) => void; funds?: Funds | 'error'; refresh:()=>void;
+}) {
   const modal = useRef<HTMLDialogElement>(null);
   const [open,show] = useState(false);
-  const [account,setAccount] = useState<Account | null>(null);
+
   const [name,setName] = useState('');
   const [busy,setBusy] = useState('');
   const [error,setError] = useState('');
@@ -134,7 +135,7 @@ export function WalletButton() {
       setAccount(next);
       if (!next) { remember(); stop.current(); active.current = null; show(false); }
     });
-  }, []);
+  }, [setAccount]);
   useEffect(() => {
     let topic: string | null = null;
     try { topic = localStorage.getItem(storageKey); } catch { return; }
@@ -166,7 +167,7 @@ export function WalletButton() {
     } catch (e) {
       if (sequence.current !== id) return;
       setBusy(''); show(true);
-      setError((e as {code?:number})?.code === 4001 ? 'Connection declined.' : 'Could not connect. Try again or choose another wallet.');
+      setError((e as {code?:number})?.code === 4001 ? 'Connection declined.' : 'Select BNB Smart Chain in your wallet and try again.');
     }
   }
   async function disconnect() {
@@ -192,6 +193,13 @@ export function WalletButton() {
           <h2 id="wa-title">Connected</h2>
           <p>{name} · {account.network}</p>
           <div className="wa-address">{account.address}</div>
+          <div className="wa-funds" role="status">
+            {funds === 'error' ? 'Balance unavailable' : !funds ? 'Loading balances…' : <>
+              <div><span>BNB</span><strong>{formatUnits(funds.bnb,8)}</strong></div>
+              <div><span>USDT</span><strong>{formatUnits(funds.usdt,6)}</strong></div>
+            </>}
+            <button onClick={refresh} disabled={!funds}>Refresh balances</button>
+          </div>
           <CopyButton value={account.address} label="Copy address"/>
           <button className="wa-disconnect" onClick={disconnect}><LogOut/>Disconnect from site</button>
         </> : busy ? <><h2 id="wa-title">Check your wallet</h2><p>Approve the request in {busy}.</p></> :

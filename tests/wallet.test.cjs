@@ -29,18 +29,31 @@ test('EVM connection tracks account and network changes and cleans up listeners'
   const a='0x'+'b'.repeat(40),b='0x'+'a'.repeat(40);
   const listeners=new Map();
   const provider={on:(e,fn)=>listeners.set(e,fn),removeListener:e=>listeners.delete(e)};
-  const session=evmSession(provider,[a],'0x1');
+  const session=evmSession(provider,[a],'0x38');
   let active=session.account;
   const off=session.listen(next=>active=next);
-  assert.equal(active.network,'Ethereum');
+  assert.equal(active.network,'BNB Smart Chain');
   listeners.get('accountsChanged')([b]);
   listeners.get('chainChanged')('0x38');
   assert.equal(active.address,b);
   assert.equal(active.network,'BNB Smart Chain');
+  listeners.get('chainChanged')('0x1');
+  assert.equal(active,null);
   listeners.get('accountsChanged')([]);
   assert.equal(active,null);
   off();
   assert.equal(listeners.size,0);
   assert.equal(evmAccount(['invalid'],'0x1'),null);
   assert.equal(evmAccount([b],'0x0'),null);
+});
+test('only BSC mainnet is eligible',()=>{
+  assert.equal(Object.keys(namespaces).join(), 'eip155');
+  assert.equal(namespaces.eip155.chains.join(), 'eip155:56');
+  for(const id of ['0x1','1','97','0x61','137']) assert.equal(evmAccount(['0x'+'b'.repeat(40)],id),null);
+});
+test('BNB and pegged USDT use 18 decimals and available amounts never round up',()=>{
+  const {formatUnits}=load('test/balance.ts');
+  assert.equal(formatUnits(1239999999999999999n,2),'1.23');
+  assert.equal(formatUnits(0n,8),'0.00000000');
+  assert.equal(formatUnits(1n,6),'<0.000001');
 });

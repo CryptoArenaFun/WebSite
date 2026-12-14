@@ -19,8 +19,6 @@ function read(groups: Record<string, {accounts: string[]}>): Account | null {
       const account = evmAccount([address], chain);
       if (account) return account;
     }
-    const label = new Map([['solana','Solana'], ['tron','TRON'], ['bip122','Bitcoin']]).get(namespace);
-    if (label) return {network: label, address};
   }
   return null;
 }
@@ -61,13 +59,18 @@ function bind(wc: SignClient, topic: string): Connection {
 export async function restore(topic: string) {
   const wc = await getClient();
   const session = wc.session.getAll().find(s => s.topic === topic && s.expiry > Date.now()/1000);
-  return session && bind(wc, topic);
+  if (!session) return;
+  if (session.requiredNamespaces.eip155?.chains?.join() !== 'eip155:56' || !read(session.namespaces)) {
+    await wc.disconnect({topic,reason});
+    return;
+  }
+  return bind(wc, topic);
 }
 
 export async function pair(display: (uri: string) => void, signal: AbortSignal) {
   const wc = await getClient();
   signal.throwIfAborted();
-  const {uri, approval} = await wc.connect({requiredNamespaces: {}, optionalNamespaces: namespaces});
+  const {uri, approval} = await wc.connect({requiredNamespaces: namespaces, optionalNamespaces: {}});
   if (!uri) throw Error('Missing URI');
   const pending = approval();
   const cancel = () => { void wc.core.pairing.disconnect({topic: uri.slice(3).split('@')[0]}).catch(() => {}); };
