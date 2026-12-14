@@ -57,3 +57,21 @@ test('BNB and pegged USDT use 18 decimals and available amounts never round up',
   assert.equal(formatUnits(0n,8),'0.00000000');
   assert.equal(formatUnits(1n,6),'<0.000001');
 });
+test('return URL is confined to the app path and excluded from QR proposals',()=>{
+  const scope={exports:{},require,URL};
+  vm.runInNewContext(ts.transpileModule(fs.readFileSync('test/return.ts','utf8'),{
+    compilerOptions:{module:ts.ModuleKind.CommonJS,target:ts.ScriptTarget.ES2022},
+  }).outputText,scope);
+  const {pairingOptions,sessionKey,parseSession}=scope.exports;
+  const origin='https://cryptoarena.fun';
+  const app=pairingOptions('app',origin),qr=pairingOptions('qr',origin);
+  assert.equal(app.metadata.redirect.universal,origin+'/test/');
+  assert.equal(qr.metadata.redirect,undefined);
+  assert.notEqual(app.customStoragePrefix,qr.customStoragePrefix);
+  for(const mode of ['qr','app']) {
+    const saved=parseSession(sessionKey(mode,'topic'));
+    assert.equal(saved.mode,mode);
+    assert.equal(saved.topic,'topic');
+  }
+  assert.equal(parseSession('legacy').topic,'legacy');
+});
