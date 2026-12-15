@@ -6,7 +6,7 @@ import {formatUnits, type Funds} from './balance';
 import {metaMask} from './native';
 
 const mobile = /Android|iPhone|iPad|iPod/i.test(navigator.userAgent) || navigator.maxTouchPoints > 1;
-const storageKey = __FAST_PREVIEW__ ? 'cryptoarena.test6.wc' : __TAP_PREVIEW__ ? 'cryptoarena.test2.wc' : 'cryptoarena.test.wc';
+const storageKey = __FAST_PREVIEW__ ? (__FAST_HOME__ ? 'cryptoarena.home.wc' : 'cryptoarena.test6.wc') : __TAP_PREVIEW__ ? 'cryptoarena.test2.wc' : 'cryptoarena.test.wc';
 function remember(topic?: string) {
   try {
     if (topic) localStorage.setItem(storageKey, topic);

@@ -40,3 +40,13 @@ test('installed app stays inside the test6 preview',()=>{
   const manifest=JSON.parse(fs.readFileSync('src/fast/public/manifest.webmanifest','utf8'));
   for(const field of ['id','start_url','scope'])assert.equal(manifest[field],'/test6/');
 });
+
+test('home worker leaves test routes, wallet links and market requests alone',()=>{
+  const handlers={};
+  const origin='https://cryptoarena.fun/';
+  const self={registration:{scope:origin},addEventListener:(name,fn)=>handlers[name]=fn};
+  vm.runInNewContext(fs.readFileSync('src/fast/worker.js','utf8'),{self,URL,SHELL_FILES:['assets/main.js']});
+  for (const url of [origin+'test6/', origin+'test6/sw.js', origin+'?wc=sample', origin+'theme2/', 'https://data-api.binance.vision/api/v3/time']) {
+    handlers.fetch({request:{method:'GET',mode:'navigate',url},respondWith:()=>assert.fail(url)});
+  }
+});

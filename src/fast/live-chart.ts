@@ -1,12 +1,13 @@
-import { appendKeyframe, recordMotion, stableDetailTicks, blend, controls, detailRange, visiblePoints, ema, paddedRange, viewport, type Point, type ChartView, type TickGrid } from "../home/chart-motion";
+import { appendKeyframe, recordMotion, stableDetailTicks, blend, controls, detailRange, visiblePoints, ema, paddedRange, viewport, type Point, type TickGrid } from "../home/chart-motion";
 
+export type LiveView = "round" | "detail";
 export type Quote = { start: number; target: number; targetOpen: string; price: number };
 type Elements = { host: HTMLDivElement; badge: HTMLSpanElement; point: HTMLSpanElement; targetLabel: HTMLSpanElement; priceAxis: HTMLDivElement; timeAxis: HTMLDivElement };
 type Candle = [number, string, string, string, string];
 const fineTickFormat = new Intl.NumberFormat("en-US", { minimumFractionDigits: 3, maximumFractionDigits: 3 });
 const tickFormat = new Intl.NumberFormat("en-US", { maximumFractionDigits: 2 });
 
-export function startLiveChart(start: number, el: Elements, quote: (q: Quote) => void, status: (s: string) => void, mode: { current: ChartView } = { current: "round" }, exchangeNow: () => number = Date.now) {
+export function startLiveChart(start: number, el: Elements, quote: (q: Quote) => void, status: (s: string) => void, mode: { current: LiveView } = { current: "round" }, exchangeNow: () => number = Date.now) {
   const canvas = document.createElement("canvas");
   canvas.style.cssText = "position:absolute;inset:0;display:block;width:100%;height:100%;pointer-events:none";
   el.host.appendChild(canvas);
@@ -32,7 +33,7 @@ export function startLiveChart(start: number, el: Elements, quote: (q: Quote) =>
   let frame = 0, retry = 0, fetchTimeout = 0, lastFrame = 0, lastPublish = 0, published = NaN;
   let measurementStart = 0, measuredFrames = 0;
   let previousSample: Point | undefined, direction = 0, firstPaint = true;
-  let paintedMode: ChartView | undefined;
+  let paintedMode: LiveView | undefined;
   const outgoing = Array.from(el.host.querySelectorAll<HTMLCanvasElement>("canvas[data-outgoing]"));
   let transitionTimer = 0;
   // Freeze control points in price/time coordinates once both endpoints are committed.
@@ -51,13 +52,14 @@ export function startLiveChart(start: number, el: Elements, quote: (q: Quote) =>
   const visibility = new IntersectionObserver(([entry])=>{
     visible=entry.isIntersecting;
     canvas.dataset.inView=String(visible);
+    el.point.dataset.paused=String(!visible || covered);
     if(!visible){canvas.dataset.renderFps='0';lastFrame=measurementStart=measuredFrames=0;}
     wake();
   });
   visibility.observe(el.host);
   const layers=new MutationObserver(()=>{
     const next=!!document.querySelector('dialog[open],.dialog-backdrop');
-    if(next!==covered){covered=next;wake();}
+    if(next!==covered){covered=next;el.point.dataset.paused=String(!visible || covered);wake();}
   });
   layers.observe(document.querySelector('.shell')!,{childList:true});
   document.querySelectorAll('dialog').forEach(el=>layers.observe(el,{attributes:true,attributeFilter:['open']}));
@@ -146,7 +148,9 @@ export function startLiveChart(start: number, el: Elements, quote: (q: Quote) =>
         previousSample = sample;
       }
       const series=detailPoints ?? points;
-      const scaleX=width/(view.end-view.begin),scaleY=height/(maxY-minY);
+      // Leave room for the full stroke inside the right axis on steep last ticks.
+      const tipX = Math.max(0, width - 1.5);
+      const scaleX=tipX/(view.end-view.begin),scaleY=height/(maxY-minY);
       const x=(t:number)=>(t-view.begin)*scaleX;
       ctx!.setTransform(dpr,0,0,dpr,0,0);
       ctx!.clearRect(0,0,width,height);
@@ -177,7 +181,7 @@ export function startLiveChart(start: number, el: Elements, quote: (q: Quote) =>
         const targetY = y(target), split = Math.max(0, Math.min(height, targetY));
         const area = new Path2D(path);
         // Straight segments close only the fill boundary; historical prices are cubic curves.
-        area.lineTo(width, targetY); area.lineTo(x(series[0].time), targetY); area.closePath();
+        area.lineTo(tipX, targetY); area.lineTo(x(series[0].time), targetY); area.closePath();
         const regions = [
           { top: 0, bottom: split, color: "#00c52e", from: "#00c52e40", to: "#00c52e03" },
           { top: split, bottom: height, color: "#ee5264", from: "#ee526406", to: "#ee526438" },
@@ -211,9 +215,10 @@ export function startLiveChart(start: number, el: Elements, quote: (q: Quote) =>
         ctx!.moveTo(0, targetY); ctx!.lineTo(width, targetY); ctx!.stroke(); ctx!.setLineDash([]);
         el.targetLabel.style.top = "0"; el.targetLabel.style.translate = "0 "+targetY.toFixed(2)+"px"; el.targetLabel.style.visibility = "visible";
       } else el.targetLabel.style.visibility = "hidden";
-      el.point.style.left = width + "px";
+      el.point.style.left = tipX + "px";
+      el.point.style.color = color;
       // The 1rem solid beacon is tangent to the badge.
-      el.badge.style.left = `calc(${width}px + .5rem)`;
+      el.badge.style.left = `calc(${tipX}px + .5rem)`;
       for (const element of [el.point, el.badge]) {
         element.style.top = "0"; element.style.translate = "0 "+tipY.toFixed(2)+"px"; element.style.backgroundColor = color; element.style.visibility = "visible";
       }
