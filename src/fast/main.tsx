@@ -1,0 +1,209 @@
+import { memo, useEffect, useLayoutEffect, useRef, useState, useSyncExternalStore } from 'react';
+import { createRoot } from 'react-dom/client';
+import { startRoundClock } from '../home/round-clock';
+import type { ChartView } from '../home/chart-motion';
+import { startLiveChart, type Quote } from './live-chart';
+import { useAmountPicker } from '../theme/useAmountPicker';
+import { RollingPrice } from './RollingPrice';
+import { RecentRounds } from './RecentRounds';
+import { startFeedback, warmup } from './feedback';
+import { WalletButton } from '../../test/WalletButton';
+import { useFunds, formatUnits } from '../../test/balance';
+import type { Account } from '../../test/providers';
+import '@fontsource-variable/inter/wght.css';
+import '../home/style.css';
+import '../../test/wallet.css';
+import '../theme2/tap.css';
+import '../../test/preview.css';
+import './fast.css';
+
+const interval = 900;
+const haptics = new URLSearchParams(location.search).get('haptics')==='1';
+const usd = new Intl.NumberFormat('en-US',{style:'currency',currency:'USD'});
+const ticks = new Intl.NumberFormat('en-US',{minimumFractionDigits:2,maximumFractionDigits:2});
+const percent = new Intl.NumberFormat('en-US',{style:'percent',minimumFractionDigits:2,maximumFractionDigits:2,signDisplay:'exceptZero'});
+const hours = new Intl.DateTimeFormat('en-GB',{hour:'2-digit',minute:'2-digit'});
+const time = (t:number) => hours.format(t*1000);
+const money = (value?:number) => value === undefined ? '—' : usd.format(value);
+const asset = (name:string) => __INLINE_ICONS__[name];
+function Icon({name, className = ''}: {name: string; className?: string}) { return <img className={'icon ' + className} src={asset(name)} alt="" aria-hidden="true"/>; }
+function DirectionArrow({direction}: {direction: 'UP' | 'DOWN'}) {
+  const up = direction === 'UP';
+  return <svg className="icon" aria-hidden="true" focusable="false" width={up ? 36.9655 : 38.069} height={36.9655} viewBox={up ? '0 0 36.9655 36.9655' : '0 0 38.069 36.9655'} preserveAspectRatio="none" overflow="visible" fill="none">
+    <path d={up ? 'M2.48276 34.4828L34.4828 2.48276M34.4828 23.4483V2.48276H14.6207' : 'M2.48276 2.48276L35.5862 34.4828M35.5862 12.4138V34.4828H14.6207'} stroke="currentColor" strokeWidth={4.96552} strokeLinecap="round" strokeLinejoin="round"/>
+  </svg>;
+}
+
+// Only the two counters subscribe to seconds. The page observes round boundaries.
+let second: number | undefined;
+let offset = 0;
+const listeners = new Set<() => void>();
+function subscribe(listener:()=>void) {
+  listeners.add(listener);
+  return () => {listeners.delete(listener);};
+}
+const round = () => second === undefined ? undefined : Math.floor(second/interval)*interval;
+const left = () => second === undefined ? undefined : interval-second%interval;
+function Countdown() {
+  const remaining = useSyncExternalStore(subscribe,left);
+  return <div><span>Round Ends In</span><div className="countdown"><strong><RollingPrice value={remaining === undefined ? undefined : Math.floor(remaining / 60)} fractionDigits={0} minimumIntegerDigits={2} flash={false}/><small>MIN</small></strong><strong><RollingPrice value={remaining === undefined ? undefined : remaining % 60} fractionDigits={0} minimumIntegerDigits={2} flash={false}/><small>SECS</small></strong></div></div>;
+}
+function Timing({nextRound}:{nextRound:string}) {
+  const remaining = useSyncExternalStore(subscribe,left);
+  return <div className="timing"><div><span>NEXT ROUND</span><strong>{nextRound}</strong></div><div><span>ENTRY CLOSES IN</span><div><strong>{remaining === undefined ? '—' : String(Math.floor(remaining / 60)).padStart(2,'0') + ':' + String(remaining % 60).padStart(2,'0')}</strong><small>min : sec</small></div></div></div>;
+}
+type Round = {start?:number};
+const Market = memo(function Market({start}:Round) {
+  const mode = useRef<ChartView>('round');
+  const [view,setView] = useState<ChartView>('round');
+  const [flash,setFlash] = useState(0);
+  const host = useRef<HTMLDivElement>(null), badge = useRef<HTMLSpanElement>(null), point = useRef<HTMLSpanElement>(null), target = useRef<HTMLSpanElement>(null);
+  const priceAxis = useRef<HTMLDivElement>(null), timeAxis = useRef<HTMLDivElement>(null);
+  const [latestQuote,setQuote] = useState<Quote>();
+  const [connection,setConnection] = useState<{start:number;status:string}>();
+  const [online,setOnline] = useState(()=>navigator.onLine);
+  const quote = latestQuote?.start === start ? latestQuote : undefined;
+  const status = connection?.start === start ? connection?.status ?? 'Connecting' : 'Connecting';
+  const feedStatus = !online || status === 'Waiting' ? 'Reconnecting' : quote ? status : status === 'Live' ? 'Connecting' : status;
+  const chartLoading = !quote || feedStatus !== 'Live';
+  const loadingLabel = feedStatus === 'Reconnecting' ? 'Reconnecting' : feedStatus === 'Chart unavailable' ? 'Chart unavailable' : 'Connecting';
+  const change = quote ? (quote.price - quote.target) / quote.target : undefined;
+  useEffect(() => {
+    const update = () => setOnline(navigator.onLine);
+    window.addEventListener('online',update);window.addEventListener('offline',update);
+    return () => {window.removeEventListener('online',update);window.removeEventListener('offline',update);};
+  },[]);
+  useLayoutEffect(() => {
+    if (start === undefined || !host.current || !badge.current || !point.current || !target.current || !priceAxis.current || !timeAxis.current) return;
+    const stop = startLiveChart(start,{host:host.current,badge:badge.current,point:point.current,targetLabel:target.current,priceAxis:priceAxis.current,timeAxis:timeAxis.current},setQuote,status=>setConnection({start,status}),mode,() => performance.now() + offset);
+    // Do not leave the previous round's chart or Target visible under the new round timer.
+    return () => stop();
+  },[start]);
+  const toggle = () => { mode.current = mode.current === 'round' ? 'detail' : mode.current === 'detail' ? 'round-ten' : 'round';setView(mode.current);setFlash(v => v + 1); };
+  return <section className="overview panel" aria-label="Current Bitcoin round">
+      <div className="market">
+        <Icon name="BitcoinBadge" className="bitcoin"/>
+        <div className="market-title"><h1>BTC Up / Down</h1><p><svg className="round-lock" viewBox="0 0 16 16" role="img" aria-label="Entry closed" fill="none" stroke="currentColor" strokeWidth="1.25" strokeLinejoin="round" strokeLinecap="round"><rect x="1.6" y="6.8" width="12.8" height="8.3" rx="1.7"/><path d="M4.6 6.8V4.5a3.4 3.4 0 0 1 6.8 0v2.3"/><circle cx="8" cy="10.9" r=".85" fill="currentColor" stroke="none"/></svg>{start === undefined ? '—' : `${time(start)}–${time(start + interval)}`} Round</p></div>
+        <span className="change" data-negative={change !== undefined && change < 0}><Icon name={change !== undefined && change < 0 ? "DownRightArrow" : "UpRightArrow"}/>{change === undefined ? '—' : percent.format(change)}</span>
+        <span className="feed" data-live={feedStatus === 'Live'} role="status"><Icon name="LiveGreenDot"/>Binance · {feedStatus}</span>
+      </div>
+      <div className="plot" role="button" tabIndex={0} data-chart-view={view} data-chart-loading={chartLoading} data-chart-stale={!!quote && feedStatus !== 'Live'} aria-label={view === 'round' ? 'Full round chart. Tap for ten-second detail.' : view === 'detail' ? 'Ten-second detail. Tap for ten seconds at full-round scale.' : 'Last ten seconds at full-round scale. Tap for full round.'} onClick={toggle} onKeyDown={e => {if(e.key === 'Enter' || e.key === ' '){e.preventDefault();toggle();}}}>
+        <div className="chart-grid" aria-hidden="true"><Icon name="FaintChartGrid"/></div>
+        <div className="chart" ref={host}>
+          <div className="chart-loading" data-show={chartLoading} aria-hidden="true">
+            <div className="chart-loading-line"/>
+            <div className="chart-loading-label">{loadingLabel}{loadingLabel !== 'Chart unavailable' && <span className="chart-loading-dots"><span>.</span><span>.</span><span>.</span></span>}</div>
+          </div>
+        </div><div className="axis-frame" aria-hidden="true"/>
+        <div className="price-axis" ref={priceAxis} aria-hidden="true">{[0,1,2,3].map(i => <span key={i} hidden/>)}</div>
+        <div className="time-axis" ref={timeAxis} aria-hidden="true">{[0,1,2].map(i => <span key={i} hidden/>)}</div>
+        <span className="target-label" ref={target}>Target</span><span className="price-point" ref={point} aria-hidden="true"/>
+        <span className="price-badge" ref={badge} aria-hidden="true">{quote ? ticks.format(quote.price) : '—'}</span>
+        {flash > 0 && <span className="chart-switch-flash" key={flash} aria-hidden="true"/>}
+      </div>
+      <div className="metrics">
+        <div><span>Price To Beat</span><strong title={quote ? 'Binance Spot BTCUSDT 15m Open · ' + new Date(quote.start * 1000).toISOString() + ' · ' + quote.targetOpen : undefined}>{money(quote?.target)}</strong></div>
+        <div><span>Current Price</span><strong><RollingPrice value={quote?.price} currency/></strong></div>
+        <Countdown/>
+      </div>
+    </section>;
+});
+
+export function App() {
+  const start = useSyncExternalStore(subscribe,round);
+  const {percentOpen,setPercentOpen,amountField,amountInput,percentPicker,payoutBox,captureAmountOrigin,openAmountPicker} = useAmountPicker();
+  const params = new URLSearchParams(window.location.search);
+  const funded = params.get('pool') !== 'awaiting';
+  const [side,setSide] = useState<'UP'|'DOWN'>(funded ? 'UP' : 'DOWN');
+  const [amount,setAmount] = useState('25.00');
+  const [account,setAccount] = useState<Account|null>(null);
+  const {funds,refresh} = useFunds(account?.address);
+  const known = funds && funds !== 'error' ? funds : undefined;
+  const availableBalance = known ? Number(known.usdt / 10n**16n) / 100 : 0;
+  const availableText = known ? formatUnits(known.usdt,2) : '—';
+  const [expanded,setExpanded] = useState(true);
+  const [dialog,setDialog] = useState<'help'|'notifications'|'payout'|'profit'|null>(null);
+  const nextRound = start === undefined ? '—' : time(start + interval) + '–' + time(start + 2 * interval);
+  const stake = Number(amount);
+  const valid = Number.isFinite(stake) && stake > 0 && (!account || stake <= availableBalance);
+  const upPool = funded ? 475 : 25, downPool = funded ? 500 : 0;
+  const selectedPool = side === 'UP' ? upPool : downPool;
+  const payout = funded && valid ? Math.max(stake, stake / (selectedPool + stake) * (upPool + downPool + stake) * .95) : undefined;
+  function choose(next:'UP'|'DOWN') {
+    if(side===next)return;
+    setSide(next);
+    if(!matchMedia('(prefers-reduced-motion: reduce)').matches){
+      if(haptics)navigator.vibrate?.(8);
+      payoutBox.current?.querySelectorAll('strong').forEach(el=>{
+        el.getAnimations().forEach(animation=>animation.cancel());
+        el.animate([{opacity:.75},{opacity:1}],{duration:120});
+      });
+    }
+  }
+  const payoutMultiplier = payout === undefined ? undefined : payout / stake;
+  useEffect(() => { if (!dialog) return; const key = (event:KeyboardEvent) => { if(event.key === 'Escape')setDialog(null); }; document.addEventListener('keydown',key); return () => document.removeEventListener('keydown',key); },[dialog]);
+  return <main className="shell" data-version="test3">
+    <header className="header">
+      <a className="brand" href="/"><Icon name="CryptoArenaLogo"/><span>Crypto<b>Arena</b></span></a>
+      <button className="notifications" aria-label="Notifications" onClick={() => setDialog('notifications')}><Icon name="Notifications"/></button>
+      <WalletButton account={account} setAccount={setAccount} funds={funds} refresh={refresh}/>
+    </header>
+    <Market start={start}/>
+    <section className="prediction panel">
+      <div className="section-title"><h2>Predict the Next Round</h2><button className="help-link" onClick={() => setDialog('help')}><Icon name="PoolInfoIcon"/>How it works</button></div>
+      <Timing nextRound={nextRound}/>
+      <div className="choices">{(['UP','DOWN'] as const).map(s => <button key={s} className={s.toLowerCase()} aria-pressed={side === s} onClick={() => choose(s)}><b><DirectionArrow direction={s}/>{s === 'UP' ? 'Up' : 'Down'}<i aria-hidden="true"/></b><span>{s === 'UP' ? 'Above' : 'Below'} opening price</span></button>)}</div>
+      <div className="entry" dir="ltr" onPointerDownCapture={event => {if (event.target instanceof Element && event.target.closest('.amount-input,label[for="amount"]')) captureAmountOrigin();}}>
+        <div className="amount-label"><label htmlFor="amount">Amount</label><span>Available: {availableText} USDT</span></div>
+        <div className="amount-control" data-open={percentOpen}>
+        <div className="amount-input" ref={amountField} onClick={() => {openAmountPicker();if (document.activeElement !== amountInput.current) amountInput.current?.focus({preventScroll:true});}}>
+          <input ref={amountInput} id="amount" autoComplete="off" inputMode="decimal" type="number" min="0.01" max={known ? availableBalance : undefined} step="0.01" value={amount} onFocus={e => {openAmountPicker();e.currentTarget.select();}} onChange={e => setAmount(e.target.value)} aria-invalid={!valid} aria-controls="amount-percent-picker" aria-expanded={percentOpen}/>
+          <span className="amount-currency">USDT</span>
+        </div>
+        <div className="percent-disclosure" data-open={percentOpen} inert={!percentOpen} aria-hidden={!percentOpen}>
+          <div className="percent-disclosure-clip">
+        <div ref={percentPicker} id="amount-percent-picker" className="percent-picker" role="group" aria-label="Select a percentage of your wallet balance">
+          <div className="percent-picker-heading"><span>Wallet balance</span><strong>{availableText} USDT</strong></div>
+          <label className="percent-range-label" htmlFor="amount-percent-range"><span>Select percentage</span><strong>{Number.isFinite(stake) && availableBalance > 0 && stake >= 0 && stake <= availableBalance ? Number((stake / availableBalance * 100).toFixed(2)) : '—'}%</strong></label>
+          <input id="amount-percent-range" className="percent-range" type="range" min="0" max="100" step="1" dir="ltr" disabled={!availableBalance} value={Math.round(availableBalance && Number.isFinite(stake) ? Math.max(0,Math.min(100,stake / availableBalance * 100)) : 0)} onChange={e => setAmount((availableBalance * Number(e.target.value) / 100).toFixed(2))}/>
+          <div className="percent-picker-presets">{[25,50,75,100].map(p => <button type="button" key={p} disabled={!availableBalance} onClick={() => {setAmount((availableBalance * p / 100).toFixed(2));amountInput.current?.blur();setPercentOpen(false);}}>{p === 100 ? 'Max' : p + '%'}</button>)}</div>
+        </div>
+          </div>
+        </div>
+        </div>
+      </div>
+      <div ref={payoutBox} className="payout box" data-side={side} data-funded={funded}>
+        <div className="payout-row payout-with-multiplier"><span className="estimate-label"><button type="button" className="help-link estimate-info" aria-haspopup="dialog" aria-label="About estimated payout if you win" onClick={() => setDialog('payout')}><Icon name="PoolInfoIcon"/><span>Estimated payout if you win</span></button>{payoutMultiplier !== undefined && <span className="payout-multiplier" aria-label={payoutMultiplier.toFixed(2) + ' times your entry amount'}>×{payoutMultiplier.toFixed(2)}</span>}</span><strong>{payout === undefined ? '—' : payout.toFixed(2) + ' USDT'}</strong></div>
+        <hr/>{funded ? <div className="payout-row"><span className="estimate-label"><button type="button" className="help-link estimate-info" aria-haspopup="dialog" aria-label="About estimated profit" onClick={() => setDialog('profit')}><Icon name="PoolInfoIcon"/>Estimated profit</button></span><strong className="profit">{payout === undefined ? '—' : '+' + (payout - stake).toFixed(2) + ' USDT'}</strong></div> : <><h3>Waiting for the opposite side</h3><p>Both sides need funds for the round to run.</p></>}
+      </div>
+      {!funded && <p className="payout-note"><Icon name="PoolInfoIcon"/>Payout appears once both sides have funds.</p>}
+      <div className="pool box"><button className="pool-heading" aria-expanded={expanded} aria-controls="pool-details" onClick={() => setExpanded(v => !v)}>Pool details &amp; fees<Icon name="ChevronUp" className={expanded ? '' : 'collapsed'}/></button>{expanded && <div id="pool-details" className="pool-details"><hr/><p>Next round · {nextRound}</p><div className="pool-balance-card">
+          <div className="pool-balance-total"><span>Total pool</span><strong>{(upPool + downPool).toFixed(2)} USDT</strong></div>
+          <div className="pool-balance-track" aria-hidden="true">
+            <span className="pool-balance-up" style={{width: (upPool + downPool > 0 ? upPool / (upPool + downPool) * 100 : 0) + '%'}}/>
+            <span className="pool-balance-down" style={{width: (upPool + downPool > 0 ? downPool / (upPool + downPool) * 100 : 0) + '%'}}/>
+          </div>
+          <div className="pool-balance-labels"><span className="pool-balance-up-label">UP {upPool.toFixed(2)} USDT</span><span className="pool-balance-down-label">DOWN {downPool.toFixed(2)} USDT</span></div>
+        </div><p>Excludes your unconfirmed {valid ? stake : 0} USDT entry.</p><hr/><div><span>Standard game fee</span><span>5% of total pool</span></div><div className="refund"><span>Canceled / tied round</span><span>100% refund · 0% fee</span></div><hr/><p>If you win, your payout will never be less than your entry amount.</p></div>}</div>
+      <p className="network-note">Network fee is shown in your wallet.</p>
+    </section>
+    <RecentRounds start={start}/>
+    <footer className="predict-dock">
+      <div className="predict-actions">
+        <button className="predict" data-side={side} disabled={!valid} type="button">Predict {side} · {valid ? stake : '—'} USDT</button>
+      </div>
+    </footer>
+    {dialog && <div className="dialog-backdrop" onClick={() => setDialog(null)}><section role="dialog" aria-modal="true" aria-labelledby="dialog-title" className="dialog" onClick={e => e.stopPropagation()}><button className="close" aria-label="Close" autoFocus onClick={() => setDialog(null)}>×</button><h2 id="dialog-title">{dialog === 'help' ? 'How it works' : dialog === 'payout' ? 'Estimated payout if you win' : dialog === 'profit' ? 'Estimated profit' : 'Notifications'}</h2>{dialog === 'help' ? <><p>Choose Up or Down for the next 15-minute BTC round. Both sides need funds. A canceled or tied round receives a full refund.</p><p>Pool amounts and the 5% fee shown here follow the Version 7 design and are preview values. No funds are collected.</p><p>Chart: tap to cycle through the full round, ten-second detail, and the last ten seconds at full-round scale.</p></> : dialog === 'payout' ? <p>Includes your stake · After game fees</p> : dialog === 'profit' ? <p>Estimate changes until entry closes.</p> : <p>No notifications. This page is a design preview.</p>}</section></div>}
+  </main>;
+}
+
+startFeedback();
+startRoundClock((ms, delta) => {
+  offset = delta;
+  const next = Math.floor(ms/1000);
+  if (next === second) return;
+  second = next;
+  for (const listener of listeners) listener();
+});
+createRoot(document.getElementById('root')!).render(<App/>);
+warmup();

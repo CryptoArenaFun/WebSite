@@ -1,0 +1,54 @@
+/* Preserve all original idle colors, shadows and hit areas. */
+@property --rr-dim { syntax:"<number>"; inherits:true; initial-value:.67 }
+.rr-sheet::backdrop {transition:none;background:rgb(7 12 20 / var(--rr-dim,.67))}
+.rr-sheet {overflow:hidden;overscroll-behavior:none}
+.rr-sheet .rr-inner {display:flex;flex-direction:column;max-height:calc(90dvh - 2px);padding-top:0}
+.rr-sheet .rr-grip {flex:none;padding:1rem 0 12px;cursor:grab}
+.rr-sheet .rr-grip,.rr-sheet header {touch-action:none;user-select:none}
+.rr-sheet .rr-handle {margin:0 auto}
+.rr-sheet .rr-sheet-card {display:flex;flex-direction:column;min-height:0}
+.rr-sheet header {flex:none}
+.rr-sheet .rr-scroll {overflow:auto;overscroll-behavior:contain;scrollbar-width:none;min-height:0}
+.rr-sheet .rr-list {overflow-anchor:none}
+.rr-sheet .rr-list button {height:44px}
+.rr-sheet .rr-back {min-height:44px}
+.rr-scroll .rr-position {margin:4rem 0 0;padding-bottom:1.55rem}
+.rr-sheet .rr-list>div {pointer-events:none}
+.rr-sheet:not(.rr-archive) .rr-sheet-card {padding-bottom:0}
+.plot[data-chart-stale=true] .chart canvas {visibility:visible!important;opacity:.32}
+.plot[data-chart-stale=true] .chart-loading-line {display:none}
+.plot[data-chart-stale=true] .chart-loading-label {top:43%;color:#eef3fa;text-shadow:0 1px 5px #0e1722}
+.price-point,.price-badge,.target-label {will-change:translate}
+@media(prefers-reduced-motion:no-preference) {
+  button:enabled {transition:transform 130ms cubic-bezier(.15,.85,.25,1.12)}
+  button:enabled[data-pressed] {transition-duration:65ms;transition-timing-function:ease-out}
+  button>.wave {animation-duration:320ms;transition-duration:200ms}
+  .choices button,.predict-actions .predict {isolation:isolate;position:relative}
+  .choices button:enabled,.predict-actions .predict:enabled {
+    transition:transform 130ms cubic-bezier(.15,.85,.25,1.12),color 120ms,border-color 120ms,box-shadow 120ms;
+  }
+  .choices button[data-pressed]:enabled,.predict-actions .predict[data-pressed]:enabled {
+    transition-duration:65ms,120ms,120ms,120ms;
+  }
+  .choices button.up[aria-pressed],.choices button.down[aria-pressed] {background:#202d3a}
+  .choices button::before,.predict-actions .predict::before {
+    content:"";position:absolute;inset:-1px;z-index:-2;border-radius:inherit;pointer-events:none;
+    opacity:0;transition:opacity 120ms ease-out;
+  }
+  .choices button.up::before {background:linear-gradient(#05ad78,#009667)}
+  .choices button.down::before,.predict-actions .predict::before {background:linear-gradient(#eb475c,#d13047)}
+  .choices button[aria-pressed=true]::before,.predict-actions .predict[data-side=DOWN]::before {opacity:1}
+  .predict-actions .predict[data-side] {background:linear-gradient(#05ad78,#009667)}
+  .predict-actions .predict::before {inset:0}
+  .digit-reel {transition-duration:105ms;will-change:auto}
+  .chart-switch-flash {animation:mode-change 155ms ease-out}
+  @keyframes mode-change {from{opacity:.42} to{opacity:0}}
+  .amount-control {transition:border-color 75ms ease-out}
+}
+@media(prefers-reduced-motion:no-preference) {
+  .percent-disclosure[data-open=false] {transition-duration:125ms,0ms;transition-delay:0ms,125ms}
+  .amount-control[data-open=true] .percent-picker:not([hidden]) {animation-duration:110ms}
+  .payout-row strong {font-variant-numeric:tabular-nums}
+  .notifications[data-pressed] .icon {animation:ring 165ms ease-out;transform-origin:50% 30%}
+  @keyframes ring {25%{transform:rotate(-6deg)}75%{transform:rotate(4deg)}}
+}

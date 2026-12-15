@@ -58,7 +58,7 @@ test('BNB and pegged USDT use 18 decimals and available amounts never round up',
   assert.equal(formatUnits(1n,6),'<0.000001');
 });
 test('return URL is confined to the app path and excluded from QR proposals',()=>{
-  const scope={exports:{},require,URL,__TAP_PREVIEW__:false};
+  const scope={exports:{},require,URL,__TAP_PREVIEW__:false,__FAST_PREVIEW__:false};
   vm.runInNewContext(ts.transpileModule(fs.readFileSync('test/return.ts','utf8'),{
     compilerOptions:{module:ts.ModuleKind.CommonJS,target:ts.ScriptTarget.ES2022},
   }).outputText,scope);
@@ -74,6 +74,12 @@ test('return URL is confined to the app path and excluded from QR proposals',()=
   assert.equal(second.metadata.icons[0],origin+'/test2/icon.png');
   assert.equal(secondQR.metadata.redirect,undefined);
   assert.equal(new Set([app,qr,second,secondQR].map(p=>p.customStoragePrefix)).size,4);
+  scope.__FAST_PREVIEW__=true;
+  const fast=pairingOptions('app',origin),fastQR=pairingOptions('qr',origin);
+  assert.equal(fast.metadata.redirect.universal,origin+'/test3/');
+  assert.equal(fast.metadata.icons[0],origin+'/test3/icon.png');
+  assert.equal(fastQR.metadata.redirect,undefined);
+  assert.equal(new Set([app,qr,second,secondQR,fast,fastQR].map(p=>p.customStoragePrefix)).size,6);
   for(const mode of ['qr','app']) {
     const saved=parseSession(sessionKey(mode,'topic'));
     assert.equal(saved.mode,mode);

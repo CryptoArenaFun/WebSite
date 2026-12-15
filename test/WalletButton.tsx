@@ -6,7 +6,7 @@ import {formatUnits, type Funds} from './balance';
 import {metaMask} from './native';
 
 const mobile = /Android|iPhone|iPad|iPod/i.test(navigator.userAgent) || navigator.maxTouchPoints > 1;
-const storageKey = __TAP_PREVIEW__ ? 'cryptoarena.test2.wc' : 'cryptoarena.test.wc';
+const storageKey = __FAST_PREVIEW__ ? 'cryptoarena.test3.wc' : __TAP_PREVIEW__ ? 'cryptoarena.test2.wc' : 'cryptoarena.test.wc';
 function remember(topic?: string) {
   try {
     if (topic) localStorage.setItem(storageKey, topic);
@@ -221,7 +221,7 @@ export function WalletButton({account,setAccount,funds,refresh}: {
     const timer = window.setTimeout(() => {
       controller.abort();
       if (!document.hidden && !document.querySelector('dialog[open], [aria-modal="true"]')) reveal();
-    }, 450);
+    }, __FAST_PREVIEW__ ? 120 : 450);
     signal.addEventListener('abort', () => {
       window.clearTimeout(timer);
       pending.current = null;
@@ -238,7 +238,7 @@ export function WalletButton({account,setAccount,funds,refresh}: {
   return <>
     <button className="connect" aria-haspopup="dialog" data-connected={!!account} onClick={openWallet}>
       {account ? <><span className="wa-dot"/>{account.address.slice(0,6)}…{account.address.slice(-4)}</> :
-        <><img className="icon" alt="" src="/test4-assets/imgWalletIcon.svg"/><span>{busy ? 'Connecting…' : 'Connect Wallet'}</span></>}
+        <><img className="icon" alt="" src={__FAST_PREVIEW__ ? __FAST_WALLET_ICON__ : "/test4-assets/imgWalletIcon.svg"}/><span>{busy ? 'Connecting…' : 'Connect Wallet'}</span></>}
     </button>
     <dialog ref={modal} className="wa" aria-labelledby="wa-title" onCancel={close}
       onClick={e => { if (e.target === modal.current) close(); }}>

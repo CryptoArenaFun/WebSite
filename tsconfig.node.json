@@ -16,6 +16,6 @@
     ]
   },
   "include": [
-    "vite.config.ts", "vite.theme.config.ts", "vite.wallet.config.ts"
+    "vite.config.ts", "vite.theme.config.ts", "vite.wallet.config.ts", "vite.fast.config.ts"
   ]
 }
