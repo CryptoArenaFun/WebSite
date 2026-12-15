@@ -41,7 +41,7 @@ export function startFeedback() {
 
 export function warmup() {
   if(import.meta.env.PROD && 'serviceWorker' in navigator) {
-    navigator.serviceWorker.register('/test3/sw.js',{scope:'/test3/'}).catch(()=>{ /* Private browsing can block storage. */ });
+    navigator.serviceWorker.register('/test6/sw.js',{scope:'/test6/'}).catch(()=>{ /* Private browsing can block storage. */ });
   }
   // Download same-origin modules only. Discovery, pairing and account access still require user intent.
   const network = (navigator as Navigator & {connection?:{saveData?:boolean;effectiveType?:string}}).connection;

@@ -76,8 +76,8 @@ test('return URL is confined to the app path and excluded from QR proposals',()=
   assert.equal(new Set([app,qr,second,secondQR].map(p=>p.customStoragePrefix)).size,4);
   scope.__FAST_PREVIEW__=true;
   const fast=pairingOptions('app',origin),fastQR=pairingOptions('qr',origin);
-  assert.equal(fast.metadata.redirect.universal,origin+'/test3/');
-  assert.equal(fast.metadata.icons[0],origin+'/test3/icon.png');
+  assert.equal(fast.metadata.redirect.universal,origin+'/test6/');
+  assert.equal(fast.metadata.icons[0],origin+'/test6/icon.png');
   assert.equal(fastQR.metadata.redirect,undefined);
   assert.equal(new Set([app,qr,second,secondQR,fast,fastQR].map(p=>p.customStoragePrefix)).size,6);
   for(const mode of ['qr','app']) {

@@ -1,6 +1,6 @@
 // The allowlist only contains this preview's public shell. Never intercept RPC,
 // pairing links, market data, other previews or URLs with wallet parameters.
-const prefix = 'ca-test3-shell-';
+const prefix = 'ca-test6-shell-';
 const cacheName = prefix + 'CACHE_VERSION';
 const home = self.registration.scope;
 const assets = SHELL_FILES.map(path => new URL(path, home).href);
