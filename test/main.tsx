@@ -424,7 +424,7 @@ export function App() {
     setPercentOpen(true);
   };
   const toggle = () => { mode.current = mode.current === 'round' ? 'detail' : mode.current === 'detail' ? 'round-ten' : 'round';setView(mode.current);setFlash(v => v + 1); };
-  return <main className="shell" data-version="wallet-test">
+  return <main className="shell" data-version={__TAP_PREVIEW__ ? 'test2' : 'wallet-test'}>
     <header className="header">
       <a className="brand" href="/"><Icon name="CryptoArenaLogo"/><span>Crypto<b>Arena</b></span></a>
       <button className="notifications" aria-label="Notifications" onClick={() => setDialog('notifications')}><Icon name="Notifications"/></button>
@@ -465,7 +465,7 @@ export function App() {
         <div className="amount-label"><label htmlFor="amount">Amount</label><span>Available: {availableText} USDT</span></div>
         <div className="amount-control" data-open={percentOpen}>
         <div className="amount-input" ref={amountField} onClick={() => {openAmountPicker();if (document.activeElement !== amountInput.current) amountInput.current?.focus({preventScroll:true});}}>
-          <input ref={amountInput} id="amount" autoComplete="off" inputMode="decimal" type="number" min="0.01" max={known ? availableBalance : undefined} step="0.01" value={amount} onFocus={openAmountPicker} onChange={e => setAmount(e.target.value)} aria-invalid={!valid} aria-controls="amount-percent-picker" aria-expanded={percentOpen}/>
+          <input ref={amountInput} id="amount" autoComplete="off" inputMode="decimal" type="number" min="0.01" max={known ? availableBalance : undefined} step="0.01" value={amount} onFocus={__TAP_PREVIEW__ ? e => {openAmountPicker();e.currentTarget.select();} : openAmountPicker} onChange={e => setAmount(e.target.value)} aria-invalid={!valid} aria-controls="amount-percent-picker" aria-expanded={percentOpen}/>
           <span className="amount-currency">USDT</span>
         </div>
         <div className="percent-disclosure" data-open={percentOpen} inert={!percentOpen} aria-hidden={!percentOpen}>
@@ -498,7 +498,7 @@ export function App() {
     <RecentRounds start={start}/>
     <footer className="predict-dock">
       <div className="predict-actions">
-        <button className="predict" data-side={side} disabled={!valid} onClick={() => setDialog('demo')}>Predict {side} · {valid ? stake : '—'} USDT</button>
+        <button className="predict" data-side={side} disabled={!valid} type="button" onClick={__TAP_PREVIEW__ ? undefined : () => setDialog('demo')}>Predict {side} · {valid ? stake : '—'} USDT</button>
       </div>
     </footer>
     {dialog && <div className="dialog-backdrop" onClick={() => setDialog(null)}><section role="dialog" aria-modal="true" aria-labelledby="dialog-title" className="dialog" onClick={e => e.stopPropagation()}><button className="close" aria-label="Close" autoFocus onClick={() => setDialog(null)}>×</button><h2 id="dialog-title">{dialog === 'demo' ? 'Demo prediction' : dialog === 'help' ? 'How it works' : dialog === 'payout' ? 'Estimated payout if you win' : dialog === 'profit' ? 'Estimated profit' : 'Notifications'}</h2>{dialog === 'demo' ? <p>This wallet test only reads your public address. Balances, pools and predictions are simulated. No funds are collected.</p> : dialog === 'help' ? <><p>Choose Up or Down for the next 15-minute BTC round. Both sides need funds. A canceled or tied round receives a full refund.</p><p>Pool amounts and the 5% fee shown here follow the Version 7 design and are preview values. No funds are collected.</p><p>Chart: tap to cycle through the full round, ten-second detail, and the last ten seconds at full-round scale.</p></> : dialog === 'payout' ? <p>Includes your stake · After game fees</p> : dialog === 'profit' ? <p>Estimate changes until entry closes.</p> : <p>No notifications. This page is a design preview.</p>}</section></div>}

@@ -1,0 +1,8 @@
+/* UiUx 6:288 and 6:478 — a single sheet surface, with inset data panels. */
+.rr-sheet {background:#17222e}
+.rr-sheet .rr-sheet-card {background:transparent;border-color:transparent;box-shadow:none}
+.rr-sheet header button {color:#aab6c7}
+.rr-sheet a {text-decoration:none}
+.rr-sheet .rr-handle::after {inset:-8px -44px -12px}
+body:has(.rr-sheet[open]),html:has(.rr-sheet[open]) {overflow:hidden;overscroll-behavior:none}
+.rr-sheet .rr-plot path[stroke-dasharray] {stroke-width:1.35}
