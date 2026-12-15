@@ -18,11 +18,16 @@ export function startLiveChart(start: number, el: Elements, quote: (q: Quote) =>
   const priceTicks = Array.from(el.priceAxis.querySelectorAll("span"));
   const timeTicks = Array.from(el.timeAxis.querySelectorAll("span"));
   const axis = el.host.parentElement?.querySelector<HTMLElement>(".axis-frame");
-  let width = 0, height = 0, dpr = 1;
+  let width = 0, height = 0, dpr = 1, tipX = 0;
   function resize() {
     const box = el.host.getBoundingClientRect();
     width = box.width; height = box.height; dpr = Math.min(window.devicePixelRatio || 1, 3);
     canvas.width = Math.round(width * dpr); canvas.height = Math.round(height * dpr);
+    // The right border is inside the axis box. Share its center with the line and marker.
+    const rule = axis ? parseFloat(getComputedStyle(axis).borderRightWidth) : 0;
+    tipX = Math.max(0, width - rule / 2);
+    el.point.style.left = tipX + "px";
+    el.badge.style.left = `calc(${tipX}px + .5rem)`;
     if (axis) axis.style.width = width + "px";
   }
   const observer = new ResizeObserver(resize); observer.observe(el.host); resize();
@@ -148,11 +153,9 @@ export function startLiveChart(start: number, el: Elements, quote: (q: Quote) =>
         previousSample = sample;
       }
       const series=detailPoints ?? points;
-      // Leave room for the full stroke inside the right axis on steep last ticks.
-      const tipX = Math.max(0, width - 1.5);
       const scaleX=tipX/(view.end-view.begin),scaleY=height/(maxY-minY);
       const x=(t:number)=>(t-view.begin)*scaleX;
-      ctx!.setTransform(dpr,0,0,dpr,0,0);
+      ctx!.setTransform(canvas.width/width,0,0,canvas.height/height,0,0);
       ctx!.clearRect(0,0,width,height);
       let count=series.length;
       while(count && series[count-1].time>=view.end)count--;
@@ -215,10 +218,7 @@ export function startLiveChart(start: number, el: Elements, quote: (q: Quote) =>
         ctx!.moveTo(0, targetY); ctx!.lineTo(width, targetY); ctx!.stroke(); ctx!.setLineDash([]);
         el.targetLabel.style.top = "0"; el.targetLabel.style.translate = "0 "+targetY.toFixed(2)+"px"; el.targetLabel.style.visibility = "visible";
       } else el.targetLabel.style.visibility = "hidden";
-      el.point.style.left = tipX + "px";
       el.point.style.color = color;
-      // The 1rem solid beacon is tangent to the badge.
-      el.badge.style.left = `calc(${tipX}px + .5rem)`;
       for (const element of [el.point, el.badge]) {
         element.style.top = "0"; element.style.translate = "0 "+tipY.toFixed(2)+"px"; element.style.backgroundColor = color; element.style.visibility = "visible";
       }

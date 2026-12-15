@@ -53,9 +53,24 @@
   @keyframes ring {25%{transform:rotate(-6deg)}75%{transform:rotate(4deg)}}
 }
 
-/* Keep the core pinned to the price. Only the surrounding light expands. */
+/* Draw the last stroke above the axis, even on a near-vertical price move. */
+.plot .chart {z-index:1}
 .plot .price-point {
-  box-shadow:0 0 .45rem .12rem currentColor;
+  box-shadow:0 0 .45rem .14rem currentColor,
+    0 0 1.15rem .32rem color-mix(in srgb,currentColor 60%,transparent);
+}
+.plot .price-point::before,
+.plot .price-point::after {
+  content:"";
+  position:absolute;
+  border-radius:50%;
+  animation:none;
+}
+/* A soft breathing glow remains visible as the outer pulse fades. */
+.plot .price-point::before {
+  inset:-150%;
+  background:radial-gradient(circle,currentColor 0 15%,transparent 70%);
+  opacity:.46;
 }
 .plot .price-point::after {
   inset:0;
@@ -64,15 +79,22 @@
   background:currentColor;
   transform:scale(1.65);
   opacity:.22;
-  animation:none;
 }
 @media (prefers-reduced-motion:no-preference) {
+  .plot[data-chart-loading=false] .price-point::before {
+    animation:live-radiance 1.6s ease-in-out infinite;
+  }
   .plot[data-chart-loading=false] .price-point::after {
     animation:live-halo 1.6s ease-out infinite;
   }
+  .plot[data-chart-loading=false] .price-point[data-paused=true]::before,
   .plot[data-chart-loading=false] .price-point[data-paused=true]::after {
     animation-play-state:paused;
   }
+}
+@keyframes live-radiance {
+  0%,100% {transform:scale(.85);opacity:.38}
+  38% {transform:scale(1.25);opacity:.78}
 }
 @keyframes live-halo {
   0% {transform:scale(1);opacity:.55}
