@@ -16,6 +16,6 @@
     ]
   },
   "include": [
-    "vite.config.ts"
+    "vite.config.ts", "vite.theme.config.ts"
   ]
 }

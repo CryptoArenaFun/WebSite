@@ -144,7 +144,8 @@ h2{font-size:17px;letter-spacing:-.01em;font-weight:600}
 @media(min-width:821px){.panel{padding:28px}.detail h1{font-size:28px}.pair{display:grid;grid-template-columns:1fr 1fr;gap:16px}}
 [data-wave]{position:relative;overflow:hidden;isolation:isolate;user-select:none;-webkit-user-select:none}
 .ink{position:absolute;border-radius:50%;background:var(--action);opacity:.14;pointer-events:none;z-index:-1;animation:pulse var(--wave) var(--enter) both;transition:opacity var(--fade) ease-out}
-.primary .ink{background:white;opacity:.28}.ink.fading{opacity:0}
+.primary .ink{background:white;opacity:.28}.ink.fading{opacity:0!important}
+[data-wave][data-pressed]{transform:scale(.98)}
 @keyframes pulse{from{transform:scale(0)}to{transform:scale(1)}}
 dl{margin:12px 0 0}dl div,.line{min-height:45px;padding:10px 0;display:flex;align-items:center;justify-content:space-between;gap:14px;font-size:14px}
 dl div+div,.line+.line{border-top:1px solid var(--hairline)}
@@ -155,7 +156,7 @@ dt i{display:block;width:18px;height:18px;background:var(--c);box-shadow:0 0 0 1
 .notes .primary{margin-top:16px}.notes h2+dl{margin-top:6px}.notes a{display:inline-block;margin:12px 12px 0 0}
 pre{white-space:pre-wrap;overflow-wrap:anywhere;user-select:all;max-height:210px;overflow:auto;font:12px/1.6 monospace}
 html.frozen{overflow:hidden;overscroll-behavior:none}
-dialog{position:fixed;inset:auto 0 8px;width:min(470px,100% - 16px);max-width:none;max-height:calc(100dvh - 24px);margin:auto;padding:0;border:1px solid #0003;border-radius:28px;color:var(--ink);background:var(--panel);background:color-mix(in srgb,var(--panel) 97%,transparent);-webkit-backdrop-filter:blur(30px) saturate(140%);backdrop-filter:blur(30px) saturate(140%);box-shadow:inset 0 1px var(--glint),0 18px 40px #0004;transform:translateY(calc(100% + 16px));transition:transform var(--close) var(--travel);overflow:hidden}
+dialog{position:fixed;inset:auto 0 8px;width:min(470px,100% - 16px);max-width:none;max-height:calc(100dvh - 24px);margin:auto;padding:0;border:0;border-radius:28px;color:var(--ink);background:var(--panel);background:color-mix(in srgb,var(--panel) 97%,transparent);-webkit-backdrop-filter:blur(30px) saturate(140%);backdrop-filter:blur(30px) saturate(140%);box-shadow:inset 0 1px var(--glint),0 18px 40px #0004;transform:translateY(calc(100% + 16px));transition:transform var(--close) var(--travel);overflow:hidden}
 dialog[open]{display:flex;flex-direction:column}
 dialog::backdrop{background:rgb(0 0 0 / 32%);opacity:0;transition:opacity var(--dim) ease;touch-action:none}
 dialog.visible{transform:translateY(0);transition-duration:var(--open)}
@@ -298,10 +299,12 @@ document.addEventListener('pointerdown', e=>{
   circle.className='ink';
   Object.assign(circle.style,{width:size+'px',height:size+'px',left:e.clientX-r.left-size/2+'px',top:e.clientY-r.top-size/2+'px'});
   node.append(circle);
+  node.setAttribute('data-pressed','');
   const start=performance.now(), controller=new AbortController();
   function release(ev){
     if(ev.pointerId!==e.pointerId) return;
     controller.abort();
+    setTimeout(()=>node.removeAttribute('data-pressed'),Math.max(0,95-(performance.now()-start)));
     setTimeout(()=>{circle.classList.add('fading'); setTimeout(()=>circle.remove(),400)},Math.max(0,450-(performance.now()-start)));
   }
   for(const name of ['pointerup','pointercancel','pointerleave','lostpointercapture'])node.addEventListener(name,release,{signal:controller.signal});
@@ -433,13 +436,16 @@ function releaseDrag(cancelled){
   setTimeout(()=>ignoreClick=false,100);
 }
 sheet.addEventListener('pointerdown',e=>{
-  if(e.button!==0||!e.isPrimary||e.target===sheet)return;
+  if(e.button!==0||!e.isPrimary||e.target.closest('#close'))return;
+  const r=sheet.getBoundingClientRect();
+  if(e.clientY<r.top-8||e.clientY>r.bottom||e.clientX<r.left||e.clientX>r.right)return;
   const inList=inside.contains(e.target)&&!inside.classList.contains('compact');
   if(inList&&(e.pointerType==='touch'||inside.scrollTop>0))return;
   begin(e.clientY,e.timeStamp,e.pointerId,'pointer')
 });
 sheet.addEventListener('pointermove',e=>{if(track?.source==='pointer' && e.pointerId===track.id)pull(e.clientY,e.timeStamp)});
 for(const type of ['pointerup','pointercancel','lostpointercapture'])sheet.addEventListener(type,e=>{
+  if(type==='lostpointercapture'&&e.target!==sheet)return;
   if(track?.source==='pointer'&&e.pointerId===track.id)releaseDrag(type!=='pointerup')
 });
 for(const list of all('.inside')){
