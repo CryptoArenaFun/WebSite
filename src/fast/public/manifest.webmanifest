@@ -1,0 +1,14 @@
+{
+  "id": "/test3/",
+  "name": "CryptoArena",
+  "short_name": "CryptoArena",
+  "start_url": "/test3/",
+  "scope": "/test3/",
+  "display": "standalone",
+  "theme_color": "#0e1722",
+  "background_color": "#0e1722",
+  "icons": [
+    {"src":"icon.png","sizes":"192x192","type":"image/png"},
+    {"src":"icon-512.png","sizes":"512x512","type":"image/png","purpose":"any maskable"}
+  ]
+}

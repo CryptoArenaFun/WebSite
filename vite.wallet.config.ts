@@ -20,7 +20,7 @@ export default defineConfig(({ mode }) => {
   return {
     root: 'test',
     base,
-    define: { __TAP_PREVIEW__: JSON.stringify(preview) },
+    define: { __FAST_PREVIEW__: 'false', __TAP_PREVIEW__: JSON.stringify(preview) },
     plugins: [react(), preview && previewEntry],
     // The test-only TON manifest points to /test/ and should stay there.
     publicDir: preview ? false : 'public',
