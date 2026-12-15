@@ -15,6 +15,8 @@
 .rr-scroll .rr-position {margin:4rem 0 0;padding-bottom:1.55rem}
 .rr-sheet .rr-list>div {pointer-events:none}
 .rr-sheet:not(.rr-archive) .rr-sheet-card {padding-bottom:0}
+/* Keep the right inset stable as the connection label grows to the left. */
+.market .feed {left:auto;right:1.25rem;width:max-content;max-width:none}
 .plot[data-chart-stale=true] .chart canvas {visibility:visible!important;opacity:.32}
 .plot[data-chart-stale=true] .chart-loading-line {display:none}
 .plot[data-chart-stale=true] .chart-loading-label {top:43%;color:#eef3fa;text-shadow:0 1px 5px #0e1722}
@@ -56,8 +58,8 @@
 /* Draw the last stroke above the axis, even on a near-vertical price move. */
 .plot .chart {z-index:1}
 .plot .price-point {
-  box-shadow:0 0 .45rem .14rem currentColor,
-    0 0 1.15rem .32rem color-mix(in srgb,currentColor 60%,transparent);
+  box-shadow:0 0 .32rem .04rem color-mix(in srgb,currentColor 42%,transparent),
+    0 0 .7rem .1rem color-mix(in srgb,currentColor 20%,transparent);
 }
 .plot .price-point::before,
 .plot .price-point::after {
@@ -68,17 +70,17 @@
 }
 /* A soft breathing glow remains visible as the outer pulse fades. */
 .plot .price-point::before {
-  inset:-150%;
+  inset:-100%;
   background:radial-gradient(circle,currentColor 0 15%,transparent 70%);
-  opacity:.46;
+  opacity:.16;
 }
 .plot .price-point::after {
   inset:0;
   width:100%;
   height:100%;
   background:currentColor;
-  transform:scale(1.65);
-  opacity:.22;
+  transform:scale(1.5);
+  opacity:.12;
 }
 @media (prefers-reduced-motion:no-preference) {
   .plot[data-chart-loading=false] .price-point::before {
@@ -93,10 +95,10 @@
   }
 }
 @keyframes live-radiance {
-  0%,100% {transform:scale(.85);opacity:.38}
-  38% {transform:scale(1.25);opacity:.78}
+  0%,100% {transform:scale(.85);opacity:.12}
+  38% {transform:scale(1.15);opacity:.28}
 }
 @keyframes live-halo {
-  0% {transform:scale(1);opacity:.55}
-  75%,100% {transform:scale(3.2);opacity:0}
+  0% {transform:scale(1);opacity:.38}
+  75%,100% {transform:scale(2.7);opacity:0}
 }
