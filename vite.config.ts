@@ -16,9 +16,6 @@ const tapPreview: Plugin = {
     const previous = bundle["test2/index.html"];
     if (previous?.type !== "asset") this.error("Missing legacy test2 preview");
     this.emitFile({ type: "asset", fileName: "test2/legacy/index.html", source: previous.source });
-    const old = bundle["test3/index.html"];
-    if (old?.type !== "asset") this.error("Missing legacy test3 preview");
-    this.emitFile({ type: "asset", fileName: "test3/legacy/index.html", source: old.source });
     const home = bundle["index.html"];
     const tap = Object.values(bundle).find(item => item.type === "chunk" && item.isEntry && item.name === "theme2");
     if (home?.type !== "asset" || typeof home.source !== "string" || tap?.type !== "chunk") {

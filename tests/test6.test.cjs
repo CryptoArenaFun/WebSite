@@ -28,10 +28,15 @@ test('sheet handles cancellation, downward flick, reversal and slow release',()=
 });
 test('offline worker ignores wallet parameters, market requests, and other apps',()=>{
   const handlers={};
-  const origin='https://cryptoarena.fun/test3/';
+  const origin='https://cryptoarena.fun/test6/';
   const self={registration:{scope:origin},addEventListener:(name,fn)=>handlers[name]=fn};
   vm.runInNewContext(fs.readFileSync('src/fast/worker.js','utf8'),{self,URL,SHELL_FILES:['assets/main.js']});
-  for (const url of [origin+'?wc=sample',origin+'legacy/',origin+'assets/other.js','https://cryptoarena.fun/','https://data-api.binance.vision/api/v3/time']){
+  for (const url of [origin+'?wc=sample','https://cryptoarena.fun/test3/',origin+'assets/other.js','https://cryptoarena.fun/','https://data-api.binance.vision/api/v3/time']){
     handlers.fetch({request:{method:'GET',mode:'navigate',url},respondWith:()=>assert.fail(url)});
   }
+});
+
+test('installed app stays inside the test6 preview',()=>{
+  const manifest=JSON.parse(fs.readFileSync('src/fast/public/manifest.webmanifest','utf8'));
+  for(const field of ['id','start_url','scope'])assert.equal(manifest[field],'/test6/');
 });

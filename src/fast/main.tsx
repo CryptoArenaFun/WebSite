@@ -142,7 +142,7 @@ export function App() {
   }
   const payoutMultiplier = payout === undefined ? undefined : payout / stake;
   useEffect(() => { if (!dialog) return; const key = (event:KeyboardEvent) => { if(event.key === 'Escape')setDialog(null); }; document.addEventListener('keydown',key); return () => document.removeEventListener('keydown',key); },[dialog]);
-  return <main className="shell" data-version="test3">
+  return <main className="shell" data-version="test6">
     <header className="header">
       <a className="brand" href="/"><Icon name="CryptoArenaLogo"/><span>Crypto<b>Arena</b></span></a>
       <button className="notifications" aria-label="Notifications" onClick={() => setDialog('notifications')}><Icon name="Notifications"/></button>

@@ -2,10 +2,10 @@ export type PairMode = 'app' | 'qr';
 
 // App links can return to this site. A QR may be scanned on another device.
 export function pairingOptions(mode: PairMode, origin: string) {
-  const url = new URL(__FAST_PREVIEW__ ? '/test3/' : __TAP_PREVIEW__ ? '/test2/' : '/test/', origin).href;
+  const url = new URL(__FAST_PREVIEW__ ? '/test6/' : __TAP_PREVIEW__ ? '/test2/' : '/test/', origin).href;
   return {
     customStoragePrefix: __FAST_PREVIEW__
-      ? (mode === 'app' ? 'cryptoarena-test3-app' : 'cryptoarena-test3')
+      ? (mode === 'app' ? 'cryptoarena-test6-app' : 'cryptoarena-test6')
       : __TAP_PREVIEW__
       ? (mode === 'app' ? 'cryptoarena-test2-app' : 'cryptoarena-test2')
       : (mode === 'app' ? 'cryptoarena-test-app' : 'cryptoarena-test'),

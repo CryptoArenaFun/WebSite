@@ -6,7 +6,7 @@ import react from '@vitejs/plugin-react';
 const icons = Object.fromEntries(['BitcoinBadge','CryptoArenaLogo','Notifications','PoolInfoIcon','WalletIcon',
   'LiveGreenDot','UpRightArrow','DownRightArrow','ChevronUp','FaintChartGrid'].map(name =>
   [name,'data:image/svg+xml;base64,'+readFileSync('public/test4-assets/img'+name+'.svg').toString('base64')]));
-const out = 'dist/test3/';
+const out = 'dist/test6/';
 const shell: Plugin = {
   name: 'installable-preview',
   transformIndexHtml: {
@@ -21,7 +21,7 @@ const shell: Plugin = {
     const font = files.find(f=>f.includes('inter-latin-wght-normal') && f.endsWith('.woff2'));
     if (!font) throw Error('Inter Latin not found');
     const page = readFileSync(out+'index.html','utf8').replace('</head>',
-      '<link rel="preload" href="/test3/'+font+'" as="font" type="font/woff2" crossorigin></head>');
+      '<link rel="preload" href="/test6/'+font+'" as="font" type="font/woff2" crossorigin></head>');
     writeFileSync(out+'index.html',page);
     const shellFiles = ['icon.png','icon-512.png','manifest.webmanifest',font,...files.filter(f=>f.endsWith('.css') ||
       (bundle[f].type==='chunk' && bundle[f].isEntry))];
@@ -34,7 +34,7 @@ const shell: Plugin = {
   }
 };
 export default defineConfig({
-  root:'src/fast',base:'/test3/',plugins:[react(),shell],
+  root:'src/fast',base:'/test6/',plugins:[react(),shell],
   define:{__TAP_PREVIEW__:'true',__FAST_PREVIEW__:'true',__FAST_WALLET_ICON__:JSON.stringify(icons.WalletIcon),
     __INLINE_ICONS__:JSON.stringify(icons)},
   build:{outDir:'../../'+out,emptyOutDir:false,target:'es2022'}

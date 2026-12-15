@@ -1,9 +1,9 @@
 {
-  "id": "/test3/",
+  "id": "/test6/",
   "name": "CryptoArena",
   "short_name": "CryptoArena",
-  "start_url": "/test3/",
-  "scope": "/test3/",
+  "start_url": "/test6/",
+  "scope": "/test6/",
   "display": "standalone",
   "theme_color": "#0e1722",
   "background_color": "#0e1722",
