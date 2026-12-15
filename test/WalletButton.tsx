@@ -6,7 +6,7 @@ import {formatUnits, type Funds} from './balance';
 import {metaMask} from './native';
 
 const mobile = /Android|iPhone|iPad|iPod/i.test(navigator.userAgent) || navigator.maxTouchPoints > 1;
-const storageKey = 'cryptoarena.test.wc';
+const storageKey = __TAP_PREVIEW__ ? 'cryptoarena.test2.wc' : 'cryptoarena.test.wc';
 function remember(topic?: string) {
   try {
     if (topic) localStorage.setItem(storageKey, topic);
@@ -120,6 +120,7 @@ export function WalletButton({account,setAccount,funds,refresh}: {
   account: Account | null; setAccount: (a:Account|null) => void; funds?: Funds | 'error'; refresh:()=>void;
 }) {
   const modal = useRef<HTMLDialogElement>(null);
+  const pending = useRef<AbortController | null>(null);
   const [open,show] = useState(false);
 
   const [name,setName] = useState('');
@@ -170,6 +171,7 @@ export function WalletButton({account,setAccount,funds,refresh}: {
     window.addEventListener('focus',resume);
     resume();
     return () => {
+      pending.current?.abort();
       mounted = false; stop.current();
       window.removeEventListener('storage',sync);
       window.removeEventListener('pageshow',resume);
@@ -207,10 +209,34 @@ export function WalletButton({account,setAccount,funds,refresh}: {
       setError('Disconnected here. Check connected apps in your wallet to remove access.');show(true);
     }
   }
+  function openWallet() {
+    if (open || pending.current) return;
+    const reveal = () => { sequence.current++; setBusy(''); show(true); };
+    if (!__TAP_PREVIEW__) return reveal();
+
+    // Allow one full ink expansion. Provider buttons still run in the user's click.
+    const controller = new AbortController();
+    const {signal} = controller;
+    pending.current = controller;
+    const timer = window.setTimeout(() => {
+      controller.abort();
+      if (!document.hidden && !document.querySelector('dialog[open], [aria-modal="true"]')) reveal();
+    }, 450);
+    signal.addEventListener('abort', () => {
+      window.clearTimeout(timer);
+      pending.current = null;
+    }, {once:true});
+    window.addEventListener('pagehide', () => controller.abort(), {signal});
+    document.addEventListener('visibilitychange', () => controller.abort(), {signal});
+    document.addEventListener('keydown', e => {
+      if (e.key === 'Escape' || e.key === 'Tab') controller.abort();
+    }, {signal});
+    document.addEventListener('pointerdown', e => {
+      if (!(e.target instanceof Element && e.target.closest('.connect'))) controller.abort();
+    }, {signal, capture:true});
+  }
   return <>
-    <button className="connect" aria-haspopup="dialog" data-connected={!!account} onClick={() => {
-      sequence.current++; setBusy(''); show(true);
-    }}>
+    <button className="connect" aria-haspopup="dialog" data-connected={!!account} onClick={openWallet}>
       {account ? <><span className="wa-dot"/>{account.address.slice(0,6)}…{account.address.slice(-4)}</> :
         <><img className="icon" alt="" src="/test4-assets/imgWalletIcon.svg"/><span>{busy ? 'Connecting…' : 'Connect Wallet'}</span></>}
     </button>

@@ -1,6 +1,6 @@
 import { evmSession, type Connection, type Provider } from './providers';
 
-const url = location.origin + '/test/';
+const url = location.origin + (__TAP_PREVIEW__ ? '/test2/' : '/test/');
 const iconUrl = url + 'icon.png';
 const name = 'CryptoArena';
 
