@@ -65,6 +65,7 @@ const Market = memo(function Market({start}:Round) {
   const quote = latestQuote?.start === start ? latestQuote : undefined;
   const status = connection?.start === start ? connection?.status ?? 'Connecting' : 'Connecting';
   const feedStatus = !online || status === 'Waiting' ? 'Reconnecting' : quote ? status : status === 'Live' ? 'Connecting' : status;
+  const feedLabel = feedStatus === 'Live' ? 'Binance · Live' : feedStatus === 'Chart unavailable' ? 'Unavailable' : feedStatus;
   const chartLoading = !quote || feedStatus !== 'Live';
   const loadingLabel = feedStatus === 'Reconnecting' ? 'Reconnecting' : feedStatus === 'Chart unavailable' ? 'Chart unavailable' : 'Connecting';
   const change = quote ? (quote.price - quote.target) / quote.target : undefined;
@@ -85,7 +86,7 @@ const Market = memo(function Market({start}:Round) {
         <Icon name="BitcoinBadge" className="bitcoin"/>
         <div className="market-title"><h1>BTC Up / Down</h1><p><svg className="round-lock" viewBox="0 0 16 16" role="img" aria-label="Entry closed" fill="none" stroke="currentColor" strokeWidth="1.25" strokeLinejoin="round" strokeLinecap="round"><rect x="1.6" y="6.8" width="12.8" height="8.3" rx="1.7"/><path d="M4.6 6.8V4.5a3.4 3.4 0 0 1 6.8 0v2.3"/><circle cx="8" cy="10.9" r=".85" fill="currentColor" stroke="none"/></svg>{start === undefined ? '—' : `${time(start)}–${time(start + interval)}`} Round</p></div>
         <span className="change" data-negative={change !== undefined && change < 0}><Icon name={change !== undefined && change < 0 ? "DownRightArrow" : "UpRightArrow"}/>{change === undefined ? '—' : percent.format(change)}</span>
-        <span className="feed" data-live={feedStatus === 'Live'} role="status"><Icon name="LiveGreenDot"/>Binance · {feedStatus}</span>
+        <span className="feed" data-live={feedStatus === 'Live'} role="status" aria-label="Binance market data"><Icon name="LiveGreenDot"/>{feedLabel}</span>
       </div>
       <div className="plot" role="button" tabIndex={0} data-chart-view={view} data-chart-loading={chartLoading} data-chart-stale={!!quote && feedStatus !== 'Live'} aria-label={view === 'round' ? 'Full round chart. Tap for ten-second detail.' : 'Ten-second detail. Tap for full round.'} onClick={toggle} onKeyDown={e => {if(e.key === 'Enter' || e.key === ' '){e.preventDefault();toggle();}}}>
         <div className="chart-grid" aria-hidden="true"><Icon name="FaintChartGrid"/></div>

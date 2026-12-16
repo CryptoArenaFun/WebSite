@@ -1,5 +1,5 @@
 import {useCallback, useEffect, useRef, useState} from 'react';
-import {Check, ChevronRight, Copy, LogOut, MonitorSmartphone, QrCode, Search, ShieldCheck, Wallet, X} from 'lucide-react';
+import {Check, ChevronDown, ChevronRight, Copy, LogOut, MonitorSmartphone, QrCode, Search, ShieldCheck, Wallet, X} from 'lucide-react';
 import {directory, popular, projectId, walletLink, type Listing} from './directory';
 import {discover, type Choice, type Connection, type Account} from './providers';
 import {formatUnits, type Funds} from './balance';
@@ -113,6 +113,18 @@ function Picker({onConnect, select, error}: {
     </>}
     <div className="wa-label">Direct connections</div>
     {direct.map(row)}
+  </>;
+}
+
+function ConnectedWallet({address}: {address:string}) {
+  const label = address.slice(0,6) + '…' + address.slice(-4);
+  if (!__FAST_PREVIEW__) return <><span className="wa-dot"/>{label}</>;
+  return <>
+    <span className="wa-mark" aria-hidden="true">
+      <img alt="" src={__FAST_WALLET_ICON__}/><span className="wa-dot"/>
+    </span>
+    <span>{label}</span>
+    <ChevronDown className="wa-chevron" aria-hidden="true"/>
   </>;
 }
 
@@ -237,7 +249,7 @@ export function WalletButton({account,setAccount,funds,refresh}: {
   }
   return <>
     <button className="connect" aria-haspopup="dialog" data-connected={!!account} onClick={openWallet}>
-      {account ? <><span className="wa-dot"/>{account.address.slice(0,6)}…{account.address.slice(-4)}</> :
+      {account ? <ConnectedWallet address={account.address}/> :
         <><img className="icon" alt="" src={__FAST_PREVIEW__ ? __FAST_WALLET_ICON__ : "/test4-assets/imgWalletIcon.svg"}/><span>{busy ? 'Connecting…' : 'Connect Wallet'}</span></>}
     </button>
     <dialog ref={modal} className="wa" aria-labelledby="wa-title" onCancel={close}
