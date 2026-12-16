@@ -47,7 +47,7 @@ button,a{position:relative;transition:transform 155ms cubic-bezier(.15,.8,.25,1.
 .ink{display:block;position:absolute;top:0;bottom:0;left:0;right:0;pointer-events:none;background:#cbe4ff;border-radius:inherit;opacity:0;z-index:2}
 @media(prefers-reduced-motion:no-preference){
   button[data-pressed],a[data-pressed]{transform:scale(.966);transition-duration:55ms;filter:brightness(1.23)}
-  header .chip[data-pressed]{background:#263e56;border-color:#629ede;box-shadow:inset 0 0 0 1px #629ede3d}
+  header .chip[data-pressed]{transform:none;background:#263e56;border-color:#629ede;box-shadow:inset 0 0 0 1px #629ede3d}
   header .chip{transition:background-color 130ms,border-color 130ms}
   header .chip[data-pressed] .icon{animation:icon-tap 160ms ease-out}
   @keyframes icon-tap{35%{transform:scale(.78) rotate(-8deg)}80%{transform:scale(1.08)}}
