@@ -16,24 +16,52 @@ export function swipeCommit(delta,width,velocity,age,cancelled){
 // Shadow DOM retargets the game's document-level button feedback to the host.
 export function feedback(root){
   if(!root.host)return
-  let suppress=false
+  let suppress=false,active
+  function release(cancel=false){
+    if(!active)return
+    const {button,ink,at}=active
+    active=null
+    if(cancel){ink.remove();button.removeAttribute('data-pressed');return}
+    const wait=Math.max(0,115-(performance.now()-at))
+    window.setTimeout(()=>{
+      if(active?.button!==button)button.removeAttribute('data-pressed')
+    },wait)
+    window.setTimeout(()=>ink.remove(),420)
+  }
   root.addEventListener('pointerdown',e=>{
+    if(!e.isPrimary||e.button!==0)return
     suppress=false
-    const button=e.target.closest('button:not(:disabled)')
-    if(!button||!e.isPrimary||e.button!==0||quiet()||!button.animate)return
+    release(true)
+    const button=e.target.closest('button:not(:disabled),a[href]')
+    if(!button||quiet()||!button.animate)return
     const b=button.getBoundingClientRect()
-    const ink=document.createElement('span')
+    const ink=document.createElement('i')
     ink.className='ink'
-    ink.style.transformOrigin=(e.clientX-b.left)+'px '+(e.clientY-b.top)+'px'
+    ink.setAttribute('aria-hidden','true')
+    const x=e.clientX-b.left,y=e.clientY-b.top
+    const circle=r=>'circle('+r+'px at '+x+'px '+y+'px)'
+    const radius=Math.hypot(Math.max(x,b.width-x),Math.max(y,b.height-y))
+    button.setAttribute('data-pressed','')
     button.append(ink)
-    const fx=ink.animate([{transform:'scale(.03)',opacity:.23},{transform:'scale(1)',opacity:0}],{duration:480,easing:ease})
-    fx.onfinish=fx.oncancel=()=>ink.remove()
+    active={button,ink,id:e.pointerId,x:e.clientX,y:e.clientY,at:performance.now()}
+    ink.animate([
+      {clipPath:circle(8),opacity:.44},
+      {clipPath:circle(radius*.68),opacity:.26,offset:.34},
+      {clipPath:circle(radius),opacity:0}
+    ],{duration:380,easing:'ease-out',fill:'forwards'})
+  },{capture:true,passive:true})
+  window.addEventListener('pointermove',e=>{
+    if(active?.id===e.pointerId&&Math.hypot(e.clientX-active.x,e.clientY-active.y)>10)release(true)
+  },{passive:true,capture:true})
+  for(const name of ['pointerup','pointercancel'])window.addEventListener(name,e=>{
+    if(active?.id===e.pointerId)release(name==='pointercancel')
   },true)
+  window.addEventListener('blur',()=>release(true))
   root.addEventListener('click',e=>{
     if(!suppress||!e.detail)return
     e.preventDefault();e.stopImmediatePropagation();suppress=false
   },true)
-  return ()=>{suppress=true}
+  return ()=>{release(true);suppress=true}
 }
 
 // One native dialog for all account sheets. Keep the header outside the scroller.
@@ -121,7 +149,7 @@ export function sheetMotion(el,shouldDismiss,suppress,onDismiss,finish){
 }
 
 // Render one inert neighbour on direction lock. Pointer moves only translate layers.
-export function pager(main,dialog,keys,preview,commit,suppress){
+export function pager(main,dialog,keys,preview,commit,suppress,back){
   let drag,run
   function reset(){
     drag=null
@@ -132,13 +160,14 @@ export function pager(main,dialog,keys,preview,commit,suppress){
     other?.remove()
     view.classList.remove('moving')
     current.style.transform=''
-    bar.style.transform=pan(index*100)
+    if(bar)bar.style.transform=pan(index*100)
   }
-  function start(){
-    const view=main.querySelector('.pager')
-    if(!view||dialog.open||!view.offsetWidth||!main.querySelector('.tabs').offsetWidth)return false
-    const index=Number(view.dataset.index)
-    run={view,current:view.firstElementChild,bar:main.querySelector('.tab-line'),index,width:view.offsetWidth,animations:[]}
+  function start(detail=false){
+    const view=main.querySelector(detail?'.detail-view':'.pager')
+    if(!view||dialog.open||!view.offsetWidth)return false
+    if(detail?window.innerWidth>=960:!main.querySelector('.tabs').offsetWidth)return false
+    const index=detail?0:Number(view.dataset.index)
+    run={view,current:view.firstElementChild,detail,bar:detail?null:main.querySelector('.tab-line'),index,width:view.offsetWidth,animations:[]}
     view.classList.add('moving')
     return true
   }
@@ -147,9 +176,9 @@ export function pager(main,dialog,keys,preview,commit,suppress){
     if(target!==r.target){
       r.other?.remove()
       r.target=target;r.dir=dir;r.other=null
-      if(keys[target]){
-        r.other=preview(keys[target])
-        r.other.style.top=Math.max(0,-r.view.getBoundingClientRect().top)+'px'
+      if(r.detail||keys[target]){
+        r.other=preview(r.detail?null:keys[target])
+        if(!r.detail)r.other.style.top=Math.max(0,-r.view.getBoundingClientRect().top)+'px'
         r.view.append(r.other)
       }
     }
@@ -157,14 +186,14 @@ export function pager(main,dialog,keys,preview,commit,suppress){
     r.offset=-dir*(r.other?progress:progress*.13)*100
     r.current.style.transform=pan(r.offset)
     if(r.other)r.other.style.transform=pan(r.offset+dir*100)
-    r.bar.style.transform=pan(r.index*100-(target-r.index)*dir*r.offset)
+    if(r.bar)r.bar.style.transform=pan(r.index*100-(target-r.index)*dir*r.offset)
   }
   function settle(change,after){
     const r=run
     const done=()=>{
       if(run!==r)return
       reset()
-      if(change){commit(keys[r.target]);after?.()}
+      if(change){if(r.detail)back();else commit(keys[r.target]);after?.()}
     }
     if(quiet()||!r.current.animate)return done()
     const offset=change?-r.dir*100:0
@@ -177,13 +206,15 @@ export function pager(main,dialog,keys,preview,commit,suppress){
       return fx
     }
     if(r.other)play(r.other,offset+100*r.dir)
-    play(r.bar,100*(change?r.target:r.index))
+    if(r.bar)play(r.bar,100*(change?r.target:r.index))
     play(r.current,offset).onfinish=done
   }
   main.addEventListener('pointerdown',e=>{
     if(!e.isPrimary){if(drag)reset();return}
-    if(run||dialog.open||e.button!==0||e.target.closest(ignored)||!e.target.closest('.tab-area'))return
-    drag={id:e.pointerId,x:e.clientX,y:e.clientY,last:e.clientX,at:e.timeStamp,speed:0}
+    if(run||dialog.open||e.button!==0||e.target.closest(ignored))return
+    const detail=!!e.target.closest('.detail-view')
+    if(!detail&&!e.target.closest('.tab-area'))return
+    drag={detail,id:e.pointerId,x:e.clientX,y:e.clientY,last:e.clientX,at:e.timeStamp,speed:0}
   })
   window.addEventListener('pointermove',e=>{
     const d=drag
@@ -192,20 +223,21 @@ export function pager(main,dialog,keys,preview,commit,suppress){
     if(!run){
       const intent=swipeIntent(dx,e.clientY-d.y)
       if(intent==='pending')return
-      if(intent!=='swipe'||!start()){drag=null;return}
+      if(intent!=='swipe'||(d.detail&&dx<0)||!start(d.detail)){drag=null;return}
       suppress()
       if(e.isTrusted)main.setPointerCapture(e.pointerId)
     }
     if(e.timeStamp>d.at)d.speed=(e.clientX-d.last)/(e.timeStamp-d.at)
     d.at=e.timeStamp;d.last=e.clientX
-    draw(dx,run.index-(dx>0?1:-1))
+    if(d.detail)draw(Math.max(0,dx),-1)
+    else draw(dx,run.index-(dx>0?1:-1))
   },{passive:true})
   for(const name of ['pointerup','pointercancel','lostpointercapture'])window.addEventListener(name,e=>{
     const d=drag
     if(!d||d.id!==e.pointerId)return
     if(name==='lostpointercapture'&&e.composedPath()[0]!==main)return
     drag=null
-    if(run)settle(!!run.other&&swipeCommit(d.last-d.x,run.width,d.speed,e.timeStamp-d.at,name!=='pointerup'))
+    if(run)settle(!!run.other&&(!d.detail||d.last>d.x)&&swipeCommit(d.last-d.x,run.width,d.speed,e.timeStamp-d.at,name!=='pointerup'))
   })
   window.addEventListener('resize',()=>{if(run&&run.width!==run.view.offsetWidth)reset()})
   return {reset,tap(key,after){

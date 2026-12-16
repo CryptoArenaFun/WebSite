@@ -88,7 +88,7 @@ export function mount({logo,css,openWallet,qr,shouldDismiss}){
   }
   const tabKeys=Object.keys(tabs)
   const suppress=feedback(root)
-  const slides=suppress&&pager(main,dialog,tabKeys,previewTab,nav,suppress)
+  const slides=suppress&&pager(main,dialog,tabKeys,previewTab,nav,suppress,back)
   const motion=suppress&&sheetMotion(dialog,shouldDismiss,suppress,()=>step++,finishClose)
   let overflow=''
   function finishClose(){
@@ -123,25 +123,35 @@ export function mount({logo,css,openWallet,qr,shouldDismiss}){
   const dates=(short=false)=>pick('period',f.period==='Custom dates'?f.from.slice(5)+' – '+f.to.slice(5):f.period==='All time'&&page!=='home'?'All dates':f.period,short)
   const search=label=>`<input type="search" autocomplete="off" aria-label="${label}" placeholder="${label}" maxlength="80" value="${esc(q)}">`
   const query=()=>q.toLowerCase().trim().replace(/^#/,'')
+  function snapshot(){
+    return {page,id,user,f:{...f},q,limit,scoped,y:window.scrollY||0}
+  }
+  function restore(state){
+    ;({page,id,user,f,q,limit,scoped}=state)
+  }
+  function previous(){
+    return historyStack[historyStack.length-1]||{...snapshot(),page:group[page]||'home',q:'',limit:0,f:fresh(),y:0}
+  }
   function nav(target,arg,extra={}){
     close()
-    historyStack.push({page,id,user,f:{...f},q,limit,scoped,y:window.scrollY})
+    if(!tabs[target])historyStack.push(snapshot())
+    else historyStack=[]
     if(historyStack.length>40)historyStack.shift()
     if(target==='round')id=Number(arg||id)
     if(target==='person')user=Number(arg??user)
     if(target==='ledger')scoped=arg!=null?Number(arg):null
     page=target;q='';limit=0;f={...fresh(),...extra}
-    render();window.scrollTo(0,0)
+    render();window.scrollTo(0,0);syncReturn()
   }
   function back(){
-    const prev=historyStack.pop()
-    if(!prev)return nav(group[page]||'home')
-    ;({page,id,user,f,q,limit,scoped}=prev)
-    render();window.scrollTo(0,prev.y)
+    const prev=previous()
+    historyStack.pop()
+    restore(prev)
+    render();window.scrollTo(0,prev.y);syncReturn()
   }
   function switchMode(next,target='home'){
     close();connectingFromPreview=false;mode=next;historyStack=[];page=target;f=fresh();q='';limit=0
-    render();window.scrollTo(0,0)
+    render();window.scrollTo(0,0);syncReturn()
   }
   function arena(){
     close()
@@ -173,39 +183,57 @@ export function mount({logo,css,openWallet,qr,shouldDismiss}){
     return isSample()?({home,rounds:roundList,round:detail,refs,list,person,ledger,claim,xp:level})[page]():real()
   }
   function previewTab(target){
-    // Use the same defaults as nav without mutating the active filters or history.
-    const prev={page,f,q,limit}
+    // Project the previous screen without popping its filters or scroll position.
+    const prev=snapshot()
+    const goingBack=target==null
+    const next=goingBack?previous():{...prev,page:target,f:fresh(),q:'',limit:0,y:0}
     const el=document.createElement('div')
     el.className='neighbour'
     el.setAttribute('aria-hidden','true')
     el.setAttribute('inert','')
     try{
-      page=target;f=fresh();q='';limit=0
-      el.innerHTML=content()
+      restore(next)
+      if(goingBack)el.style.top=(prev.y-next.y)+'px'
+      el.innerHTML=goingBack?surface():content()
       fill(el)
       for(const node of el.querySelectorAll('[id]'))node.removeAttribute('id')
       return el
     }finally{
-      ;({page,f,q,limit}=prev)
+      restore(prev)
     }
   }
+  function surface(){
+    const sub=!tabs[page]
+    const mainTitle=sub?act('back',icon('back')+'<h1>'+pages[page]+'</h1>','back'):
+      '<h1 class="mobile">My Account</h1><h1 class="desktop">'+pages[page]+'</h1>'
+    const title=`<div class="title">${mainTitle}${sub?tag('Sample data','fine'):act('arena',icon('back')+'Back to Arena','link mobile')+tag(isSample()?'Sample data · Dec 16, 2026':'BNB Smart Chain','desktop sub')}</div>`
+    const index=tabKeys.indexOf(page)
+    const menu=sub?'':`<nav class="tabs" aria-label="Account">${Object.entries(tabs).map(([k,v])=>act(k,v,page===k?'tab-button on':'tab-button')).join('')}<span class="tab-line" style="transform:translate3d(${index*100}%,0,0)"></span></nav>`
+    const body=sub?content():`<div class="tab-area">${menu}<div class="pager" data-index="${index}"><div>${content()}</div></div></div>`
+    return title+body
+  }
+  let returnDock
+  function syncReturn(){
+    if(returnDock)returnDock.hidden=window.scrollY<100
+  }
+  window.addEventListener?.('scroll',syncReturn,{passive:true})
   function render(){
     slides?.reset()
+    returnDock=null
     if(inArena){
       document.title='CryptoArena — Predict'
       main.innerHTML=top()
       return
     }
-    const sub=!tabs[page]
-    const mainTitle=sub?act('back',icon('back')+'<h1>'+pages[page]+'</h1>','back'):
-      '<h1 class="mobile">My Account</h1><h1 class="desktop">'+pages[page]+'</h1>'
-    const title=`<div class="title">${mainTitle}${sub?tag('Sample data','fine'):act('arena',icon('back')+'Back to Arena','link mobile')+tag(isSample()?'Sample data · Dec 16, 2026':'BNB Smart Chain','desktop sub')}</div>`
     const sidebar=`<aside><h2>My Account</h2>${Object.entries(pages).filter(([k])=>isSample()||tabs[k]).map(([k,v])=>act(k,v+(page===k?'':arrow),k===page?'on':'')).join('')}<hr><footer>BNB Smart Chain${small(isSample()?'Sample wallet':address?'Wallet connected':'Disconnected')}${act(isSample()?'connect':'sample',isSample()?address?'Show my wallet':'Connect wallet':'View sample')}</footer></aside>`
-    const index=tabKeys.indexOf(page)
-    const menu=sub?'':`<nav class="tabs" aria-label="Account">${Object.entries(tabs).map(([k,v])=>act(k,v,page===k?'tab-button on':'tab-button')).join('')}<span class="tab-line" style="transform:translate3d(${index*100}%,0,0)"></span></nav>`
-    const body=sub?content():`<div class="tab-area">${menu}<div class="pager" data-index="${index}"><div>${content()}</div></div></div>`
+    const sub=!tabs[page]
+    const destination=sub?pages[previous().page]:'Arena'
+    const dock='<div class="return-dock" hidden>'+act(sub?'back':'arena',icon('back')+'Back to '+destination,'return-link')+'</div>'
+    const body=sub?'<div class="detail-view"><div>'+surface()+'</div></div>':surface()
     document.title=pages[page]+' · CryptoArena'
-    main.innerHTML=top()+`<div class="layout">${sidebar}<div>${title+body}</div></div>`
+    main.innerHTML=top()+`<div class="layout">${sidebar}<div>${body}</div></div>`+dock
+    returnDock=main.querySelector?.('.return-dock')
+    syncReturn()
     main.querySelector?.('.tabs .on')?.setAttribute('aria-current','page')
     fill()
   }
@@ -252,7 +280,7 @@ export function mount({logo,css,openWallet,qr,shouldDismiss}){
       '</div>'+controls(btn('refresh',!demo&&funds==='error'?'Retry':'Refresh')+
         (demo?btn('guest','Exit preview','exit-preview'):btn('disconnect','Disconnect','disconnect-wallet')))+
       '</div>'
-    const rewards=demo?'<div class="wallet-rewards">'+row('Claimable Balance'+amount(num(total()/100)+' '+tag('USDT','unit')),btn('claim',total()?'Review claim':'History','primary compact'))+'</div>':''
+    const rewards=demo?'<div class="wallet-rewards">'+row('Claimable Balance'+amount(num(total()/100)+' '+tag('USDT','unit')),btn('claim',total()?'View rewards':'History','primary compact'))+'</div>':''
     return card(info+balances+rewards,'wallet-info')
   }
   async function disconnectWallet(){
@@ -306,7 +334,7 @@ export function mount({logo,css,openWallet,qr,shouldDismiss}){
     const pred=card(heading('Your Prediction',tag(r.status,r.status==='Lost'?'red':review?'gold':'badge'))+row('Your pick',pickSide(r))+row(debit?'Entry amount':'Requested amount',usd(r.entry))+
       row(canceled||r.status==='Tied'?'Refund':'Payout incl. entry',live||review?'Pending':usd(debit?r.entry+r.pl:0))+'<hr>'+row('Round profit/loss',debit&&!live&&!review?cash(r.pl,true):'—')+row(tag('Before network fees'),won?act('math','How it’s calculated '+arrow):tag(r.claim||'')))
     const records=card(heading('Blockchain Records',tag('Preview'))+row('Entry transaction',debit?'Entry record':'Not sent','entry')+row('Round settlement',live||review?'Pending':debit?'Settlement record':'Not sent','settle')+small('Sample records · No on-chain transaction hashes'))
-    const status=due?card(row(won?'Claimable payout':'Refund due',cash(r.entry+r.pl))+small('Not yet transferred to your wallet.')+'<hr>'+primary('single:'+(won?0:1),'Review claim')):
+    const status=due?card(row(won?'Claimable payout':'Refund due',cash(r.entry+r.pl))+small('Not yet transferred to your wallet.')+'<hr>'+primary('single:'+(won?0:1),won?'View payout':'View refund')):
       card(heading(r.claim||r.status)+'<p>'+ (live?'This sample is waiting for the end of the price interval.':review?'The price is disputed. No earnings are counted until the result is resolved.':!debit?'No entry was submitted. No stake or network fee was charged.':r.status==='Lost'?'The entry amount is included in rounds profit/loss.':'The transfer is complete in the sample ledger.')+'</p>'+(review?act('dispute','Review discrepancy'):act('log','Claim history')))
     return grid(prices+pred,records+status,heading('Round #'+id,tag('Sample round')))
   }
@@ -383,7 +411,7 @@ export function mount({logo,css,openWallet,qr,shouldDismiss}){
     const items=claimable()
     return grid(card('Available to claim'+amount(usd(total()))+small('Only confirmed amounts are included.'))+
       (items.length?heading('Claim breakdown',tag(items.length+' sources'))+card(items.map(x=>line(x.action,x.title,usd(x.value),x.desc)).join(''))+btn('select','Choose amounts','full'):empty('All caught up','No rewards are currently available.')),
-      (items.length?card(row('To wallet',short(example))+row('Est. network fee',gas)+'<hr>'+row('You receive',cash(total())))+'<p class="center">Sample only · Network fee paid by you in BNB</p>'+primary('all','Review claim'):'')+act('log','Claim history','link full'))
+      (items.length?card(row('To wallet',short(example))+row('Est. network fee',gas)+'<hr>'+row('You receive',cash(total())))+'<p class="center">Sample only · Network fee paid by you in BNB</p>'+primary('all','Continue to review'):'')+act('log','Claim history','link full'))
   }
   function level(){
     return grid(heading('XP History',pick('activity',f.activity,true))+output,
@@ -425,7 +453,7 @@ export function mount({logo,css,openWallet,qr,shouldDismiss}){
   function review(){
     const items=claimable().filter(x=>selected.has(x.k))
     if(!items.length)return sheet('Choose rewards','<p>Select at least one amount.</p>'+btn('select','Choose amounts'))
-    sheet('Review claim',items.map(x=>row(x.title,usd(x.value))).join('')+'<hr>'+row('Sample address',short(example))+row('Network','BNB Smart Chain')+row('You receive',cash(sum(items,'value')))+row('Estimated gas · paid by you',gas)+inside('Simulation only. This will update the preview until reload. No signature or transfer will be requested.')+primary('sign','Simulate claim')+btn('select','Change amounts')+act('gas','Insufficient BNB example'))
+    sheet('Claim summary',items.map(x=>row(x.title,usd(x.value))).join('')+'<hr>'+row('Sample address',short(example))+row('Network','BNB Smart Chain')+row('You receive',cash(sum(items,'value')))+row('Estimated gas · paid by you',gas)+inside('Simulation only. This will update the preview until reload. No signature or transfer will be requested.')+primary('sign','Simulate claim')+btn('select','Change amounts')+act('gas','Insufficient BNB example'))
   }
   function finish(){
     sheet('Processing sample','<p>Waiting for simulated confirmation…</p>')
@@ -549,12 +577,12 @@ export function mount({logo,css,openWallet,qr,shouldDismiss}){
         selected.clear()
         for(const x of claimable())if(key!=='single'||x.k===Number(arg))selected.add(x.k)
         if(key!=='select')return review()
-        return sheet('Choose amounts',claimable().map(x=>`<label class="row"><input type="checkbox" checked value="${x.k}"><span>${x.title}</span><b>${usd(x.value)}</b></label>`).join('')+primary('review','Review selected'))
+        return sheet('Choose amounts',claimable().map(x=>`<label class="row"><input type="checkbox" checked value="${x.k}"><span>${x.title}</span><b>${usd(x.value)}</b></label>`).join('')+primary('review','Continue with selection'))
       case 'review':return review()
-      case 'gas':return sheet('Insufficient BNB',inside('Example · The wallet needs enough BNB for network fees. Nothing was submitted.')+btn('review','Back to review'))
+      case 'gas':return sheet('Insufficient BNB',inside('Example · The wallet needs enough BNB for network fees. Nothing was submitted.')+btn('review','Back to summary'))
       case 'sign':return sheet('Simulated approval',tag('Choose a preview outcome. No wallet request will be sent.')+primary('success','Approve sample')+btn('rejected','Reject')+act('failed','Simulate a failed transaction'))
       case 'success':return finish()
-      case 'failed':case 'rejected':return sheet(key==='failed'?'Sample transaction failed':'Request declined',tag(key==='failed'?'Rewards remain available. A real failed transaction may still cost gas.':'No transaction submitted or gas spent.')+btn('review','Review again'))
+      case 'failed':case 'rejected':return sheet(key==='failed'?'Sample transaction failed':'Request declined',tag(key==='failed'?'Rewards remain available. A real failed transaction may still cost gas.':'No transaction submitted or gas spent.')+btn('review','Back to summary'))
       case 'log':return sheet('Claim history',claims.map((x,i)=>row('Sample claim #'+(claims.length-i),cash(x.value))).join('')+line('round:128454','Refund',usd(1000),'#128454','Refunded')+line('round:128453','Payout',usd(3800),'#128453','Paid')+btn('paid','Paid commissions')+small('Sample transfers · No blockchain receipts'))
       case 'rules':return sheet('XP rules · Preview',row('Completed round','+25 XP')+row('Confirmed referral','+50 XP')+row('Canceled or tied','0 XP')+row('Level interval','1,000 XP')+inside('Draft rules. The sample season includes 248 completed rounds and 125 qualifying referrals. XP has no cash value.')+(isSample()?primary('levels','See level progress'):primary('sample','View sample XP')))
       case 'levels':return sheet('Level progress',[10,11,12,13,14].map(i=>row('Level '+i+(i===12?' · Current':''),num(i*1000,0)+' XP')).join('')+tag('550 XP to Level 13')+btn('rules','XP rules'))
