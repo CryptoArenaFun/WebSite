@@ -204,3 +204,7 @@ h2{font-size:19px}h3{font-size:17px}.link,.btn{font-size:14px}
   .return-link .icon svg{width:16px}
   .toast{bottom:calc(70px + env(safe-area-inset-bottom,0px))}
 }
+
+.candle{display:flex;gap:14px;align-items:center;margin-bottom:12px}
+.candle>div{flex:1;min-width:0}
+.candle>svg{flex:none}

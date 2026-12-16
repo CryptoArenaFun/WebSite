@@ -1,3 +1,4 @@
+import {practice,usePractice} from './practice';
 import { memo, useEffect, useLayoutEffect, useRef, useState, useSyncExternalStore } from 'react';
 import { createRoot } from 'react-dom/client';
 import { startRoundClock } from '../home/round-clock';
@@ -122,8 +123,9 @@ export function App() {
   const [account,setAccount] = useState<Account|null>(null);
   const {funds,refresh} = useFunds(account?.address);
   const known = funds && funds !== 'error' ? funds : undefined;
-  const availableBalance = known ? Number(known.usdt / 10n**16n) / 100 : 0;
-  const availableText = known ? formatUnits(known.usdt,2) : '—';
+  const book = usePractice();
+  const availableBalance = book ? (book.ready ? book.balance()/100 : 0) : known ? Number(known.usdt / 10n**16n) / 100 : 0;
+  const availableText = book ? (book.ready ? ticks.format(availableBalance) : '—') : known ? formatUnits(known.usdt,2) : '—';
   const [expanded,setExpanded] = useState(true);
   const [dialog,setDialog] = useState<'help'|'notifications'|'payout'|'profit'|null>(null);
   function openInfo(topic:NonNullable<typeof dialog>){
@@ -133,10 +135,10 @@ export function App() {
   }
   const nextRound = start === undefined ? '—' : time(start + interval) + '–' + time(start + 2 * interval);
   const stake = Number(amount);
-  const valid = Number.isFinite(stake) && stake > 0 && (!account || stake <= availableBalance);
+  const valid = Number.isFinite(stake) && stake > 0 && (book ? (!book.ready || stake <= availableBalance) && Math.abs(stake*100-Math.round(stake*100))<1e-8 && stake>=0.01 : accountPreview || !account || stake <= availableBalance);
   const upPool = funded ? 475 : 25, downPool = funded ? 500 : 0;
   const selectedPool = side === 'UP' ? upPool : downPool;
-  const payout = funded && valid ? Math.max(stake, stake / (selectedPool + stake) * (upPool + downPool + stake) * .95) : undefined;
+  const payout = funded && valid ? book ? book.payout(side,Math.round(stake*100))/100 : Math.max(stake, stake / (selectedPool + stake) * (upPool + downPool + stake) * .95) : undefined;
   function choose(next:'UP'|'DOWN') {
     if(side===next)return;
     setSide(next);
@@ -163,16 +165,16 @@ export function App() {
       <Timing nextRound={nextRound}/>
       <div className="choices">{(['UP','DOWN'] as const).map(s => <button key={s} className={s.toLowerCase()} aria-pressed={side === s} onClick={() => choose(s)}><b><DirectionArrow direction={s}/>{s === 'UP' ? 'Up' : 'Down'}<i aria-hidden="true"/></b><span>{s === 'UP' ? 'Above' : 'Below'} opening price</span></button>)}</div>
       <div className="entry" dir="ltr" onPointerDownCapture={event => {if (event.target instanceof Element && event.target.closest('.amount-input,label[for="amount"]')) captureAmountOrigin();}}>
-        <div className="amount-label"><label htmlFor="amount">Amount</label><span>Available: {availableText} USDT</span></div>
+        <div className="amount-label"><label htmlFor="amount">Amount</label><span>{book ? 'Practice' : 'Available'}: {availableText} USDT</span></div>
         <div className="amount-control" data-open={percentOpen}>
         <div className="amount-input" ref={amountField} onClick={() => {openAmountPicker();if (document.activeElement !== amountInput.current) amountInput.current?.focus({preventScroll:true});}}>
-          <input ref={amountInput} id="amount" autoComplete="off" inputMode="decimal" type="number" min="0.01" max={known ? availableBalance : undefined} step="0.01" value={amount} onFocus={openAmountPicker} onChange={e => setAmount(e.target.value)} aria-invalid={!valid} aria-controls="amount-percent-picker" aria-expanded={percentOpen}/>
+          <input ref={amountInput} id="amount" autoComplete="off" inputMode="decimal" type="number" min="0.01" max={book || known ? availableBalance : undefined} step="0.01" value={amount} onFocus={openAmountPicker} onChange={e => setAmount(e.target.value)} aria-invalid={!valid} aria-controls="amount-percent-picker" aria-expanded={percentOpen}/>
           <span className="amount-currency">USDT</span>
         </div>
         <div className="percent-disclosure" data-open={percentOpen} inert={!percentOpen} aria-hidden={!percentOpen}>
           <div className="percent-disclosure-clip">
-        <div ref={percentPicker} id="amount-percent-picker" className="percent-picker" role="group" aria-label="Select a percentage of your wallet balance">
-          <div className="percent-picker-heading"><span>Wallet balance</span><strong>{availableText} USDT</strong>
+        <div ref={percentPicker} id="amount-percent-picker" className="percent-picker" role="group" aria-label={book ? "Select a percentage of your practice balance" : "Select a percentage of your wallet balance"}>
+          <div className="percent-picker-heading"><span>{book ? 'Practice balance' : 'Wallet balance'}</span><strong>{availableText} USDT</strong>
             {accountPreview && <button className="amount-close" type="button" onClick={()=>{amountInput.current?.blur();setPercentOpen(false);}}>Close</button>}
           </div>
           <label className="percent-range-label" htmlFor="amount-percent-range"><span>Select percentage</span><strong>{Number.isFinite(stake) && availableBalance > 0 && stake >= 0 && stake <= availableBalance ? Number((stake / availableBalance * 100).toFixed(2)) : '—'}%</strong></label>
@@ -196,12 +198,12 @@ export function App() {
           </div>
           <div className="pool-balance-labels"><span className="pool-balance-up-label">UP {upPool.toFixed(2)} USDT</span><span className="pool-balance-down-label">DOWN {downPool.toFixed(2)} USDT</span></div>
         </div><p>Excludes your unconfirmed {valid ? stake : 0} USDT entry.</p><hr/><div><span>Standard game fee</span><span>5% of total pool</span></div><div className="refund"><span>Canceled / tied round</span><span>100% refund · 0% fee</span></div><hr/><p>If you win, your payout will never be less than your entry amount.</p></div>}</div>
-      <p className="network-note">Network fee is shown in your wallet.</p>
+      <p className="network-note">{book ? 'Practice funds only · No wallet required' : 'Network fee is shown in your wallet.'}</p>
     </section>
     <RecentRounds start={start}/>
     <footer className="predict-dock">
       <div className="predict-actions">
-        <button className="predict" data-side={side} disabled={!valid} type="button">Predict {side} · {valid ? stake : '—'} USDT</button>
+        <button className="predict" data-side={side} disabled={!valid} type="button">{book ? 'Practice' : 'Predict'} {side} · {valid ? stake : '—'} USDT</button>
       </div>
     </footer>
     {dialog && <div className="dialog-backdrop" onClick={() => setDialog(null)}><section role="dialog" aria-modal="true" aria-labelledby="dialog-title" className="dialog" onClick={e => e.stopPropagation()}><button className="close" aria-label="Close" autoFocus onClick={() => setDialog(null)}>{accountPreview ? 'Close' : '×'}</button><h2 id="dialog-title">{dialog === 'help' ? 'How it works' : dialog === 'payout' ? 'Estimated payout if you win' : dialog === 'profit' ? 'Estimated profit' : 'Notifications'}</h2>{dialog === 'help' ? <><p>Choose Up or Down for the next 15-minute BTC round. Both sides need funds. A canceled or tied round receives a full refund.</p><p>Pool amounts and the 5% fee shown here follow the Version 7 design and are preview values. No funds are collected.</p><p>Tap the chart to zoom in on the last 10 seconds. Tap again to see the full round.</p></> : dialog === 'payout' ? <p>Includes your stake · After game fees</p> : dialog === 'profit' ? <p>Estimate changes until entry closes.</p> : <p>No notifications. This page is a design preview.</p>}</section></div>}
@@ -214,6 +216,7 @@ startRoundClock((ms, delta) => {
   const next = Math.floor(ms/1000);
   if (next === second) return;
   second = next;
+  practice.current?.tick(ms,delta);
   for (const listener of listeners) listener();
 });
 createRoot(document.getElementById('root')!).render(<App/>);
