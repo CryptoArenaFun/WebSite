@@ -10,6 +10,20 @@ export default defineConfig(({mode}) => {
   const home = mode === 'home';
   const base = home ? '/' : '/test6/';
   const out = 'dist'+base;
+  // A new icon must have a new URL even when an older service worker still controls the page.
+  const iconFiles = ['icon.png','icon-512.png'];
+  const versioned = (name:string, data:Buffer|string) =>
+    name.replace('.', '-'+createHash('sha256').update(data).digest('hex').slice(0,12)+'.');
+  const appIcons = iconFiles.map(name => {
+    const data = readFileSync('src/fast/public/'+name);
+    return {name,data,url:versioned(name,data)};
+  });
+  const manifest = JSON.parse(readFileSync('src/fast/public/manifest.webmanifest','utf8'));
+  const manifestData = JSON.stringify({...manifest,id:base,start_url:base,scope:base,
+    icons:manifest.icons.map((icon:{src:string}) => ({
+      ...icon,src:appIcons.find(item=>item.name===icon.src)?.url ?? icon.src
+    }))});
+  const manifestUrl = versioned('manifest.webmanifest',manifestData);
   const shell: Plugin = {
     name: 'installable-preview',
     transformIndexHtml: {
@@ -21,21 +35,26 @@ export default defineConfig(({mode}) => {
       },
     },
     generateBundle() {
-      if (home) {
-        this.emitFile({type:'asset',fileName:'icon.png',source:readFileSync('src/fast/public/icon.png')});
-        this.emitFile({type:'asset',fileName:'icon-512.png',source:readFileSync('src/fast/public/icon-512.png')});
-        const manifest = JSON.parse(readFileSync('src/fast/public/manifest.webmanifest','utf8'));
-        this.emitFile({type:'asset',fileName:'manifest.webmanifest',source:JSON.stringify({...manifest,id:base,start_url:base,scope:base})});
+      for (const {name,data,url} of appIcons) {
+        this.emitFile({type:'asset',fileName:url,source:data});
+        if (home) this.emitFile({type:'asset',fileName:name,source:data});
       }
+      if (home) this.emitFile({type:'asset',fileName:'favicon.ico',source:readFileSync('src/fast/public/favicon.ico')});
+      this.emitFile({type:'asset',fileName:manifestUrl,source:manifestData});
     },
     writeBundle(_, bundle) {
       const files = Object.keys(bundle);
       const font = files.find(f=>f.includes('inter-latin-wght-normal') && f.endsWith('.woff2'));
       if (!font) throw Error('Inter Latin not found');
-      const page = readFileSync(out+'index.html','utf8').replace('</head>',
+      // Retain the original manifest URL for installed clients.
+      writeFileSync(out+'manifest.webmanifest',manifestData);
+      const page = readFileSync(out+'index.html','utf8')
+        .replaceAll('href="./icon.png"', 'href="'+base+appIcons[0].url+'"')
+        .replace('href="./manifest.webmanifest"', 'href="'+base+manifestUrl+'"')
+        .replace('</head>',
         '<link rel="preload" href="'+base+font+'" as="font" type="font/woff2" crossorigin></head>');
       writeFileSync(out+'index.html',page);
-      const shellFiles = ['icon.png','icon-512.png','manifest.webmanifest',font,...files.filter(f=>f.endsWith('.css') ||
+      const shellFiles = [...appIcons.map(icon=>icon.url),manifestUrl,'favicon.ico',font,...files.filter(f=>f.endsWith('.css') ||
         (bundle[f].type==='chunk' && bundle[f].isEntry))];
       const version=createHash('sha256').update(page);
       for(const f of shellFiles) version.update(readFileSync(out+f));
