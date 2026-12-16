@@ -34,6 +34,16 @@ body[data-panel] #root .shell>:not(.header) *{visibility:hidden!important;pointe
   min-width:48px;min-height:44px;padding:0 4px;line-height:1.2;
   flex:none;font:600 13px/1.2 'Inter Variable',Inter,Arial,sans-serif;
 }
+/* Align the label with the values inside each bordered table. */
+#root .rr-sheet{transform-origin:center bottom}
+#root .rr-sheet-card{--value-inset:calc(1.65rem + 1px)}
+#root .rr-archive .rr-sheet-card{--row-inset:calc(1.25rem + 6px);--value-inset:calc(var(--row-inset) + var(--list-edge,1px))}
+#root .rr-archive .rr-list{padding-right:var(--row-inset)}
+#root .rr-list button{padding-right:0}
+#root .rr-sheet header button[aria-label="Close"]{
+  font-size:clamp(12px,1.55rem,13px);font-weight:500;
+  text-align:right;padding:0;margin-right:var(--value-inset)
+}
 #root .dialog .close{top:12px;right:14px}
 #root .dialog h2{padding-right:52px;min-height:32px}
 #root .wa .wa-close{top:12px;right:12px;width:auto}

@@ -63,7 +63,14 @@ function Archive({rows,open,more,error,loading,finished,saved,retry}:ArchiveProp
     let timer=0,frame=0;
     el.scrollTop=saved.current;
     const update=()=>{frame=0;setOffset(el.scrollTop);setHeight(el.clientHeight);};
-    const observe=new ResizeObserver(update);
+    const observe=new ResizeObserver(()=>{
+      if(import.meta.env.MODE==='ver01'){
+        // The right edge includes a gutter only on non-overlay scrollbars.
+        const edge=el.offsetWidth-el.clientWidth-el.clientLeft;
+        el.parentElement?.style.setProperty('--list-edge',edge+'px');
+      }
+      update();
+    });
     observe.observe(el);update();
     const onScroll=()=>{
       saved.current=el.scrollTop;
