@@ -1,0 +1,8 @@
+body[data-panel]{background:#0e1722}
+body[data-panel] #root{position:fixed;inset:0;visibility:hidden;pointer-events:none;overflow:hidden}
+body[data-panel] #root dialog.wa[open]{visibility:visible;pointer-events:auto}
+body[data-panel] #root dialog.wa::backdrop{pointer-events:auto}
+#root .header .connect{visibility:hidden;pointer-events:none}
+.account-launch{position:absolute;left:36.3125rem;top:1.1875rem;width:15.5625rem;height:3.6875rem;border:1px solid #364453;border-radius:.94rem;background:#1c2936;font-weight:600;font-size:1.4rem}
+.account-launch::before{content:'';display:inline-block;width:.65rem;height:.65rem;border-radius:50%;background:#76b3ff;margin-right:.65rem}
+.header:has([data-connected=true]) .account-launch::before{background:#39df8a}
