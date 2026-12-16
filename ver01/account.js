@@ -189,14 +189,13 @@ export function mount({logo,css,openWallet,qr,shouldDismiss,book=createPractice(
     if(inArena)window.scrollTo(0,0)
     else routes.arena()
   }
-  function top(returnAction,returnLabel){
+  function top(){
     const label=isSample()?'Preview':address?short(address):'Connect Wallet'
     const dot=isSample()?'<span class="preview-dot" role="img" aria-label="Practice funds"></span>':
       address?'<span class="connected-dot" role="img" aria-label="Wallet connected"></span>':''
     const mark=dot?'<span class="wallet-mark">'+icon('wallet')+dot+'</span>':icon('wallet')
     const walletAction=inArena?(book.enabled?'practiceAccount':address?'account':'native'):'wallet'
     return `<div class="top"><header><button class="brand" data-a="arena"><img alt="" src="${logo}"><span>Crypto<b>Arena</b></span></button>
-      ${inArena?'':act(returnAction,returnLabel,'chip desktop')}
       <button class="chip bell ${isSample()&&!read&&prefs.some(Boolean)?'unread':''}" aria-label="Notifications" data-a="alerts">${icon('bell')}</button>
       ${act(walletAction,mark+'<span class="wallet-label">'+label+'</span>'+(address&&!isSample()?icon('down'):''),'chip wallet-chip')}</header></div>`
   }
@@ -229,9 +228,7 @@ export function mount({logo,css,openWallet,qr,shouldDismiss,book=createPractice(
   }
   function surface(){
     const sub=!tabs[page]
-    const mainTitle=sub?'<h1>'+pages[page]+'</h1>':
-      '<h1 class="mobile">My Account</h1><h1 class="desktop">'+pages[page]+'</h1>'
-    const title=`<div class="title">${mainTitle}${sub?tag('Preview','fine'):tag(isSample()?'Preview · Binance Spot':'BNB Smart Chain','desktop sub')}</div>`
+    const title=`<div class="title"><h1>${sub?pages[page]:'My Account'}</h1></div>`
     const index=tabKeys.indexOf(page)
     const menu=sub?'':`<nav class="tabs" aria-label="Account">${Object.entries(tabs).map(([k,v])=>act(k,v,page===k?'tab-button on':'tab-button')).join('')}<span class="tab-line" style="transform:translate3d(${index*100}%,0,0)"></span></nav>`
     const body=sub?content():`<div class="tab-area">${menu}<div class="pager" data-index="${index}"><div>${content()}</div></div></div>`
@@ -244,14 +241,13 @@ export function mount({logo,css,openWallet,qr,shouldDismiss,book=createPractice(
       main.innerHTML=top()
       return
     }
-    const sidebar=`<aside><h2>My Account</h2>${Object.entries(pages).filter(([k])=>isSample()||tabs[k]).map(([k,v])=>act(k,v+(page===k?'':arrow),k===page?'on':'')).join('')}<hr><footer>BNB Smart Chain${small(isSample()?'Sample wallet':address?'Wallet connected':'Disconnected')}${act(isSample()?'connect':'sample',isSample()?address?'Show my wallet':'Connect wallet':'View sample')}</footer></aside>`
     const sub=!tabs[page]
     const returnAction=sub?'back':'arena'
     const returnLabel='Back to '+(sub&&routes.previous()?.mode!=='arena'?pages[previous().page]:'Arena')
     const dock='<div class="return-dock">'+act(returnAction,icon('back')+returnLabel,'return-link')+'</div>'
     const body=sub?'<div class="detail-view"><div>'+surface()+'</div></div>':surface()
     document.title=pages[page]+' · CryptoArena'
-    main.innerHTML=top(returnAction,returnLabel)+`<div class="layout">${sidebar}<div>${body}</div></div>`+dock
+    main.innerHTML=top()+`<div class="layout">${body}</div>`+dock
     main.querySelector?.('.tabs .on')?.setAttribute('aria-current','page')
     fill()
   }
@@ -263,8 +259,8 @@ export function mount({logo,css,openWallet,qr,shouldDismiss,book=createPractice(
     const sample=btn('sample','Explore with sample data','full')
     const unavailable=tag('Unavailable','fine')
     if(page==='home')return stack(walletInfo()+
-      card(heading('Earnings Summary',unavailable)+row('Rounds Profit/Loss','—','rounds')+
-        row('Referral Earnings','—','refs')+'<hr>'+row('<h3>Total Profit/Loss</h3>','—')+
+      card(heading('Earnings Summary',unavailable)+row('Rounds Profit/Loss','—')+
+        row('Referral Earnings','—')+'<hr>'+row('<h3>Total Profit/Loss</h3>','—')+
         small('Round and referral data are not connected yet.'))+
       sample+act('privacy','Privacy & local data','link full'))
     const intro=(symbol,title,description)=>'<div class="section-intro"><span class="section-icon">'+icon(symbol)+'</span><div><h2>'+title+'</h2>'+small(description)+'</div></div>'
@@ -285,7 +281,7 @@ export function mount({logo,css,openWallet,qr,shouldDismiss,book=createPractice(
   function walletInfo(){
     const demo=isSample()
     const provider=demo?'Sample wallet':esc(session?.name||'Connected')
-    const status=demo?'Preview':funds==='error'?'Balance unavailable':funds?'Read-only':'Loading balances…'
+    const status=demo?'Practice funds':funds==='error'?'Balance unavailable':funds?'Read-only':'Loading balances…'
     const info='<div class="wallet-identity">'+
       row('<h3>Wallet Balance</h3>',tag(status,demo?'gold fine':funds==='error'?'red fine':'fine'))+
       small(provider+' · BNB Smart Chain'+(demo?' · '+me:''))+
@@ -320,29 +316,27 @@ export function mount({logo,css,openWallet,qr,shouldDismiss,book=createPractice(
     const played=winnings+losses, rate=played?winnings*100/played:0
     const pl=sum(items,'pl'), earned=sum(fees.filter(x=>matches(x)&&x.status!=='Pending'),'value')
     const summary=card(heading('Earnings Summary',dates(true))+row('Rounds Profit/Loss',cash(pl,true),'myRounds')+row('Referral Earnings',cash(earned,true),'myFees')+'<hr>'+row('<h3>Total Profit/Loss</h3>',cash(pl+earned,true))+small('Rounds + referrals · Before network fees')+(f.period==='All time'?'':small('UTC · Wallet and claims show current totals')))
-    const perf=card(heading('Round Performance',act('myRounds','View all '+arrow))+row('<b>'+played+' rounds</b>',played?num(rate)+'% win rate':'—')+`<div class="bar win"><i style="width:${rate}%"></i></div>`+row(tag('● '+winnings+' won','green'),tag(losses+' lost ●','red'))+small('Wins and losses only'))
-    return grid(summary+perf,card(act('refs',`<span class="align"><span class="bigicon blue">${icon('people')}</span><span><h3>My Referrals</h3>${small('3,500 total · 1,200 active in 30 days')}</span></span>${arrow}`,'row full'))+
-      card(act('xp',row(`<span class="align">${levels}<span><h3>Level ${rank}</h3>${small(remaining)}</span></span>`,tag(num(points,0)+' XP','blue')+arrow)+'<div class="bar"><i style="width:'+progress+'%"></i></div>','full'))+
-      card(heading('Rewards')+claimable().map(x=>row(x.title,usd(x.value),x.action)).join('')+'<hr>'+primary('claim',total()?'Claim rewards':'Claim history')+small('Sample only · No transfers'))+
-      (address?'':btn('connect','Connect wallet','full'))+act('privacy','Privacy & local data','link full'),
-      '<div class="wide stack">'+walletInfo()+primary('arena','Play with practice USDT')+'</div>')
+    const perf=card(heading('Round Performance')+row('<b>'+played+' rounds</b>',played?num(rate)+'% win rate':'—')+`<div class="bar win"><i style="width:${rate}%"></i></div>`+row(tag('● '+winnings+' won','green'),tag(losses+' lost ●','red'))+small('Wins and losses only'))
+    const referrals=card(`<span class="align"><span class="bigicon blue">${icon('people')}</span><span><h3>My Referrals</h3>${small('3,500 total · 1,200 active in 30 days')}</span></span>`)
+    const levelSummary=card(row(`<span class="align">${levels}<span><h3>Level ${rank}</h3>${small(remaining)}</span></span>`,tag(num(points,0)+' XP','blue'))+
+      '<div class="bar"><i style="width:'+progress+'%"></i></div>')
+    const actions=(address?'':btn('connect','Connect wallet','full'))+act('privacy','Privacy & local data','link full')
+    return '<div class="grid overview-grid">'+walletInfo()+summary+perf+stack(referrals+levelSummary)+
+      '<div class="account-actions">'+actions+'</div></div>'
   }
   const coin='<span class="align"><span class="coin">₿</span><span><h3>BTC/USDT</h3>'+small('Binance Spot · 15m')+'</span></span>'
   const output='<div class="feed" id="results"></div>'
   const pickSide=r=>tag(r.side,r.side==='Up'?'green':'red')
   function roundList(){
-    const live=rounds.filter(r=>r.close==null).map(r=>card(act('round:'+r.id,
-      row(coin,tag(r.status,'badge'))+row('#'+r.id+' · '+period(r.t)+' UTC','<b data-timer="'+(r.status==='Queued'?r.t:r.t+slot)+'"></b>')+
-      '<hr>'+row(pickSide(r)+' '+usd(r.entry),(r.open?'Beat $'+num(r.open):'Waiting for price')+' '+arrow),'full'))).join('')
     return grid(heading('Round History',dates(true))+controls(search('Search round ID')+pick('status',f.status))+output,
-      live+(book.error?card('<p>Binance unavailable. Settlement is pending.</p>'+btn('retryMarket','Retry')):'')+
-      card(heading('Market data')+'<p>Binance Spot · 15m UTC. Practice entries use simulated funds. Earlier picks are examples.</p>')+
-      primary('arena','Play with practice USDT')+btn('claim','Claim rewards','full'))
+      (book.error?card('<p>Binance unavailable. Settlement is pending.</p>'+btn('retryMarket','Retry')):'')+
+      card(heading('Market data')+'<p>Binance Spot · 15m UTC. Practice entries use simulated funds. Earlier picks are examples.</p>'))
       .replace('<div class="grid">','<div class="grid rounds">')
   }
   function roundLine(r){
-    return line('round:'+r.id,'#'+r.id,r.close==null?'—':cash(r.pl,true),
-      period(r.t),r.status+(r.claim?' · '+r.claim:''),'<span class="middle">'+r.side+small(usd(r.entry))+'</span>')
+    const result=r.close==null?'<b data-timer="'+(r.status==='Queued'?r.t:r.t+slot)+'">—</b>':cash(r.pl,true)
+    return line('round:'+r.id,'#'+r.id,result,
+      period(r.t)+(r.close==null&&r.open?small('Beat $'+num(r.open)):''),r.status+(r.claim?' · '+r.claim:''),'<span class="middle">'+r.side+small(usd(r.entry))+'</span>')
   }
   const getRound=()=>rounds.find(r=>r.id===id)
   function chart(r){
@@ -406,16 +400,16 @@ export function mount({logo,css,openWallet,qr,shouldDismiss,book=createPractice(
     const inviteCard=card(heading('<span class="align"><span class="blue">'+icon('people')+'</span>Invite friends</span>',act('guide','How it works '+arrow))+
       inside('<span class="address">'+invite.slice(8)+'</span>')+'<div class="actions space">'+btn('copy:link','Copy link','primary')+btn('share','Share & QR')+'</div>')
     const directory=card(heading('My Referrals',act('list','View list '+arrow))+
-      inside(act('guide',split(['10,000','Link visits'],[tag('64','gold'),'Pending'],['3,500','Confirmed']),'full'))+
+      inside(split(['10,000','Link visits'],[tag('64','gold'),'Pending'],['3,500','Confirmed']))+
       '<hr>'+row('Confirmed wallets',tag('Last 30 days'))+'<div class="bar"><i style="width:34.29%;background:#00b781"></i></div>'+
-      row(act('filter:Active','<i class="dot"></i>1,200 active'),act('filter:Inactive','<i class="dot off"></i>2,300 inactive'))+act('filter:Pending','64 pending wallets '+arrow))
+      row(act('filter:Active','<i class="dot"></i>1,200 active'),act('filter:Inactive','<i class="dot off"></i>2,300 inactive')))
     const earnings=card(heading('Referral Earnings',tag('All time'))+row(amount('85.00 USDT','green'),tag('Confirmed','green'))+'<hr>'+row('Paid to wallet',usd(paid),'paid')+row('Available to claim',usd(8500-paid),'available')+'<hr>'+row('Pending · excluded',tag(usd(pending),'gold'),'pending')+'<hr>'+btn('ledger','View earnings history '+arrow,'full'))
     return grid(inviteCard+directory,earnings+btn('consent','Preview invitation flow','full')+small('Sample link · No real referral will be registered.'))
   }
   const who=p=>[p.id,p.address,alias(p)].join(' ').toLowerCase()
   function list(){
     return stack(search('Wallet, ID or nickname')+controls(pick('filter',f.filter)+pick('order',f.order))+
-      row(tag('<i class="dot"></i> Active in 30 days'),act('filter:Pending','64 pending '+arrow))+output+'<p class="center">Aliases are private to this device.</p>')
+      tag('<i class="dot"></i> Active in 30 days')+output+'<p class="center">Aliases are private to this device.</p>')
   }
   const feeLine=x=>line('feeInfo:'+fees.indexOf(x),'#'+x.id+' · '+name(people[x.i]),x.status==='Pending'?tag(usd(x.value),'gold'):cash(x.value,true),date(x.t)+' · '+clock(x.t),x.status)
   function person(){
@@ -676,7 +670,7 @@ export function mount({logo,css,openWallet,qr,shouldDismiss,book=createPractice(
     }
   }
   root.addEventListener('click',e=>{const b=e.target.closest('button[data-a]');if(!b)return
-    if(b.classList?.contains('tab-button')&&slides?.tap(b.dataset.a))return
+    if(b.classList?.contains('tab-button')&&(page===b.dataset.a||slides?.tap(b.dataset.a)))return
     action(b.dataset.a)})
   root.addEventListener('input',e=>{if(e.target.type==='search'){q=e.target.value;limit=0;fill()}})
   root.addEventListener('change',e=>{
