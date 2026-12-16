@@ -5,6 +5,7 @@ import type { LiveView } from './live-chart';
 import { startLiveChart, type Quote } from './live-chart';
 import { useAmountPicker } from '../theme/useAmountPicker';
 import { RollingPrice } from './RollingPrice';
+import { overlayHistory } from './overlayHistory';
 import { RecentRounds } from './RecentRounds';
 import { startFeedback, warmup } from './feedback';
 import { WalletButton } from '../../test/WalletButton';
@@ -125,6 +126,11 @@ export function App() {
   const availableText = known ? formatUnits(known.usdt,2) : '—';
   const [expanded,setExpanded] = useState(true);
   const [dialog,setDialog] = useState<'help'|'notifications'|'payout'|'profit'|null>(null);
+  function openInfo(topic:NonNullable<typeof dialog>){
+    const show=()=>setDialog(topic);
+    overlayHistory.current?.overlay('info',show,()=>setDialog(null));
+    show();
+  }
   const nextRound = start === undefined ? '—' : time(start + interval) + '–' + time(start + 2 * interval);
   const stake = Number(amount);
   const valid = Number.isFinite(stake) && stake > 0 && (!account || stake <= availableBalance);
@@ -143,16 +149,17 @@ export function App() {
     }
   }
   const payoutMultiplier = payout === undefined ? undefined : payout / stake;
+  useEffect(()=>{if(!dialog)overlayHistory.current?.close('info');},[dialog]);
   useEffect(() => { if (!dialog) return; const key = (event:KeyboardEvent) => { if(event.key === 'Escape')setDialog(null); }; document.addEventListener('keydown',key); return () => document.removeEventListener('keydown',key); },[dialog]);
   return <main className="shell" data-version={__FAST_HOME__ ? 'home' : 'test6'}>
     <header className="header">
       <a className="brand" href="/"><Icon name="CryptoArenaLogo"/><span>Crypto<b>Arena</b></span></a>
-      <button className="notifications" aria-label="Notifications" onClick={() => setDialog('notifications')}><Icon name="Notifications"/></button>
+      <button className="notifications" aria-label="Notifications" onClick={() => openInfo('notifications')}><Icon name="Notifications"/></button>
       <WalletButton account={account} setAccount={setAccount} funds={funds} refresh={refresh}/>
     </header>
     <Market start={start}/>
     <section className="prediction panel">
-      <div className="section-title"><h2>Predict the Next Round</h2><button className="help-link" onClick={() => setDialog('help')}><Icon name="PoolInfoIcon"/>How it works</button></div>
+      <div className="section-title"><h2>Predict the Next Round</h2><button className="help-link" onClick={() => openInfo('help')}><Icon name="PoolInfoIcon"/>How it works</button></div>
       <Timing nextRound={nextRound}/>
       <div className="choices">{(['UP','DOWN'] as const).map(s => <button key={s} className={s.toLowerCase()} aria-pressed={side === s} onClick={() => choose(s)}><b><DirectionArrow direction={s}/>{s === 'UP' ? 'Up' : 'Down'}<i aria-hidden="true"/></b><span>{s === 'UP' ? 'Above' : 'Below'} opening price</span></button>)}</div>
       <div className="entry" dir="ltr" onPointerDownCapture={event => {if (event.target instanceof Element && event.target.closest('.amount-input,label[for="amount"]')) captureAmountOrigin();}}>
@@ -177,8 +184,8 @@ export function App() {
         </div>
       </div>
       <div ref={payoutBox} className="payout box" data-side={side} data-funded={funded}>
-        <div className="payout-row payout-with-multiplier"><span className="estimate-label"><button type="button" className="help-link estimate-info" aria-haspopup="dialog" aria-label="About estimated payout if you win" onClick={() => setDialog('payout')}><Icon name="PoolInfoIcon"/><span>Estimated payout if you win</span></button>{payoutMultiplier !== undefined && <span className="payout-multiplier" aria-label={payoutMultiplier.toFixed(2) + ' times your entry amount'}>×{payoutMultiplier.toFixed(2)}</span>}</span><strong>{payout === undefined ? '—' : payout.toFixed(2) + ' USDT'}</strong></div>
-        <hr/>{funded ? <div className="payout-row"><span className="estimate-label"><button type="button" className="help-link estimate-info" aria-haspopup="dialog" aria-label="About estimated profit" onClick={() => setDialog('profit')}><Icon name="PoolInfoIcon"/>Estimated profit</button></span><strong className="profit">{payout === undefined ? '—' : '+' + (payout - stake).toFixed(2) + ' USDT'}</strong></div> : <><h3>Waiting for the opposite side</h3><p>Both sides need funds for the round to run.</p></>}
+        <div className="payout-row payout-with-multiplier"><span className="estimate-label"><button type="button" className="help-link estimate-info" aria-haspopup="dialog" aria-label="About estimated payout if you win" onClick={() => openInfo('payout')}><Icon name="PoolInfoIcon"/><span>Estimated payout if you win</span></button>{payoutMultiplier !== undefined && <span className="payout-multiplier" aria-label={payoutMultiplier.toFixed(2) + ' times your entry amount'}>×{payoutMultiplier.toFixed(2)}</span>}</span><strong>{payout === undefined ? '—' : payout.toFixed(2) + ' USDT'}</strong></div>
+        <hr/>{funded ? <div className="payout-row"><span className="estimate-label"><button type="button" className="help-link estimate-info" aria-haspopup="dialog" aria-label="About estimated profit" onClick={() => openInfo('profit')}><Icon name="PoolInfoIcon"/>Estimated profit</button></span><strong className="profit">{payout === undefined ? '—' : '+' + (payout - stake).toFixed(2) + ' USDT'}</strong></div> : <><h3>Waiting for the opposite side</h3><p>Both sides need funds for the round to run.</p></>}
       </div>
       {!funded && <p className="payout-note"><Icon name="PoolInfoIcon"/>Payout appears once both sides have funds.</p>}
       <div className="pool box"><button className="pool-heading" aria-expanded={expanded} aria-controls="pool-details" onClick={() => setExpanded(v => !v)}>Pool details &amp; fees<Icon name="ChevronUp" className={expanded ? '' : 'collapsed'}/></button>{expanded && <div id="pool-details" className="pool-details"><hr/><p>Next round · {nextRound}</p><div className="pool-balance-card">

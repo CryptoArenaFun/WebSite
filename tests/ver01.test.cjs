@@ -52,6 +52,11 @@ test('ver01 starts on the game and only a connected address opens the account',a
   }
   const app=mountView()
   const checkDock=()=>{
+    assert.doesNotMatch(main.innerHTML,/class="link mobile" data-a="arena"|class="back" data-a="back"/)
+    const header=main.innerHTML.match(/class="chip desktop" data-a="(back|arena)">(Back to [^<]+)/)
+    const dock=main.innerHTML.match(/class="return-link" data-a="(back|arena)">.*?(Back to [^<]+)/)
+    assert.ok(header&&dock)
+    assert.deepEqual(header.slice(1),dock.slice(1))
     assert.match(main.innerHTML,/<div class="return-dock"><button type="button" class="return-link" data-a="(?:arena|back)">/)
   }
   const checkArena=()=>{
@@ -153,6 +158,7 @@ test('ver01 starts on the game and only a connected address opens the account',a
   checkDock()
   assert.match(main.innerHTML,/Back to Overview/)
   press('round:128456')
+  checkDock()
   assert.match(main.innerHTML,/Back to Claim Rewards/)
   press('back')
   press('back')
@@ -227,4 +233,68 @@ test('WalletConnect identifies the failing stage without disclosing pairing data
   }
   assert.match(pairingIssue(lost,false,false).message,/offline/)
   assert.equal(pairingIssue(lost,false,false).retry,false)
+})
+
+test('browser history restores visited pages, filters and sheets without trapping Back at Arena',async()=>{
+  const {navigation}=await import('../ver01/navigation.js')
+  const entries=[{state:{external:true},href:'https://example.org/'},
+    {state:{other:1},href:'https://cryptoarena.fun/ver01/?preview=1&haptics=1'}]
+  let index=1,pop,view={mode:'arena'},visible=''
+  const history={
+    get state(){return entries[index].state},
+    get length(){return entries.length},
+    replaceState(state,_,href){entries[index]={state,href}},
+    pushState(state,_,href){entries.splice(++index,Infinity,{state,href})},
+    go(delta){index+=delta;pop({state:this.state})}
+  }
+  const win={history,get location(){return entries[index]},addEventListener(_,fn){pop=fn}}
+  const router=navigation(win,()=>({...view}),next=>{view={...next}})
+  const visit=page=>router.visitPage({mode:'sample',page})
+  router.start(()=>visit('home'))
+  assert.match(win.location.href,/preview=1/)
+  assert.equal(history.state.other,1)
+  visit('refs');visit('list')
+  Object.assign(view,{q:'Mina',limit:50,f:{status:'Won'},y:320})
+  visit('person')
+  assert.equal(router.previous().page,'list')
+  assert.ok(!JSON.stringify(entries).includes('Mina'))
+  history.go(-1)
+  assert.equal(view.page,'list')
+  assert.equal(view.q,'Mina')
+  assert.equal(view.limit,50)
+  assert.equal(view.y,320)
+  assert.equal(view.f.status,'Won')
+  history.go(1)
+  assert.equal(view.page,'person')
+  router.back()
+  visit('claim')
+  assert.equal(entries.length,index+1)
+  const open=name=>{
+    visible=name
+    router.overlay(name,()=>{visible=name},()=>{visible=''})
+  }
+  open('account');open('account')
+  history.go(-1)
+  assert.equal(visible,'')
+  assert.equal(view.page,'claim')
+  history.go(1)
+  assert.equal(visible,'account')
+  visit('round')
+  assert.equal(router.previous().page,'claim')
+  router.back()
+  assert.equal(view.page,'claim')
+  router.arena()
+  assert.equal(view.mode,'arena')
+  assert.equal(win.location.href,'https://cryptoarena.fun/ver01/?haptics=1')
+  open('rounds');open('result')
+  history.go(-1)
+  assert.equal(visible,'rounds')
+  history.go(1)
+  assert.equal(visible,'result')
+  router.close('result')
+  assert.equal(visible,'')
+  assert.equal(index,1)
+  history.go(-1)
+  assert.equal(index,0)
+  assert.equal(history.state.external,true)
 })

@@ -34,8 +34,7 @@ header .brand{white-space:nowrap}
 .dot.off{background:#6f879c}.dot.wait{background:var(--gold)}.unread:after{content:'';position:absolute;top:5px;right:3px;background:#67aaff;border:1px solid #17222e}
 .layout{padding:0 11px max(35px,env(safe-area-inset-bottom));max-width:640px}
 .title{padding:10px 6px 6px;min-height:52px}
-.title .link{font-size:13px}.link{display:inline-flex;align-items:center;justify-content:center;gap:6px;min-height:33px;font-size:13px;font-weight:520}
-.back{display:flex;align-items:center;gap:7px;min-height:36px}
+.link{display:inline-flex;align-items:center;justify-content:center;gap:6px;min-height:33px;font-size:13px;font-weight:520}
 .tabs{position:relative;border-bottom:1px solid var(--line);margin:0 4px 12px;gap:0}
 .tab-line{position:absolute;bottom:-1px;left:0;height:3px;width:25%;background:#0864ff;pointer-events:none}
 .pager{position:relative}
