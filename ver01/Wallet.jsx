@@ -7,16 +7,18 @@ import {overlayHistory} from '../src/fast/overlayHistory'
 import {practice} from '../src/fast/practice'
 import {mount} from './account.js'
 import css from './panel.css?inline'
+import statusCss from './rounds.css?inline'
+import './rounds.css'
 import './arena.css'
 
 const panel = mount({
-  css, shouldDismiss, logo: __INLINE_ICONS__.CryptoArenaLogo,
+  css:css+statusCss, shouldDismiss, logo: __INLINE_ICONS__.CryptoArenaLogo,
   openWallet: () => document.querySelector('#root .header .connect').click(),
   qr: async link => (await import('qrcode')).default.toDataURL(link,{width:420,margin:3})
 })
 
 overlayHistory.current=panel.routes
-practice.current=panel.book
+practice.current=Object.assign(panel.book,{roundPair:panel.roundPair,viewRound:panel.viewRound})
 
 export function WalletButton(props) {
   const {account,funds} = props
