@@ -101,6 +101,13 @@ export function createPractice({load=fetchCandles,clock=()=>performance.now(),sa
       if(!ready)await seed()
       let changed=last!==current||error
       last=current
+      // Publish both positions at the boundary, before any network wait.
+      for(const r of rounds){
+        if(!r.manual||r.close!=null)continue
+        const status=phase(r)
+        if(r.status!==status){r.status=status;changed=true}
+      }
+      if(changed){notify();changed=false}
       for(const r of rounds){
         if(!r.manual||r.close!=null)continue
         const status=phase(r)
@@ -136,6 +143,14 @@ export function createPractice({load=fetchCandles,clock=()=>performance.now(),sa
   }
   return {
     rounds,claims,balance,issue,enter,now,claimed,
+    slots(ms=now()){
+      if(!Number.isFinite(ms))return []
+      const current=roundId(ms)
+      return [current,current+1].map(id=>{
+        const pick=enabled&&ready?rounds.find(r=>r.id===id&&r.manual):undefined
+        return {id,t:time(id),pick}
+      })
+    },
     payout:(side,entry)=>pool(side==='UP'?'Up':'Down',entry).payout,
     get ready(){return ready},get error(){return error},get enabled(){return enabled},
     get resume(){return saved.enabled===true},

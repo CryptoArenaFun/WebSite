@@ -25,7 +25,7 @@ const haptics = new URLSearchParams(location.search).get('haptics')==='1';
 const usd = new Intl.NumberFormat('en-US',{style:'currency',currency:'USD'});
 const ticks = new Intl.NumberFormat('en-US',{minimumFractionDigits:2,maximumFractionDigits:2});
 const percent = new Intl.NumberFormat('en-US',{style:'percent',minimumFractionDigits:2,maximumFractionDigits:2,signDisplay:'exceptZero'});
-const hours = new Intl.DateTimeFormat('en-GB',{hour:'2-digit',minute:'2-digit'});
+const hours = new Intl.DateTimeFormat('en-GB',{hour:'2-digit',minute:'2-digit',timeZone:accountPreview?'UTC':undefined});
 const time = (t:number) => hours.format(t*1000);
 const money = (value?:number) => value === undefined ? '—' : usd.format(value);
 const asset = (name:string) => __INLINE_ICONS__[name];
@@ -113,6 +113,23 @@ const Market = memo(function Market({start}:Round) {
     </section>;
 });
 
+// The preview and account use the very same status card and exchange clock.
+function RoundPair({start}:{start?:number}){
+  const host=useRef<HTMLDivElement>(null);
+  const book=practice.current;
+  const revision=book?.snapshot();
+  useLayoutEffect(()=>{
+    const el=host.current;
+    if(!el||!book)return;
+    el.innerHTML=book.roundPair(start===undefined?NaN:start*1000);
+  },[book,revision,start]);
+  return <div ref={host} className="game-rounds" onClick={e=>{
+    if(!(e.target instanceof Element))return;
+    const action=e.target.closest('button')?.dataset.a;
+    if(action?.startsWith('round:'))book?.viewRound(Number(action.slice(6)));
+  }}/>;
+}
+
 export function App() {
   const start = useSyncExternalStore(subscribe,round);
   const {percentOpen,setPercentOpen,amountField,amountInput,percentPicker,payoutBox,captureAmountOrigin,openAmountPicker} = useAmountPicker();
@@ -124,6 +141,8 @@ export function App() {
   const {funds,refresh} = useFunds(account?.address);
   const known = funds && funds !== 'error' ? funds : undefined;
   const book = usePractice();
+  const nextSlot=start===undefined?undefined:book?.slots(start*1000)[1];
+  const queued=nextSlot?.pick;
   const availableBalance = book ? (book.ready ? book.balance()/100 : 0) : known ? Number(known.usdt / 10n**16n) / 100 : 0;
   const availableText = book ? (book.ready ? ticks.format(availableBalance) : '—') : known ? formatUnits(known.usdt,2) : '—';
   const [expanded,setExpanded] = useState(true);
@@ -160,7 +179,8 @@ export function App() {
       <WalletButton account={account} setAccount={setAccount} funds={funds} refresh={refresh}/>
     </header>
     <Market start={start}/>
-    <section className="prediction panel">
+    {accountPreview && <RoundPair key={account?.address??'guest'} start={start}/>}
+    {!queued && <section className="prediction panel">
       <div className="section-title"><h2>Predict the Next Round</h2><button className="help-link" onClick={() => openInfo('help')}><Icon name="PoolInfoIcon"/>How it works</button></div>
       <Timing nextRound={nextRound}/>
       <div className="choices">{(['UP','DOWN'] as const).map(s => <button key={s} className={s.toLowerCase()} aria-pressed={side === s} onClick={() => choose(s)}><b><DirectionArrow direction={s}/>{s === 'UP' ? 'Up' : 'Down'}<i aria-hidden="true"/></b><span>{s === 'UP' ? 'Above' : 'Below'} opening price</span></button>)}</div>
@@ -199,18 +219,19 @@ export function App() {
           <div className="pool-balance-labels"><span className="pool-balance-up-label">UP {upPool.toFixed(2)} USDT</span><span className="pool-balance-down-label">DOWN {downPool.toFixed(2)} USDT</span></div>
         </div><p>Excludes your unconfirmed {valid ? stake : 0} USDT entry.</p><hr/><div><span>Standard game fee</span><span>5% of total pool</span></div><div className="refund"><span>Canceled / tied round</span><span>100% refund · 0% fee</span></div><hr/><p>If you win, your payout will never be less than your entry amount.</p></div>}</div>
       <p className="network-note">{book ? 'Practice funds only · No wallet required' : 'Network fee is shown in your wallet.'}</p>
-    </section>
+    </section>}
     <RecentRounds start={start}/>
     <footer className="predict-dock">
       <div className="predict-actions">
-        <button className="predict" data-side={side} disabled={!valid} type="button">{book ? 'Practice' : 'Predict'} {side} · {valid ? stake : '—'} USDT</button>
+        {queued && nextSlot ? <button className="predict entry-details" type="button" data-side={queued.side.toUpperCase()} onClick={()=>book?.viewRound(nextSlot.id)}>View entry · {queued.side} {ticks.format(queued.entry/100)} USDT</button> :
+        <button className="predict" data-side={side} disabled={!valid} type="button">{book ? 'Practice' : 'Predict'} {side} · {valid ? stake : '—'} USDT</button>}
       </div>
     </footer>
     {dialog && <div className="dialog-backdrop" onClick={() => setDialog(null)}><section role="dialog" aria-modal="true" aria-labelledby="dialog-title" className="dialog" onClick={e => e.stopPropagation()}><button className="close" aria-label="Close" autoFocus onClick={() => setDialog(null)}>{accountPreview ? 'Close' : '×'}</button><h2 id="dialog-title">{dialog === 'help' ? 'How it works' : dialog === 'payout' ? 'Estimated payout if you win' : dialog === 'profit' ? 'Estimated profit' : 'Notifications'}</h2>{dialog === 'help' ? <><p>Choose Up or Down for the next 15-minute BTC round. Both sides need funds. A canceled or tied round receives a full refund.</p><p>Pool amounts and the 5% fee shown here follow the Version 7 design and are preview values. No funds are collected.</p><p>Tap the chart to zoom in on the last 10 seconds. Tap again to see the full round.</p></> : dialog === 'payout' ? <p>Includes your stake · After game fees</p> : dialog === 'profit' ? <p>Estimate changes until entry closes.</p> : <p>No notifications. This page is a design preview.</p>}</section></div>}
   </main>;
 }
 
-startFeedback();
+if(!accountPreview)startFeedback();
 startRoundClock((ms, delta) => {
   offset = delta;
   const next = Math.floor(ms/1000);
