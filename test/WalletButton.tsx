@@ -282,7 +282,7 @@ export function WalletButton({account,setAccount,funds,refresh,sessionRef,pairin
     <dialog ref={modal} className="wa" aria-labelledby="wa-title" onCancel={close}
       onClick={e => { if (e.target === modal.current) close(); }}>
       {open && <div className="wa-body">
-        <button className="wa-close" aria-label="Close wallet" onClick={close}><X/></button>
+        <button className="wa-close" aria-label="Close wallet" onClick={close}>{sessionRef ? 'Close' : <X/>}</button>
         {account ? <>
           <h2 id="wa-title">Connected</h2>
           <p>{name} · {account.network}</p>

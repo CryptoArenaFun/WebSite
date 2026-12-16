@@ -18,6 +18,7 @@ import '../../test/preview.css';
 import './fast.css';
 
 const interval = 900;
+const accountPreview = import.meta.env.MODE === 'ver01';
 const haptics = new URLSearchParams(location.search).get('haptics')==='1';
 const usd = new Intl.NumberFormat('en-US',{style:'currency',currency:'USD'});
 const ticks = new Intl.NumberFormat('en-US',{minimumFractionDigits:2,maximumFractionDigits:2});
@@ -164,7 +165,9 @@ export function App() {
         <div className="percent-disclosure" data-open={percentOpen} inert={!percentOpen} aria-hidden={!percentOpen}>
           <div className="percent-disclosure-clip">
         <div ref={percentPicker} id="amount-percent-picker" className="percent-picker" role="group" aria-label="Select a percentage of your wallet balance">
-          <div className="percent-picker-heading"><span>Wallet balance</span><strong>{availableText} USDT</strong></div>
+          <div className="percent-picker-heading"><span>Wallet balance</span><strong>{availableText} USDT</strong>
+            {accountPreview && <button className="amount-close" type="button" onClick={()=>{amountInput.current?.blur();setPercentOpen(false);}}>Close</button>}
+          </div>
           <label className="percent-range-label" htmlFor="amount-percent-range"><span>Select percentage</span><strong>{Number.isFinite(stake) && availableBalance > 0 && stake >= 0 && stake <= availableBalance ? Number((stake / availableBalance * 100).toFixed(2)) : '—'}%</strong></label>
           <input id="amount-percent-range" className="percent-range" type="range" min="0" max="100" step="1" dir="ltr" disabled={!availableBalance} value={Math.round(availableBalance && Number.isFinite(stake) ? Math.max(0,Math.min(100,stake / availableBalance * 100)) : 0)} onChange={e => setAmount((availableBalance * Number(e.target.value) / 100).toFixed(2))}/>
           <div className="percent-picker-presets">{[25,50,75,100].map(p => <button type="button" key={p} disabled={!availableBalance} onClick={() => {setAmount((availableBalance * p / 100).toFixed(2));amountInput.current?.blur();setPercentOpen(false);}}>{p === 100 ? 'Max' : p + '%'}</button>)}</div>
@@ -194,7 +197,7 @@ export function App() {
         <button className="predict" data-side={side} disabled={!valid} type="button">Predict {side} · {valid ? stake : '—'} USDT</button>
       </div>
     </footer>
-    {dialog && <div className="dialog-backdrop" onClick={() => setDialog(null)}><section role="dialog" aria-modal="true" aria-labelledby="dialog-title" className="dialog" onClick={e => e.stopPropagation()}><button className="close" aria-label="Close" autoFocus onClick={() => setDialog(null)}>×</button><h2 id="dialog-title">{dialog === 'help' ? 'How it works' : dialog === 'payout' ? 'Estimated payout if you win' : dialog === 'profit' ? 'Estimated profit' : 'Notifications'}</h2>{dialog === 'help' ? <><p>Choose Up or Down for the next 15-minute BTC round. Both sides need funds. A canceled or tied round receives a full refund.</p><p>Pool amounts and the 5% fee shown here follow the Version 7 design and are preview values. No funds are collected.</p><p>Tap the chart to zoom in on the last 10 seconds. Tap again to see the full round.</p></> : dialog === 'payout' ? <p>Includes your stake · After game fees</p> : dialog === 'profit' ? <p>Estimate changes until entry closes.</p> : <p>No notifications. This page is a design preview.</p>}</section></div>}
+    {dialog && <div className="dialog-backdrop" onClick={() => setDialog(null)}><section role="dialog" aria-modal="true" aria-labelledby="dialog-title" className="dialog" onClick={e => e.stopPropagation()}><button className="close" aria-label="Close" autoFocus onClick={() => setDialog(null)}>{accountPreview ? 'Close' : '×'}</button><h2 id="dialog-title">{dialog === 'help' ? 'How it works' : dialog === 'payout' ? 'Estimated payout if you win' : dialog === 'profit' ? 'Estimated profit' : 'Notifications'}</h2>{dialog === 'help' ? <><p>Choose Up or Down for the next 15-minute BTC round. Both sides need funds. A canceled or tied round receives a full refund.</p><p>Pool amounts and the 5% fee shown here follow the Version 7 design and are preview values. No funds are collected.</p><p>Tap the chart to zoom in on the last 10 seconds. Tap again to see the full round.</p></> : dialog === 'payout' ? <p>Includes your stake · After game fees</p> : dialog === 'profit' ? <p>Estimate changes until entry closes.</p> : <p>No notifications. This page is a design preview.</p>}</section></div>}
   </main>;
 }
 

@@ -26,3 +26,26 @@ html{scrollbar-gutter:stable}
 /* Keep the chart measured, but hide even its explicitly visible price labels. */
 body[data-panel] #root .shell>:not(.header){visibility:hidden!important;opacity:0;pointer-events:none}
 body[data-panel] #root .shell>:not(.header) *{visibility:hidden!important;pointer-events:none!important}
+
+/* The visible game, wallet picker and account share one close affordance. */
+#root .rr-sheet header button[aria-label="Close"],
+#root .dialog .close,#root .wa .wa-close,#root .percent-picker .amount-close{
+  color:#77b7ff;background:transparent;border:0;border-radius:8px;
+  min-width:48px;min-height:44px;padding:0 4px;line-height:1.2;
+  flex:none;font:600 13px/1.2 'Inter Variable',Inter,Arial,sans-serif;
+}
+#root .dialog .close{top:12px;right:14px}
+#root .dialog h2{padding-right:52px;min-height:32px}
+#root .wa .wa-close{top:12px;right:12px;width:auto}
+#root .wa h2{padding-right:50px}
+#root .percent-picker-heading{flex-wrap:wrap;row-gap:0}
+#root .percent-picker-heading strong{margin-left:auto}
+#root .percent-picker .amount-close{margin-block:-6px}
+#root .wa-row[href]:active{background:#29415a;filter:brightness(1.2)}
+@media(prefers-reduced-motion:no-preference){
+  #root button:enabled[data-pressed]{transform:scale(.966);filter:brightness(1.2);transition-duration:55ms}
+  #root button>.wave{opacity:.24;animation-duration:280ms}
+  #root button>.wave.fade{opacity:0}
+  #root .wa-row[href]{transition:transform 130ms ease-out}
+  #root .wa-row[href]:active{transform:scale(.972)}
+}

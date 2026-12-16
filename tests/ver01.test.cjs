@@ -35,7 +35,7 @@ test('ver01 starts on the game and only a connected address opens the account',a
     querySelector(s){return s==='main'?main:s==='dialog'?dialog:s==='#results'&&main.innerHTML.includes('id="results"')?results:null}
   }
   const globals={
-    location:{search:''}, window:{scrollTo(){}},
+    location:{search:''}, window:{scrollY:0,scrollTo(_x,y){this.scrollY=y}},
     document:{body,documentElement:{style:{}},createElement:()=>host,addEventListener(){}}
   }
   for(const [key,value] of Object.entries(globals)){
@@ -139,8 +139,20 @@ test('ver01 starts on the game and only a connected address opens the account',a
   press('wallet')
   assert.ok(main.innerHTML.includes(example))
   assert.equal(dialog.open,false)
+  assert.match(main.innerHTML,/View rewards/)
+  window.scrollY=247
+  press('claim')
+  assert.match(main.innerHTML,/Continue to review/)
+  assert.match(main.innerHTML,/Back to Overview/)
+  press('round:128456')
+  assert.match(main.innerHTML,/Back to Claim Rewards/)
+  press('back')
+  press('back')
+  assert.equal(window.scrollY,247)
   press('claim')
   press('all')
+  assert.match(dialog.innerHTML,/Claim summary/)
+  assert.match(dialog.innerHTML,/>Close</)
   assert.match(dialog.innerHTML,/Sample address/)
   assert.doesNotMatch(dialog.innerHTML,/0xabcd/)
   press('close')

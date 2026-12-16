@@ -186,7 +186,7 @@ export const RecentRounds=memo(function RecentRounds({start}:{start?:number}){
       {(archive||selected) && <div className="rr-inner">
         <div className="rr-grip"><span className="rr-handle"/></div>
         <section className="panel rr-sheet-card">
-          <header><h2>{selected?'Round result':'Recent rounds'}</h2><button aria-label="Close" onClick={dismiss}>×</button></header>
+          <header><h2>{selected?'Round result':'Recent rounds'}</h2><button aria-label="Close" onClick={dismiss}>{import.meta.env.MODE === 'ver01' ? 'Close' : '×'}</button></header>
           {selected?<div className="rr-scroll" ref={stage}>
       <small>BTC/USDT · {new Date(selected.t).toLocaleDateString()} · {range(selected.t)}</small>
       <h3 data-tone={refunded?'neutral':result}>{outcome(selected)} <small>{((selected.c-selected.o)/selected.o*100).toFixed(2)}%</small></h3>
