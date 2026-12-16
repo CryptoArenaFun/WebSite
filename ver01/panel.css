@@ -120,3 +120,8 @@ h2{font-size:19px}h3{font-size:17px}.link,.btn{font-size:14px}
   .grid>.wide+.stack>.card+.card .heading{margin-bottom:20px}
 }
 .grid>.heading{grid-column:1/-1}
+.wallet-mark{display:inline-flex;position:relative;flex:none}
+.connected-dot{position:absolute;width:7px;height:7px;bottom:-1px;right:-2px;border-radius:50%;background:#10df92;box-shadow:0 0 0 1.5px #1b2835}
+.demo-badge{display:inline-flex;align-items:center;flex:none;color:#94c5ff;background:#183353;border:1px solid #2a4d75;padding:2px 7px;border-radius:6px;letter-spacing:.25px;font-size:11px;line-height:1.4;font-weight:600}
+@media(min-width:960px){.connected-dot{height:8px;width:8px}.demo-badge{font-size:12px;padding:3px 9px}}
+@media(max-width:370px){.title>.align{gap:6px}.title .link{font-size:12px;gap:3px}.demo-badge{padding-inline:5px}.wallet-chip{gap:5px}}
