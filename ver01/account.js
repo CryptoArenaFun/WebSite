@@ -56,14 +56,15 @@ export function mount({logo,css,openWallet,qr}){
   const host=document.createElement('div')
   const root=host.attachShadow({mode:'open'})
   root.innerHTML=`<style>${css}</style><main></main><dialog aria-labelledby="modal-heading"></dialog><div class="toast" role="status" hidden></div>`
-  document.body.append(host)
+  document.body.prepend(host)
   const find=s=>root.querySelector(s), main=find('main'), dialog=find('dialog'), notice=find('.toast')
   const saved=readSaved(), aliases=saved.aliases||{}, prefs=saved.prefs||[true,true,true]
   const alias=p=>String(aliases[p.id]??(['Mina','Alex'][p.i]||'')).slice(0,30)
   const name=p=>esc(alias(p)||p.id)
   const {people,rounds,fees,xp}=makeSample()
   const claims=[], selected=new Set()
-  let address='', funds, refresh, mode='sample', page='home', id=128456, user=0, scoped=null, f=fresh(), q='',limit=0
+  let address='', funds, refresh, mode='guest', page='home', id=128456, user=0, scoped=null, f=fresh(), q='',limit=0
+  let inArena=true
   let timer, step=0, historyStack=[], read=false
   const isSample=()=>mode==='sample'
   const wallet=()=>isSample()?example:address
@@ -122,19 +123,34 @@ export function mount({logo,css,openWallet,qr}){
     render();window.scrollTo(0,0)
   }
   function arena(){
-    close();host.hidden=true;delete document.body.dataset.panel;window.scrollTo(0,0)
-    document.title='CryptoArena — Predict'
+    close()
+    inArena=true
+    mode=address?'wallet':'guest'
+    delete document.body.dataset.panel
+    host.dataset.arena=''
+    render()
+    window.scrollTo(0,0)
   }
-  function show(){
-    host.hidden=false;document.body.dataset.panel='';switchMode(mode)
+  function show(next){
+    inArena=false
+    delete host.dataset.arena
+    document.body.dataset.panel=''
+    switchMode(next)
   }
   function top(){
+    const label=isSample()?'Preview':address?short(address):'Connect Wallet'
+    const walletAction=inArena?(address?'account':'native'):'wallet'
     return `<div class="top"><header><button class="brand" data-a="arena"><img alt="" src="${logo}"><span>Crypto<b>Arena</b></span></button>
-      ${act('arena','Back to Arena','chip desktop')}
+      ${inArena?'':act('arena','Back to Arena','chip desktop')}
       <button class="chip bell ${isSample()&&!read&&prefs.some(Boolean)?'unread':''}" aria-label="Notifications" data-a="alerts">${icon('bell')}</button>
-      ${act('wallet',icon('wallet')+(isSample()?'Preview':address?short(address):'Connect')+icon('down'),'chip')}</header></div>`
+      ${act(walletAction,icon('wallet')+label+(address||isSample()?icon('down'):''),'chip wallet-chip')}</header></div>`
   }
   function render(){
+    if(inArena){
+      document.title='CryptoArena — Predict'
+      main.innerHTML=top()
+      return
+    }
     const sub=!tabs[page]
     const mainTitle=sub?act('back',icon('back')+'<h1>'+pages[page]+'</h1>','back'):
       '<h1 class="mobile">My Account</h1><h1 class="desktop">'+pages[page]+'</h1>'
@@ -352,6 +368,7 @@ export function mount({logo,css,openWallet,qr}){
     switch(key){
       case 'back':return back()
       case 'arena':return arena()
+      case 'account':return address?show('wallet'):openWallet()
       case 'close':return close()
       case 'more':limit+=page==='list'?25:10;return fill()
       case 'clear':q='';limit=0;f=fresh();scoped=null;return render()
@@ -453,30 +470,35 @@ export function mount({logo,css,openWallet,qr}){
     else selected[e.target.checked?'add':'delete'](Number(e.target.value))
   })
   document.addEventListener('click',e=>{
-    if(!host.hidden)return
-    if(e.target.closest('#root .notifications')){e.stopPropagation();show();action('alerts')}
+    if(!inArena)return
     const predict=e.target.closest('#root .predict')
     if(predict&&!predict.disabled){
       e.stopPropagation()
       entryAmount=esc(document.querySelector('#amount').value)
       entrySide=predict.dataset.side==='DOWN'?'Down':'Up'
-      show();action('check')
+      action('check')
     }
   },true)
   const start=Date.now()
   setInterval(()=>{
     const timer=find('[data-timer]')
-    if(!timer||host.hidden)return
+    if(!timer||inArena)return
     const left=Math.max(0,539-Math.floor((Date.now()-start)/1000))
     timer.textContent=left?String(Math.floor(left/60)).padStart(2,'0')+':'+String(left%60).padStart(2,'0'):'Awaiting result'
   },1000)
-  show()
+  // Only an explicit design-review link starts on the sample account.
+  if(new URLSearchParams(location.search).get('preview')==='1')show('sample')
+  else arena()
   if(inviter===me||inviter==='DEMO')action('consent')
-  return {show,update(next,values,reload){
+  return {update(next,values,reload){
     refresh=reload
     const changed=address!==(next||''),updated=JSON.stringify(funds)!==JSON.stringify(values)
     address=next||'';funds=values
-    if(changed)switchMode(address?'wallet':'guest')
-    else if(updated&&!isSample())render()
+    if(changed){
+      // Connecting or restoring a session should never navigate away from the game.
+      if(inArena){mode=address?'wallet':'guest';render()}
+      else if(!address)arena()
+      else switchMode('wallet')
+    }else if(updated&&!inArena&&!isSample())render()
   }}
 }

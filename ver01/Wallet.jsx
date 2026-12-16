@@ -18,10 +18,6 @@ export function WalletButton(props) {
       bnb:formatUnits(funds.bnb,8), usdt:formatUnits(funds.usdt,6)
     }, props.refresh)
   }, [account, funds, props.refresh])
-  return <>
-    <SiteWallet {...props}/>
-    <button className="account-launch" onClick={panel.show}>
-      {account ? account.address.slice(0,6)+'…'+account.address.slice(-4) : 'My Account'} ﹀
-    </button>
-  </>
+  // The shared toolbar delegates connection and session management to this dialog.
+  return <SiteWallet {...props}/>
 }

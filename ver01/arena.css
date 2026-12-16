@@ -2,10 +2,26 @@ body[data-panel]{background:#0e1722}
 body[data-panel] #root{position:fixed;inset:0;visibility:hidden;pointer-events:none;overflow:hidden}
 body[data-panel] #root dialog.wa[open]{visibility:visible;pointer-events:auto}
 body[data-panel] #root dialog.wa::backdrop{pointer-events:auto}
-#root .header .connect{visibility:hidden;pointer-events:none}
-.account-launch{position:absolute;left:36.3125rem;top:1.1875rem;width:15.5625rem;height:3.6875rem;border:1px solid #364453;border-radius:.94rem;background:#1c2936;font-weight:600;font-size:1.4rem}
-.account-launch::before{content:'';display:inline-block;width:.65rem;height:.65rem;border-radius:50%;background:#76b3ff;margin-right:.65rem}
-.header:has([data-connected=true]) .account-launch::before{background:#39df8a}
+/* Both views use the same toolbar from account.js. Keep the existing wallet
+   dialog mounted, including its pairing, refresh and disconnect handlers. */
+#root .shell>.header{display:contents}
+#root .header>.brand,#root .header>.notifications,#root .header>.connect{display:none}
+@media(min-width:960px){html{scrollbar-gutter:stable}}
+
+/* Keep the loading logo aligned with the toolbar while the JS bundle loads. */
+#root .boot{max-width:none}
+#root .boot header{height:49px;box-sizing:border-box;gap:5px;padding:0 15px;font-size:14px;background:#101a25}
+#root .boot img{width:39px;height:auto}
+#root .boot strong{margin:0;letter-spacing:-.35px}
+#root .boot section{max-width:818px;margin-inline:auto;width:94.68%;margin-block:min(2.66vw,23px)}
+@media(max-width:370px){
+  #root .boot header{font-size:13px;padding:0 10px}
+  #root .boot img{width:31px}
+}
+@media(min-width:960px){
+  #root .boot header{font-size:19px;height:76px;padding:0 max(32px,calc((100% - 1280px)/2 + 32px));background:#141f2a;border:none}
+  #root .boot img{width:51px}
+}
 
 /* Keep the chart measured, but hide even its explicitly visible price labels. */
 body[data-panel] #root .shell>:not(.header){visibility:hidden!important;opacity:0;pointer-events:none}
