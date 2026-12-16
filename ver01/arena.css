@@ -59,25 +59,3 @@ body[data-panel] #root .shell>:not(.header) *{visibility:hidden!important;pointe
   #root .wa-row[href]{transition:transform 130ms ease-out}
   #root .wa-row[href]:active{transform:scale(.972)}
 }
-
-/* The chart and entry form use the same rem-based geometry as on mobile.
-   Leave room for both at the desktop breakpoint, including a scrollbar. */
-@media(min-width:960px){
-  html:root{font-size:min(11px,calc((100vw - 72px) / 106))}
-  #root .shell{
-    width:104rem;display:grid;grid-template-columns:repeat(2,51.125rem);
-    grid-template-rows:auto auto 1fr auto;column-gap:1.75rem;
-    align-items:start;min-height:0;padding:2rem 0 3rem
-  }
-  #root .shell>.panel{margin:0}
-  #root .overview{grid-area:1/1}
-  #root .shell>.rr{grid-area:2/1;margin-top:1.5rem}
-  #root .prediction{grid-area:1/2/4/3}
-  #root .predict-dock{
-    grid-area:4/2;position:sticky;bottom:0;left:auto;transform:none;width:100%
-  }
-  #root .predict-actions{padding:1.25rem 0}
-  #root .shell[data-amount-editing=true]{padding-bottom:calc(3rem + var(--amount-edit-extra,0px))}
-  #root .shell[data-amount-editing=true] .predict-dock{position:relative;bottom:auto}
-  #root .boot section{width:104rem;max-width:100%}
-}

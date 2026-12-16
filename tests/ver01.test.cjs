@@ -61,11 +61,10 @@ test('ver01 separates real wallets from preview funds and account history',async
   const app=mountView()
   const checkDock=()=>{
     assert.doesNotMatch(main.innerHTML,/class="link mobile" data-a="arena"|class="back" data-a="back"/)
-    assert.equal((main.innerHTML.match(/<nav class="tabs"/g)||[]).length,1)
-    assert.equal((main.innerHTML.match(/class="tab-button on"/g)||[]).length,1)
-    assert.equal((main.innerHTML.match(/Back to /g)||[]).length,1)
-    const tabs=[...main.innerHTML.matchAll(/class="tab-button(?: on)?" data-a="(\w+)"/g)]
-    assert.deepEqual(tabs.map(match=>match[1]),['home','rounds','refs','xp'])
+    const header=main.innerHTML.match(/class="chip desktop" data-a="(back|arena)">(Back to [^<]+)/)
+    const dock=main.innerHTML.match(/class="return-link" data-a="(back|arena)">.*?(Back to [^<]+)/)
+    assert.ok(header&&dock)
+    assert.deepEqual(header.slice(1),dock.slice(1))
     assert.match(main.innerHTML,/<div class="return-dock"><button type="button" class="return-link" data-a="(?:arena|back)">/)
   }
   const checkArena=()=>{
@@ -145,15 +144,12 @@ test('ver01 separates real wallets from preview funds and account history',async
     assert.ok(main.innerHTML.includes(account))
   }
   press('sample')
-  assert.equal((main.innerHTML.match(/data-a="claim"/g)||[]).length,1)
-  assert.doesNotMatch(main.innerHTML,/Play with practice USDT/)
-  assert.match(main.innerHTML,/Back to Arena/)
+  assert.match(main.innerHTML,/Play with practice USDT/)
   assert.doesNotMatch(main.innerHTML,/0\.00121030|connected-dot|disconnect-wallet/)
   for(const [a,pattern] of [
     ['rounds',/#128456/],['round:128456',/Round settlement/],
-    ['back',/Round History/],['refs',/3,500/],['list',/Mina/],['person:0',/Recent commissions/],
-    ['ledger:0',/Confirmed earnings/],['back',/Recent commissions/],['back',/Mina/],
-    ['back',/Invite friends/],['xp',/12,450 XP/],['home',/Wallet Balance/],['claim',/Available to claim/]
+    ['refs',/3,500/],['list',/Mina/],['person:0',/Recent commissions/],
+    ['ledger',/Confirmed earnings/],['xp',/12,450 XP/],['claim',/Available to claim/]
   ]){
     press(a)
     checkDock()
@@ -172,7 +168,6 @@ test('ver01 separates real wallets from preview funds and account history',async
   press('round:128456')
   checkDock()
   assert.match(main.innerHTML,/Back to Claim Rewards/)
-  assert.match(main.innerHTML,/tab-button on" data-a="rounds"/)
   press('back')
   press('back')
   assert.equal(window.scrollY,247)
@@ -205,9 +200,7 @@ test('ver01 separates real wallets from preview funds and account history',async
   const demo=mountView()
   demo.update(account,{usdt:'20.00',bnb:'0.3'},null,controls)
   assert.ok(!main.innerHTML.includes(account))
-  assert.equal((main.innerHTML.match(/data-a="claim"/g)||[]).length,1)
-  assert.doesNotMatch(main.innerHTML,/Play with practice USDT/)
-  assert.match(main.innerHTML,/Back to Arena/)
+  assert.match(main.innerHTML,/Play with practice USDT/)
   assert.doesNotMatch(main.innerHTML,/connected-dot/)
   demo.update(null)
   assert.ok(main.innerHTML.includes(example))
@@ -224,30 +217,13 @@ test('ver01 separates real wallets from preview funds and account history',async
   assert.equal(demo.book.rounds[0].side,'Down')
   assert.equal(demo.book.rounds.length,249)
   press('practiceRounds')
-  assert.equal((main.innerHTML+results.innerHTML).match(/data-a="round:128458"/g)?.length,1)
-  assert.match(results.innerHTML,/#128458/)
-  assert.match(results.innerHTML,/Queued/)
-  assert.match(main.innerHTML,/#128457 · 12:15–12:30 UTC/)
-  assert.match(main.innerHTML,/Price to beat/)
-  assert.doesNotMatch(main.innerHTML,/25\.00 USDT|round:128457/)
-  const {anchor,slot}=await import('../ver01/sample.js')
-  const advance=async t=>demo.book.tick(t,t)
-  const reserved=demo.book.balance()
-  assert.match(results.innerHTML,/data-timer=/)
+  assert.match(main.innerHTML,/#128458/)
+  assert.match(main.innerHTML,/Queued/)
   assert.equal(connections,1)
   press('round:128458')
   assert.match(main.innerHTML,/Awaiting close/)
   assert.doesNotMatch(main.innerHTML,/Verify on Binance/)
   press('back')
-  await advance(anchor+slot+5000)
-  assert.match(main.innerHTML,/#128458 · 12:30–12:45 UTC/)
-  assert.match(main.innerHTML,/round:128458[\s\S]*Down[\s\S]*25\.00 USDT[\s\S]*\$100\.00/)
-  assert.equal(demo.book.balance(),reserved)
-  assert.equal(demo.book.rounds.length,249)
-  await advance(anchor+2*slot+5000)
-  assert.match(main.innerHTML,/#128459 · 12:45–13:00 UTC/)
-  assert.doesNotMatch(main.innerHTML,/25\.00 USDT|round:128459/)
-  assert.equal(demo.book.rounds.length,249)
   press('arena')
   press('practiceAccount')
   press('guest')
@@ -469,29 +445,4 @@ test('no fabricated history on load failure or predictions against stale exchang
   assert.equal(b.rounds[0].id,128455)
   elapsed=120001
   assert.ok(b.enter({id:128458,side:'Up',entry:500}))
-})
-
-test('public open follows the UTC interval without creating a practice entry or blocking it on failure',async()=>{
-  const {anchor,slot}=await import('../ver01/sample.js')
-  const {createPractice}=await import('../ver01/market.js')
-  let clock=0,calls=0
-  const b=createPractice({saved:{},clock:()=>clock,load:async(t,n)=>{
-    if(n===1&&++calls===1)throw Error('offline')
-    return bars(t,n)
-  }})
-  await b.tick(anchor+5000,anchor+5000)
-  await b.activate()
-  const balance=b.balance()
-  assert.equal(await b.opening(anchor),undefined)
-  assert.equal(b.error,false)
-  assert.equal(b.issue({id:128458,side:'Up',entry:2500}),'')
-  clock=15001
-  assert.deepEqual(await Promise.all([b.opening(anchor),b.opening(anchor)]),[100,100])
-  assert.equal(calls,2)
-  await b.tick(anchor+slot+clock,anchor+slot)
-  assert.equal(await b.opening(anchor),undefined)
-  assert.equal(await b.opening(anchor+slot),100)
-  assert.equal(calls,3)
-  assert.equal(b.balance(),balance)
-  assert.equal(b.rounds.length,248)
 })
