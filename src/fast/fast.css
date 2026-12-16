@@ -122,3 +122,6 @@
   0% {transform:scale(1);opacity:.38}
   75%,100% {transform:scale(2.7);opacity:0}
 }
+
+/* Keep the mark at the original cap height and preserve its intrinsic aspect ratio. */
+.header .brand .icon {height:2.337375rem;width:auto}

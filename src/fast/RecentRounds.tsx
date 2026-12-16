@@ -18,7 +18,8 @@ function Arrow({down=false}:{down?:boolean}) {
 function outcome(r: Candle) { return r.c===r.o?'— Tied':<><Arrow down={r.c<r.o}/> {direction(r)}</>; }
 
 async function pageBefore(bound:number,limit:number,signal:AbortSignal):Promise<Candle[]> {
-  const response=await fetch(api+'&endTime='+(bound-1)+'&limit='+limit,{signal});
+  const response=await fetch(api+'&endTime='+(bound-1)+'&limit='+limit,{signal,cache:'no-store'});
+  if(response.status===429 || response.status===418) throw response;
   if(!response.ok) throw Error('Binance unavailable');
   const raw:unknown=await response.json();
   if(!Array.isArray(raw)) throw Error('Invalid candle data');
@@ -88,7 +89,7 @@ function Archive({rows,open,more,error,loading,finished,saved,retry}:ArchiveProp
 export const RecentRounds=memo(function RecentRounds({start}:{start?:number}){
   const end=start===undefined?undefined:start*1000;
   const [rows,setRows]=useState<Candle[]>([]);
-  const [retry,setRetry]=useState(0);
+  const retry=useRef<()=>void>(()=>{});
   const [error,setError]=useState(false);
   const [selected,setSelected]=useState<Candle>();
   const [archive,setArchive]=useState(false);
@@ -115,17 +116,62 @@ export const RecentRounds=memo(function RecentRounds({start}:{start?:number}){
     }
     const old=cursor.current;
     if(old.length>=limit)return;
-    const controller=new AbortController();
-    let active=true;
-    const timer=setTimeout(()=>controller.abort(),12000);
-    setError(false);setLoading(true);
+    const bound=old.length?old[old.length-1].t:end;
     const count=Math.min(1000,limit-old.length);
-    pageBefore(old.length?old[old.length-1].t:end,count,controller.signal).then(batch=>{
-      if(!active)return;
-      cursor.current=[...old,...batch];setRows(cursor.current);setFinished(batch.length<count);
-    }).catch(()=>{if(active)setError(true);}).finally(()=>{clearTimeout(timer);if(active)setLoading(false);});
-    return ()=>{active=false;controller.abort();clearTimeout(timer);};
-  },[end,limit,retry]);
+    let active=true,done=false,failures=0,timer=0,notBefore=0;
+    let pending:AbortController|undefined;
+    const schedule=(delay:number)=>{
+      window.clearTimeout(timer);
+      timer=window.setTimeout(load,delay);
+    };
+    async function load(){
+      if(!active||done||pending||document.hidden||!navigator.onLine)return;
+      if(Date.now()<notBefore){schedule(notBefore-Date.now());return;}
+      window.clearTimeout(timer);
+      const request=new AbortController();
+      pending=request;
+      const timeout=window.setTimeout(()=>request.abort(),12000);
+      setLoading(true);
+      try{
+        const batch=await pageBefore(bound,count,request.signal);
+        if(!active||pending!==request)return;
+        if(!old.length&&!batch.length)throw Error('Missing recent rounds');
+        done=true;
+        cursor.current=[...old,...batch];
+        setRows(cursor.current);setFinished(batch.length<count);setError(false);
+      }catch(reason){
+        if(!active||pending!==request)return;
+        failures++;
+        if(reason instanceof Response){
+          const seconds=Number(reason.headers.get('Retry-After'));
+          notBefore=Date.now()+(seconds>0?seconds:60)*1000;
+        }
+        if(failures>=2||notBefore)setError(true);
+        schedule(Math.max(notBefore-Date.now(),Math.min(30000,1000*2**Math.min(failures-1,5))));
+      }finally{
+        window.clearTimeout(timeout);
+        if(active&&pending===request){pending=undefined;setLoading(false);}
+      }
+    }
+    const pause=()=>{
+      window.clearTimeout(timer);
+      pending?.abort();pending=undefined;
+    };
+    setError(false);
+    retry.current=load;
+    window.addEventListener('offline',pause);
+    window.addEventListener('online',load);
+    window.addEventListener('pageshow',load);
+    document.addEventListener('visibilitychange',load);
+    void load();
+    return ()=>{
+      active=false;pause();
+      window.removeEventListener('offline',pause);
+      window.removeEventListener('online',load);
+      window.removeEventListener('pageshow',load);
+      document.removeEventListener('visibilitychange',load);
+    };
+  },[end,limit]);
   const open=useCallback((r:Candle)=>{setKind(cursor.current.indexOf(r));setSelected(r);},[]);
   const refunded=selected?.c===selected?.o;
   const participated=kind===0||kind===1;
@@ -135,7 +181,7 @@ export const RecentRounds=memo(function RecentRounds({start}:{start?:number}){
 
   return <section className="rr panel"><header><h2>Recent rounds</h2><button disabled={!rows.length} onClick={()=>{saved.current=0;setArchive(true);}}>View all ›</button></header>
     {rows.length>0?<div className="rr-strip">{rows.slice(0,3).map(r=><Tile r={r} key={r.t} open={open}/>)}</div>:!error&&<p>{finished?'No closed rounds available.':'Loading recent rounds…'}</p>}
-    {error&&<small>Binance unavailable <button onClick={()=>setRetry(v=>v+1)}>Retry</button></small>}
+    {error&&<small>Binance unavailable <button onClick={()=>retry.current()}>Retry</button></small>}
     <dialog ref={panel} className={selected ? 'rr-sheet':'rr-sheet rr-archive'} aria-label={selected?'Round result':'Recent rounds'} onClose={()=>{setArchive(false);setSelected(undefined);}}>
       {(archive||selected) && <div className="rr-inner">
         <div className="rr-grip"><span className="rr-handle"/></div>
@@ -159,7 +205,7 @@ export const RecentRounds=memo(function RecentRounds({start}:{start?:number}){
 
           {archive && <button className="rr-back" onClick={()=>setSelected(undefined)}>‹ All rounds</button>}
           </div>:<Archive rows={rows} open={open} saved={saved} loading={loading || rows.length<limit} error={error} finished={finished}
-            more={()=>setLimit(rows.length+batchSize())} retry={()=>setRetry(n=>n+1)}/>}
+            more={()=>setLimit(rows.length+batchSize())} retry={()=>retry.current()}/>}
         </section>
       </div>}
     </dialog>
