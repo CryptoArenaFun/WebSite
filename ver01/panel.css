@@ -216,3 +216,6 @@ h2{font-size:19px}h3{font-size:17px}.link,.btn{font-size:14px}
   user-select:none;
   -webkit-touch-callout:none;
 }
+@media(prefers-reduced-motion:reduce){
+  button[data-pressed],a[data-pressed]{filter:brightness(1.25);transition:none}
+}

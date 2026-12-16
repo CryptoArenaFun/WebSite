@@ -57,7 +57,7 @@ const storeKey='ca.ver01.sample'
 function readSaved(){
   try{return JSON.parse(localStorage.getItem(storeKey))||{}}catch{return {}}
 }
-export function mount({logo,css,openWallet,qr,shouldDismiss,book=createPractice()}){
+export function mount({logo,css,openWallet,qr,shouldDismiss,afterTap=(_,show)=>show(),book=createPractice()}){
   const host=document.createElement('div')
   const root=host.attachShadow({mode:'open'})
   root.innerHTML=`<style>${css}</style><main></main><dialog aria-labelledby="modal-heading"></dialog><div class="toast" role="status" hidden></div>`
@@ -577,14 +577,18 @@ export function mount({logo,css,openWallet,qr,shouldDismiss,book=createPractice(
   function stopped(reason){
     return sheet('Entry unavailable','<p>'+esc(reason)+'</p>'+btn('close','Done'))
   }
-  function confirmPractice(){
-    const reason=book.enter(pendingPick)
+  function confirmPractice(button){
+    // Record against the current exchange clock, defer only the success view.
+    if(!pendingPick)return
+    const pick=pendingPick
+    const reason=book.enter(pick)
     if(reason)return stopped(reason)
-    sheet('Practice entry queued',row('Next round','#'+pendingPick.id)+row('Reserved',usd(pendingPick.entry))+
+    pendingPick=null
+    afterTap(button,()=>sheet('Practice entry queued',row('Next round','#'+pick.id)+row('Reserved',usd(pick.entry))+
       row('Practice balance',balance()+' USDT')+small('Results follow the closed Binance Spot candle.')+
-      primary('practiceRounds','View my rounds')+btn('close','Done'))
+      primary('practiceRounds','View my rounds')+btn('close','Done')))
   }
-  function action(a){
+  function action(a,button){
     const [key,arg,val]=a.split(':')
     if(Object.hasOwn(pages,key))return nav(key,arg)
     const p=people[user], r=getRound()
@@ -689,7 +693,7 @@ export function mount({logo,css,openWallet,qr,shouldDismiss,book=createPractice(
       case 'practiceAccount':return switchMode('sample')
       case 'practiceStart':return preparePractice()
       case 'practiceRetry':return preparePractice(true)
-      case 'practiceConfirm':return confirmPractice()
+      case 'practiceConfirm':return confirmPractice(button)
       case 'practiceRounds':return switchMode('sample','rounds')
       case 'retryMarket':if(!Number.isFinite(book.now()))return toast('Waiting for Binance time…');return book.refresh()
       case 'refresh':close();if(isSample())return book.refresh().then(()=>toast(book.error||!book.ready?'Waiting for Binance…':'Practice balance updated'));return refresh?.()
@@ -706,13 +710,13 @@ export function mount({logo,css,openWallet,qr,shouldDismiss,book=createPractice(
   root.addEventListener('click',e=>{const b=e.target.closest('button[data-a]');if(!b)return
     if(b.classList?.contains('tab-button')&&slides?.tap(b.dataset.a))return
     const a=b.dataset.a
-    // A synchronous screen replacement would destroy its ripple before paint.
-    if(!dialog.open&&b.hasAttribute?.('data-pressed')&&(Object.hasOwn(pages,a.split(':')[0])||
-        ['back','arena','practiceAccount','practiceRounds','myRounds','myFees','play'].includes(a))){
-      window.setTimeout(()=>{if(b.isConnected&&!dialog.open)action(a)},85)
-      return
-    }
-    action(a)})
+    const key=a.split(':')[0]
+    if((key==='close'&&!window.matchMedia?.('(prefers-reduced-motion: reduce)').matches)||
+      ['copy','device','native','connect','disconnect','account','practiceConfirm','refresh','retryMarket'].includes(key))
+      return action(a,b)
+    const wasOpen=dialog.open
+    afterTap(b,()=>{if(dialog.open===wasOpen)action(a,b)})
+  })
   root.addEventListener('input',e=>{if(e.target.type==='search'){q=e.target.value;limit=0;fill()}})
   root.addEventListener('change',e=>{
     if(e.target.type!=='checkbox')return
@@ -720,22 +724,27 @@ export function mount({logo,css,openWallet,qr,shouldDismiss,book=createPractice(
     if(pref!=null)prefs[pref]=e.target.checked
     else selected[e.target.checked?'add':'delete'](Number(e.target.value))
   })
+  // The game paints its wave in capture. Read the pick now and reveal the
+  // next view only after the tapped button has had time to show feedback.
   document.addEventListener('click',e=>{
     if(!inArena)return
     const predict=e.target.closest('#root .predict')
-    if(predict&&!predict.disabled){
-      e.stopPropagation()
-      if(predict.dataset.entry){
-        const id=Number(predict.dataset.entry)
-        if(book.enabled&&rounds.some(r=>r.manual&&r.id===id))nav('round',id)
+    if(!predict||predict.disabled||e.defaultPrevented)return
+    const id=predict.dataset.entry
+    const value=document.querySelector('#amount').value
+    const side=predict.dataset.side
+    afterTap(predict,()=>{
+      if(!inArena||dialog.open||predict.dataset.entry!==id)return
+      if(id){
+        if(book.enabled&&rounds.some(r=>r.manual&&r.id===Number(id)))nav('round',Number(id))
         return
       }
-      entryAmount=document.querySelector('#amount').value
-      entrySide=predict.dataset.side==='DOWN'?'Down':'Up'
+      entryAmount=value
+      entrySide=side==='DOWN'?'Down':'Up'
       if(book.enabled)preparePractice()
       else sheet('Practice prediction','<p>Try the next BTC/USDT round with practice funds. No wallet, signature or transfer required.</p>'+primary('practiceStart','Use practice USDT')+btn('close','Cancel'))
-    }
-  },true)
+    })
+  })
   setInterval(()=>{
     if(inArena)return
     if(page==='rounds')updateLive()

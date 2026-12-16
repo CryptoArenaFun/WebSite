@@ -48,7 +48,13 @@ export function feedback(root){
     if(blocked){e.preventDefault();e.stopImmediatePropagation();return}
     // The game uses its original CSS wave. Shadow controls have their own ink.
     if(root===document&&button.matches('button'))return
-    if(e.defaultPrevented||quiet()||!button.animate||button.matches('[aria-current="page"],[aria-pressed="true"],aside .on,[role="button"]'))return
+    if(e.defaultPrevented||button.matches('[aria-current="page"],[aria-pressed="true"],aside .on,[role="button"]'))return
+    if(quiet()||!button.animate){
+      if(document.documentElement.hasAttribute?.('data-still'))return
+      button.setAttribute('data-pressed','')
+      window.setTimeout(()=>button.removeAttribute('data-pressed'),140)
+      return
+    }
     const b=button.getBoundingClientRect()
     if(!b.width||!b.height)return
     const x=e.clientX-b.left,y=e.clientY-b.top
@@ -65,7 +71,7 @@ export function feedback(root){
       {clipPath:circle(radius*.68),opacity:.26,offset:.34},
       {clipPath:circle(radius),opacity:0}
     ],{duration:380,easing:'ease-out',fill:'forwards'})
-    window.setTimeout(()=>{if(presses.get(button)===ink)button.removeAttribute('data-pressed')},120)
+    window.setTimeout(()=>{if(presses.get(button)===ink)button.removeAttribute('data-pressed')},140)
     window.setTimeout(()=>ink.remove(),410)
   },true)
   return cancel

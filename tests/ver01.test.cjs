@@ -52,7 +52,7 @@ test('ver01 separates real wallets from preview funds and account history',async
   }
   t.mock.method(globalThis,'setInterval',()=>0)
   const books=[await fixture(),await fixture()]
-  const mountView=()=>mount({book:books.shift(),css:'',logo:'',openWallet:()=>connections++})
+  const mountView=afterTap=>mount({afterTap,book:books.shift(),css:'',logo:'',openWallet:()=>connections++})
   const press=a=>{
     const body=dialog.open?dialog.innerHTML:main.innerHTML+results.innerHTML
     assert.ok(body.includes('data-a="'+a+'"'),a)
@@ -202,7 +202,13 @@ test('ver01 separates real wallets from preview funds and account history',async
   assert.doesNotMatch(main.innerHTML,/connected-dot/)
   assert.match(main.innerHTML,/Connect Wallet/)
   location.search='?preview=1'
-  const demo=mountView()
+  let painting=false,nextView
+  const demo=mountView((button,show)=>{
+    if(!painting)return show()
+    assert.ok(button)
+    assert.equal(nextView,undefined)
+    nextView=show
+  })
   demo.update(account,{usdt:'20.00',bnb:'0.3'},null,controls)
   assert.ok(!main.innerHTML.includes(account))
   assert.match(main.innerHTML,/Play with practice USDT/)
@@ -218,8 +224,15 @@ test('ver01 separates real wallets from preview funds and account history',async
   assert.match(dialog.innerHTML,/45.24 USDT/)
   assert.match(dialog.innerHTML,/12:30–12:45 UTC/)
   assert.equal(demo.book.rounds.length,248)
+  painting=true
   press('practiceConfirm')
+  press('practiceConfirm')
+  // The press remains visible, but its original round was already recorded.
+  assert.match(dialog.innerHTML,/Confirm practice entry/)
   assert.equal(demo.book.rounds[0].side,'Down')
+  painting=false
+  nextView()
+  assert.match(dialog.innerHTML,/Practice entry queued/)
   assert.equal(demo.book.rounds.length,249)
   press('practiceRounds')
   assert.match(main.innerHTML,/Current round.*#128457.*Not entered/)
@@ -498,4 +511,11 @@ test('press feedback starts at activation and cancelled scrolls and swipes stay 
   assert.equal(waves,1)
   assert.equal(pressed,1)
   assert.equal(fire('click',{detail:0}).blocked,undefined)
+  window.matchMedia=()=>({matches:true})
+  fire('pointerdown')
+  fire('pointerup')
+  assert.equal(pressed,1)
+  fire('click')
+  assert.equal(pressed,2)
+  assert.equal(waves,1)
 })
