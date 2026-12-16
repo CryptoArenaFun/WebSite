@@ -55,6 +55,22 @@ function harness(start = 900, outgoing = [], fetchGate = Promise.resolve(), opti
   fetch:async url=>{await fetchGate;return {ok:true,json:async()=>url.includes('interval=15m') ? [[options.openingTime ?? start*1000,'100.00000000','105','95','102']] : options.empty ? [] : [[start*1000,'100','105','95',String(options.firstClose ?? 100)],[(start+1)*1000,'100','105','95','102']]};},
   WebSocket:class{constructor(){sockets.push(this)}close(){this.closed=true;this.onclose?.()}},
  };
+ if(options.engine==='src/fast/live-chart.ts'){
+  globals.navigator={onLine:true};
+  globals.document.querySelector=()=>null;
+  globals.document.querySelectorAll=()=>[];
+  globals.getComputedStyle=()=>({borderRightWidth:'1px'});
+  globals.MutationObserver=globals.IntersectionObserver=globals.ResizeObserver;
+  globals.DOMMatrix=class{};
+  globals.Path2D.prototype.addPath=function(){};
+  globals.clearTimeout=globals.window.clearTimeout;
+  globals.WebSocket.OPEN=1;
+  globals.WebSocket.prototype.readyState=0;
+  globals.window.addEventListener=(name,fn,opts)=>{
+   listeners.set(name,fn);
+   opts?.signal?.addEventListener('abort',()=>listeners.delete(name));
+  };
+ }
  const {startLiveChart}=load(options.engine ?? 'src/home/live-chart.ts',globals);
  const mode={current:"round"};
  const stop=startLiveChart(start,elements,q=>quotes.push(q),s=>statuses.push(s),mode,()=>options.exchangeMs ?? (start+2)*1000);
@@ -209,7 +225,7 @@ test('exchange clock uses Binance server time rather than the device wall clock'
  const {startRoundClock}=load('src/home/round-clock.ts',{
   performance:{now:()=>now},AbortController,
   document:{hidden:false,addEventListener(){},removeEventListener(){}},
-  window:{setTimeout:f=>{timers.set(++n,f);return n},clearTimeout:id=>timers.delete(id),setInterval:f=>{timers.set(++n,f);return n},clearInterval:id=>timers.delete(id)},
+  window:{addEventListener(){},removeEventListener(){},setTimeout:f=>{timers.set(++n,f);return n},clearTimeout:id=>timers.delete(id),setInterval:f=>{timers.set(++n,f);return n},clearInterval:id=>timers.delete(id)},
   fetch:async url=>{assert.ok(url.endsWith('/api/v3/time'));return {ok:true,json:async()=>({serverTime:1800000})}},
  });
  const stop=startRoundClock((ms,offset)=>samples.push([ms,offset]));
@@ -270,3 +286,35 @@ test(engine + ': hides every real chart layer while the matching quote is not ye
  assert.ok(css.includes('.time-axis{visibility:hidden!important}'));
 });
 }
+
+const fastChart = () => harness(900,[],Promise.resolve(),{engine:'src/fast/live-chart.ts'});
+test('home retries a stalled handshake or silent stream without waiting for close',async()=>{
+ for(const state of [0,1,2]){
+  const h=fastChart();await settle();
+  const socket=h.sockets[0],watchdog=[...h.timers.values()][0];
+  socket.readyState=state;
+  const late=socket.onmessage;
+  h.tick(10100);watchdog();
+  assert.ok(socket.closed);
+  assert.equal(h.statuses.at(-1),'Reconnecting');
+  h.retry();await settle();
+  assert.equal(h.sockets.length,2);
+  const event={data:JSON.stringify({e:'aggTrade',s:'BTCUSDT',p:'108',T:912000})};
+  late(event);assert.equal(h.canvas.dataset.feedState,'Reconnecting');
+  h.sockets[1].onmessage(event);h.tick(16);
+  assert.equal(h.statuses.at(-1),'Live');
+  assert.equal(h.quotes.at(-1).target,100);
+  h.stop();assert.equal(h.listeners.size,0);
+ }
+});
+test('home resumes once on network return and discards a pending retry on page restore',async()=>{
+ const h=fastChart();await settle();
+ h.listeners.get('offline')();
+ h.listeners.get('online')();h.listeners.get('pageshow')();
+ await settle();assert.equal(h.sockets.length,2);
+ h.sockets[1].onerror();h.listeners.get('visibilitychange')();
+ await settle();assert.equal(h.sockets.length,3);
+ h.listeners.get('pageshow')();await settle();
+ assert.equal(h.sockets.length,3);
+ h.stop();assert.equal(h.timers.size,0);
+});

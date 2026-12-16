@@ -35,7 +35,7 @@ export function startLiveChart(start: number, el: Elements, quote: (q: Quote) =>
   let targetOpen: string | undefined;
   let low = Infinity, high = -Infinity, minY = NaN, maxY = NaN;
   let lastTrade = 0, clock = start, clockAt = performance.now(), visibleEnd = start;
-  let frame = 0, retry = 0, fetchTimeout = 0, lastFrame = 0, lastPublish = 0, published = NaN;
+  let frame = 0, retry = 0, lastFrame = 0, lastPublish = 0, published = NaN;
   let measurementStart = 0, measuredFrames = 0;
   let previousSample: Point | undefined, direction = 0, firstPaint = true;
   let paintedMode: LiveView | undefined;
@@ -75,6 +75,9 @@ export function startLiveChart(start: number, el: Elements, quote: (q: Quote) =>
     window.addEventListener(name,interact,{signal:abort.signal,passive:true,capture:true});
 
   let socket: WebSocket | undefined;
+  let bootstrap: AbortController | undefined;
+  let failures = 0;
+  const staleMs = 5000, deadlineMs = 10000;
   let tickGrid: TickGrid | undefined;
   let tickGridUpdated = -Infinity;
   let receivedAt = 0, messageCount = 0, priceChanges = 0, feedState = "";
@@ -85,26 +88,47 @@ export function startLiveChart(start: number, el: Elements, quote: (q: Quote) =>
     // Only reveal a live chart after a frame and matching quote are ready.
     if (value !== "Live") { livePublished = false; status(value); }
   };
+  // Own one history request or socket. A stalled close must never gate the next attempt.
+  function releaseFeed() {
+    window.clearTimeout(retry);
+    bootstrap?.abort();
+    bootstrap = undefined;
+    if (socket) {
+      socket.onopen = socket.onmessage = socket.onerror = socket.onclose = null;
+      socket.close();
+      socket = undefined;
+    }
+  }
   const offline = () => {
     if (abort.signal.aborted) return;
+    releaseFeed();
     reportStatus("Reconnecting");
-    socket?.close();
   };
-  window.addEventListener("offline", offline);
+  const resume = () => {
+    if (document.hidden || !navigator.onLine || abort.signal.aborted || bootstrap) return;
+    if (socket && socket.readyState <= WebSocket.OPEN && performance.now() - receivedAt < staleMs) return;
+    releaseFeed();
+    void connect();
+  };
+  window.addEventListener("offline", offline, {signal:abort.signal});
+  window.addEventListener("online", resume, {signal:abort.signal});
+  window.addEventListener("pageshow", resume, {signal:abort.signal});
   const watchdog = window.setInterval(() => {
     if (abort.signal.aborted) return;
     canvas.dataset.streamMessages = String(messageCount);
     canvas.dataset.priceChanges = String(priceChanges);
     canvas.dataset.lastTradeTime = String(lastTrade);
-    if (receivedAt) {
+    if (socket) {
       const age = performance.now() - receivedAt;
       canvas.dataset.messageAgeMs = age.toFixed(0);
-      if (socket?.readyState === WebSocket.OPEN && age > 5000) reportStatus("Waiting");
-      if (socket?.readyState === WebSocket.OPEN && age > 30000) socket.close();
+      // Include handshakes that never open and sockets that never emit close.
+      if (age >= deadlineMs || socket.readyState > WebSocket.OPEN) reconnect();
+      else if (age >= staleMs && feedState === "Live") reportStatus("Waiting");
     }
   }, 1000);
   let localTime = new Intl.DateTimeFormat("en-GB", { hour: "2-digit", minute: "2-digit", second: "2-digit" });
   function refreshTimezone() {
+    resume();
     localTime = new Intl.DateTimeFormat("en-GB", { hour: "2-digit", minute: "2-digit", second: "2-digit" });
     timeLabels.length=0; wake();
     lastFrame = 0; measurementStart = 0; measuredFrames = 0;
@@ -267,24 +291,30 @@ export function startLiveChart(start: number, el: Elements, quote: (q: Quote) =>
 
   function reconnect() {
     if (abort.signal.aborted) return;
-    reportStatus("Reconnecting"); window.clearTimeout(retry); retry = window.setTimeout(() => void connect(), 5000);
+    releaseFeed();
+    reportStatus("Reconnecting");
+    if (!navigator.onLine) return;
+    const delay = Math.min(15000, 1000 * 2 ** Math.min(failures++, 4));
+    retry = window.setTimeout(() => void connect(), delay);
   }
   async function connect() {
-    if (abort.signal.aborted) return;
+    if (abort.signal.aborted || bootstrap || socket) return;
+    if (!navigator.onLine) return offline();
     reportStatus(feedState === "Reconnecting" || !firstPaint ? "Reconnecting" : "Connecting");
     const requestAbort = new AbortController();
-    const cancelRequest = () => requestAbort.abort();
-    abort.signal.addEventListener("abort", cancelRequest, { once: true });
-    fetchTimeout = window.setTimeout(cancelRequest, 12000);
+    bootstrap = requestAbort;
+    const fetchTimeout = window.setTimeout(() => {
+      if (bootstrap === requestAbort) reconnect();
+    }, 12000);
     try {
       const url = "https://data-api.binance.vision/api/v3/klines?symbol=BTCUSDT&startTime=" + start * 1000 + "&endTime=" + ((start + 900) * 1000 - 1);
       const responses = await Promise.all([
-        fetch(url + "&interval=1s&limit=900", { signal: requestAbort.signal }),
-        fetch(url + "&interval=15m&limit=1", { signal: requestAbort.signal }),
+        fetch(url + "&interval=1s&limit=900", { signal: requestAbort.signal, cache:"no-store" }),
+        fetch(url + "&interval=15m&limit=1", { signal: requestAbort.signal, cache:"no-store" }),
       ]);
       if (responses.some(r => !r.ok)) throw new Error("Market data unavailable");
       const [candles, rounds]: [Candle[], Candle[]] = await Promise.all([responses[0].json(), responses[1].json()]);
-      if (abort.signal.aborted) return;
+      if (bootstrap !== requestAbort) return;
       const opening = rounds[0];
       const openPrice = Number(opening?.[1]);
       if (!opening || opening[0] !== start * 1000 || typeof opening[1] !== "string" ||
@@ -314,13 +344,15 @@ export function startLiveChart(start: number, el: Elements, quote: (q: Quote) =>
       const range = paddedRange(low, high); minY = range.min; maxY = range.max;
       previousSample = undefined; direction = 0; paintedMode = undefined; fixed=new Path2D();committed=0;
       wake();
-      socket = new WebSocket("wss://data-stream.binance.vision/ws/btcusdt@aggTrade");
-      socket.onmessage = event => {
-        if (abort.signal.aborted) return;
+      const stream = new WebSocket("wss://data-stream.binance.vision/ws/btcusdt@aggTrade");
+      socket = stream;
+      receivedAt = performance.now();
+      stream.onmessage = event => {
+        if (socket !== stream) return;
         try {
           const trade = JSON.parse(event.data), value = Number(trade.p), time = Number(trade.T);
           if (trade.e !== "aggTrade" || trade.s !== "BTCUSDT" || !Number.isFinite(time) || !Number.isFinite(value) || value <= 0 || time < lastTrade || time < start * 1000 || time >= (start + 900) * 1000) return;
-          receivedAt = performance.now(); messageCount++;
+          receivedAt = performance.now(); failures = 0; messageCount++;
           if (value !== raw) priceChanges++;
           lastTrade = time; raw = value; smoothed = ema(smoothed, raw);
           const wasLive = feedState === "Live";
@@ -341,17 +373,18 @@ export function startLiveChart(start: number, el: Elements, quote: (q: Quote) =>
           clock = Math.max(wasLive ? clock + (stamp - clockAt) / 1000 : visibleEnd, time / 1000); clockAt = stamp;
         } catch { /* Ignore malformed messages. */ }
       };
-      socket.onopen = () => { if (!abort.signal.aborted) { receivedAt = performance.now(); if (feedState !== "Reconnecting") reportStatus("Connecting"); } };
-      socket.onerror = () => socket?.close(); socket.onclose = reconnect;
-    } catch { reconnect(); }
-    finally { window.clearTimeout(fetchTimeout); abort.signal.removeEventListener("abort", cancelRequest); }
+      stream.onerror = stream.onclose = () => { if (socket === stream) reconnect(); };
+    } catch { if (bootstrap === requestAbort) reconnect(); }
+    finally {
+      window.clearTimeout(fetchTimeout);
+      if (bootstrap === requestAbort) bootstrap = undefined;
+    }
   }
   void connect();
   return (preserveFrame = false) => {
-    abort.abort(); window.clearInterval(watchdog); cancelAnimationFrame(frame); window.clearTimeout(retry); window.clearTimeout(fetchTimeout);
+    abort.abort(); releaseFeed(); window.clearInterval(watchdog); cancelAnimationFrame(frame);
     visibility.disconnect();layers.disconnect();clearTimeout(wakeTimer);
-    observer.disconnect(); document.removeEventListener("visibilitychange", refreshTimezone); window.removeEventListener("offline", offline);
-    if (socket) { socket.onmessage = null; socket.onopen = null; socket.onclose = null; socket.onerror = null; socket.close(); }
+    observer.disconnect(); document.removeEventListener("visibilitychange", refreshTimezone);
     window.clearTimeout(transitionTimer);
     outgoing.forEach(old => old.remove());
     if (preserveFrame && !firstPaint) {

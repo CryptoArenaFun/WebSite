@@ -38,6 +38,7 @@ export function startRoundClock(publish: (timeMs: number, offsetMs: number) => v
   const timer = window.setInterval(tick, 250);
   const resume = () => { if (!document.hidden) void sync(); };
   document.addEventListener("visibilitychange", resume);
+  window.addEventListener("online", resume);
   void sync();
   return () => {
     stopped = true;
@@ -45,5 +46,6 @@ export function startRoundClock(publish: (timeMs: number, offsetMs: number) => v
     window.clearTimeout(retry);
     window.clearInterval(timer);
     document.removeEventListener("visibilitychange", resume);
+    window.removeEventListener("online", resume);
   };
 }
