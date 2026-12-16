@@ -6,7 +6,7 @@ body[data-panel] #root dialog.wa::backdrop{pointer-events:auto}
    dialog mounted, including its pairing, refresh and disconnect handlers. */
 #root .shell>.header{display:contents}
 #root .header>.brand,#root .header>.notifications,#root .header>.connect{display:none}
-@media(min-width:960px){html{scrollbar-gutter:stable}}
+html{scrollbar-gutter:stable}
 
 /* Keep the loading logo aligned with the toolbar while the JS bundle loads. */
 #root .boot{max-width:none}

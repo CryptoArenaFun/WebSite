@@ -16,7 +16,13 @@ small{display:block;margin-top:3px}p{line-height:1.55}.green{color:var(--green)}
 .row>span:last-child:not(:only-child),.end{text-align:right}
 .top{border-bottom:1px solid var(--line);background:#101a25}
 header,.layout{max-width:1280px;margin:auto}
-header{height:48px;padding:0 15px;gap:9px}
+/* Reserve both action slots even if the wallet label or back link changes. */
+header{display:grid;grid-template-columns:minmax(0,1fr) 34px 146px;height:48px;padding:0 15px;gap:9px}
+header .bell{grid-column:-3}
+header .wallet-chip{grid-column:-2;padding-inline:8px;gap:6px}
+header .wallet-chip,header .bell{width:100%;height:32px;min-height:0;transform:none}
+.wallet-label{overflow:hidden;text-overflow:ellipsis}
+header .brand{white-space:nowrap}
 .brand{font-size:14px;letter-spacing:-.35px;gap:5px;margin-right:auto;font-weight:700}
 .brand img{width:39px}.brand b{color:#1474ff;font-weight:750}
 .icon{display:inline-flex;align-items:center;flex:none;justify-content:center;vertical-align:middle}
@@ -101,7 +107,7 @@ dialog img{max-width:200px;border-radius:8px;display:block;margin:auto}
 .toast{position:fixed;bottom:30px;left:50%;transform:translateX(-50%);background:#214375;border:1px solid #3873b5;padding:11px 18px;border-radius:12px;z-index:10;box-shadow:0 6px 15px #09111c;max-width:90%;width:max-content}
 @media(min-width:640px){dialog{margin:auto;border-radius:16px}dialog>.heading{padding:14px 22px 9px}.sheet-content{padding:12px 22px 22px}dialog>.heading:before{display:none}}
 @media(min-width:960px){
-.top{background:#141f2a;border:none}header{height:76px;padding:0 32px;gap:14px}.brand{font-size:19px}.brand img{width:51px}.chip{font-size:14px;min-height:43px;padding:10px 16px}
+.top{background:#141f2a;border:none}header{grid-template-columns:minmax(0,1fr) max-content 50px 178px;height:76px;padding:0 32px;gap:14px}header .wallet-chip,header .bell{height:43px}.brand{font-size:19px}.brand img{width:51px}.chip{font-size:14px;min-height:43px;padding:10px 16px}
 .layout{display:grid;max-width:1280px;grid-template-columns:224px 1fr;gap:30px;padding:30px 32px}
 .title{padding:0 0 18px}.title h1{font-size:28px}.tabs,.mobile{display:none}.desktop{display:flex}
 aside{display:block;height:fit-content;padding:17px 9px;position:sticky;top:18px}aside h2{font-size:20px;margin:4px 10px 19px}
@@ -114,7 +120,7 @@ h2{font-size:19px}h3{font-size:17px}.link,.btn{font-size:14px}
 .split.triple small{margin:0 0 7px}.split.triple>div{display:flex;flex-direction:column-reverse}
 .card .row+.row{margin-top:10px}
 }
-@media(max-width:370px){:host{font-size:13px}.layout{padding-inline:8px}.card{padding:11px}header{padding:0 10px}.line{gap:5px;font-size:12px}.line small,.fine,.mini{font-size:10px}.amount{font-size:21px}.brand{font-size:13px}.brand img{width:31px}.chip{font-size:11px;padding:4px 6px}.bell{padding:5px}.btn{padding-inline:8px}.title h1{font-size:19px}.split b{font-size:15px}}
+@media(max-width:370px){:host{font-size:13px}.layout{padding-inline:8px}.card{padding:11px}header{padding:0 10px;grid-template-columns:minmax(0,1fr) 30px 132px;gap:7px}header .wallet-chip{padding-inline:6px;gap:4px}.line{gap:5px;font-size:12px}.line small,.fine,.mini{font-size:10px}.amount{font-size:21px}.brand{font-size:13px}.brand img{width:31px}.chip{font-size:11px;padding:4px 6px}.bell{padding:5px}.btn{padding-inline:8px}.title h1{font-size:19px}.split b{font-size:15px}}
 @media(hover:hover){button:hover,a:hover{filter:brightness(1.17)}.line:hover,aside button:hover{color:var(--blue)}}
 @media(max-width:959px){
 .rounds>.stack:last-child{grid-row:1}
@@ -153,8 +159,7 @@ h2{font-size:19px}h3{font-size:17px}.link,.btn{font-size:14px}
 @media(min-width:960px){.wallet-info{grid-template-columns:minmax(0,1.3fr) minmax(0,1fr);align-items:center;gap:24px}.wallet-actions{border-left:1px solid var(--line);padding-left:24px}.wallet-info .fine{font-size:12px}.wallet-address .address{font-size:14px}.wallet-balances b{font-size:17px}}
 
 @supports not (aspect-ratio:1){
-  header .bell{margin-right:9px}
-  .wallet-chip .wallet-mark{margin-right:7px}
+  .wallet-chip .wallet-label{margin-inline:4px}
   .wallet-address .copy-wallet,.wallet-actions .btn+.btn{margin-left:10px}
 }
 
@@ -171,3 +176,5 @@ h2{font-size:19px}h3{font-size:17px}.link,.btn{font-size:14px}
 .section-intro small{margin-top:5px}
 .section-intro~button.row{border-top:1px solid var(--line);min-height:46px;padding-top:10px;margin-top:12px;color:var(--blue)}
 @media(min-width:960px){.wallet-rewards{padding-top:16px;margin-top:-8px}.wallet-rewards .row{justify-content:flex-end;gap:36px}.wallet-rewards .row>span:first-child{display:flex;align-items:center;gap:18px}}
+
+@media(max-width:319px){header .brand span{display:none}}
