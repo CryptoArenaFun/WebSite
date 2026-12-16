@@ -64,7 +64,8 @@ export function mount({logo,css,openWallet,qr}){
   const {people,rounds,fees,xp}=makeSample()
   const claims=[], selected=new Set()
   let address='', funds, refresh, page='home', id=128456, user=0, scoped=null, f=fresh(), q='',limit=0
-  let inArena=true
+  let inArena=true, session
+  const previewAddress='0xDEMOc4e43a62d981cc24529c51967c17302d6b1a'
   let timer, step=0, historyStack=[], read=false
   // Demo activity and balances never read from or settle to the connected wallet.
   const balance=()=>num((125000+sum(claims,'value'))/100)
@@ -143,7 +144,7 @@ export function mount({logo,css,openWallet,qr}){
     return `<div class="top"><header><button class="brand" data-a="arena"><img alt="" src="${logo}"><span>Crypto<b>Arena</b></span></button>
       ${inArena?'':act('arena','Back to Arena','chip desktop')}
       <button class="chip bell ${(address||!inArena)&&hasAlerts()?'unread':''}" aria-label="Notifications" data-a="alerts">${icon('bell')}</button>
-      ${act(walletAction,mark+label+(address||!inArena?icon('down'):''),'chip wallet-chip')}</header></div>`
+      ${act(walletAction,mark+label+(inArena&&address?icon('down'):''),'chip wallet-chip')}</header></div>`
   }
   function render(){
     if(inArena){
@@ -154,8 +155,8 @@ export function mount({logo,css,openWallet,qr}){
     const sub=!tabs[page]
     const mainTitle=sub?act('back',icon('back')+'<h1>'+pages[page]+'</h1>','back'):
       '<h1 class="mobile">My Account</h1><h1 class="desktop">'+pages[page]+'</h1>'
-    const title=`<div class="title"><div class="align">${mainTitle}${demoBadge}</div>${sub?'':act('arena',icon('back')+'Back to Arena','link mobile')+tag('Dec 16, 2026 · UTC','desktop sub')}</div>`
-    const sidebar=`<aside><h2>My Account</h2>${Object.entries(pages).map(([k,v])=>act(k,v+(page===k?'':arrow),k===page?'on':'')).join('')}<hr><footer>BNB Smart Chain${small(address?'Wallet connected':'Demo wallet')}${act(address?'wallet':'native',address?'Wallet details':'Connect wallet')}</footer></aside>`
+    const title=`<div class="title"><div class="align">${mainTitle}${page==='home'?'':demoBadge}</div>${sub?'':act('arena',icon('back')+'Back to Arena','link mobile')+tag(page==='home'?'BNB Smart Chain':'Dec 16, 2026 · UTC','desktop sub')}</div>`
+    const sidebar=`<aside><h2>My Account</h2>${Object.entries(pages).map(([k,v])=>act(k,v+(page===k?'':arrow),k===page?'on':'')).join('')}<hr><footer>BNB Smart Chain${small(address?'Wallet connected':'Demo wallet')}${act(address?'wallet':'native',address?'Wallet balance':'Connect wallet')}</footer></aside>`
     const menu=sub?'':`<nav class="tabs">${Object.entries(tabs).map(([k,v])=>act(k,v,page===k?'on':'')).join('')}</nav>`
     document.title=pages[page]+' · CryptoArena'
     main.innerHTML=top()+`<div class="layout">${sidebar}<div>${title+menu}${({home,rounds:roundList,round:detail,refs,list,person,ledger,claim,xp:level})[page]()}</div></div>`
@@ -167,12 +168,15 @@ export function mount({logo,css,openWallet,qr}){
     const pl=sum(items,'pl'), earned=sum(fees.filter(x=>matches(x)&&x.status!=='Pending'),'value')
     const summary=card(heading('Earnings Summary',dates(true))+row('Rounds Profit/Loss',cash(pl,true),'myRounds')+row('Referral Earnings',cash(earned,true),'myFees')+'<hr>'+row('<h3>Total Profit/Loss</h3>',cash(pl+earned,true))+small('Rounds + referrals · Before network fees')+(f.period==='All time'?'':small('UTC · Wallet and claims show current totals')))
     const perf=card(heading('Round Performance',act('myRounds','View all '+arrow))+row('<b>'+played+' rounds</b>',played?num(rate)+'% win rate':'—')+`<div class="bar win"><i style="width:${rate}%"></i></div>`+row(tag('● '+winnings+' won','green'),tag(losses+' lost ●','red'))+small('Wins and losses only'))
-    const walletCard=card(row('<b>Demo balance</b>',tag('BNB Smart Chain','fine'))+row(amount(balance()+' '+tag('USDT','unit')),bnb()+' BNB')+'<hr>'+row('Claimable Balance'+amount(num(total()/100)+' '+tag('USDT','unit')),btn('claim',total()?'Review claim':'History','primary compact')))
-    const banner=card(split([balance()+' USDT','Demo balance · '+bnb()+' BNB'],[usd(total()),'Available to claim'],[cash(pl+earned,true),'Total profit/loss · '+f.period]),'wide desktop')
-    return grid(walletCard+summary+perf,card(act('refs',`<span class="align"><span class="bigicon blue">${icon('people')}</span><span><h3>My Referrals</h3>${small('3,500 total · 1,200 active in 30 days')}</span></span>${arrow}`,'row full'))+
+    const demoFunds=address?row('<b>Demo balance</b>',tag('BNB Smart Chain','fine'))+row(amount(balance()+' '+tag('USDT','unit')),bnb()+' BNB')+'<hr>':''
+    const walletCard=card(demoFunds+row('Claimable Balance'+amount(num(total()/100)+' '+tag('USDT','unit')),btn('claim',total()?'Review claim':'History','primary compact')))
+    const banner=card(split(address?[balance()+' USDT','Demo balance · '+bnb()+' BNB']:[cash(pl,true),'Rounds profit/loss'],[usd(total()),'Available to claim'],[cash(pl+earned,true),'Total profit/loss · '+f.period]),'wide desktop')
+    const live='<div id="wallet-info">'+walletInfo()+'</div>'
+    const divider='<div class="demo-divider">'+demoBadge+'<span>Account activity · No real transfers</span></div>'
+    return live+divider+grid(walletCard+summary+perf,card(act('refs',`<span class="align"><span class="bigicon blue">${icon('people')}</span><span><h3>My Referrals</h3>${small('3,500 total · 1,200 active in 30 days')}</span></span>${arrow}`,'row full'))+
       card(act('xp',row(`<span class="align">${levels}<span><h3>Level 12</h3>${small('550 XP to Level 13')}</span></span>`,tag('12,450 XP','blue')+arrow)+'<div class="bar"><i style="width:45%"></i></div>','full'))+
       card(heading('Rewards')+claimable().map(x=>row(x.title,usd(x.value),x.action)).join('')+'<hr>'+primary('claim',total()?'Claim rewards':'Claim history')+small('Sample only · No transfers'))+
-      btn(address?'wallet':'native',address?'View live wallet balance':'Connect wallet','full'),banner)
+      act('privacy','Privacy & local data','link full'),banner)
   }
   const coin='<span class="align"><span class="coin">₿</span><span><h3>BTC/USDT</h3>'+small('Binance Spot · 15m')+'</span></span>'
   const output='<div class="feed" id="results"></div>'
@@ -344,20 +348,36 @@ export function mount({logo,css,openWallet,qr}){
     ['Active in the last 30 days','Confirmed wallets with at least one eligible round during the past 30 days.'],
     ['Referral earnings','Paid + available to claim. Pending commissions stay separate until confirmed.']
   ]
-  function displayWallet(){
-    if(!address)return sheet('Demo wallet',
-      row('Network','BNB Smart Chain')+row('Demo ID',me)+row('Wallet',example)+
-      row('USDT balance',balance())+row('BNB balance',bnb())+
-      inside('These amounts and activities are examples. Demo claims never move real funds.')+
-      row('Privacy & local data','','privacy')+primary('native','Connect wallet')+btn('arena','Back to Arena'))
-    const status=funds==='error'?tag('Balance unavailable','red'):funds?'Read-only balances':'Loading balances…'
-    sheet('Connected wallet',
-      row('Network','BNB Smart Chain')+row('Wallet',short(address))+
-      inside(row('USDT balance',liveAmount('usdt'))+row('BNB balance',liveAmount('bnb'))+small(status))+
-      controls(btn('copy:me','Copy address')+btn('refresh',funds==='error'?'Retry':'Refresh balances'))+
-      row('Privacy & local data','','privacy')+
-      '<p>Only these balances are live. Account activity, rewards and claims use demo data.</p>'+
-      primary('native','Manage or disconnect wallet'))
+  function walletInfo(){
+    const provider=address?esc(session?.name||'Connected'):'Preview'
+    const status=!address?'Simulated':funds==='error'?'Balance unavailable':funds?'Live · Read-only':'Loading balances…'
+    const info='<div class="wallet-identity">'+
+      row('<h3>'+(address?'Connected wallet':'Demo wallet')+'</h3>',tag(status,funds==='error'?'red fine':address&&funds?'green fine':'fine'))+
+      small(provider+' · BNB Smart Chain')+
+      '<div class="wallet-address"><span class="address" dir="ltr">'+esc(address||previewAddress)+'</span>'+
+      act('copy:me','Copy address','link copy-wallet')+'</div></div>'
+    const balances='<div class="wallet-actions">'+
+      '<div class="wallet-balances" aria-live="polite">'+
+        '<div>USDT<b>'+(address?liveAmount('usdt'):balance())+'</b></div>'+
+        '<div>BNB<b>'+(address?liveAmount('bnb'):bnb())+'</b></div>'+
+      '</div>'+controls(btn('refresh',funds==='error'?'Retry':'Refresh')+
+        btn('disconnect','Disconnect','disconnect-wallet'))+
+      '</div>'
+    return card(info+balances,'wallet-info')+(!address?act('native','Connect wallet','link full'):'')
+  }
+  async function disconnectWallet(){
+    if(!address)return arena()
+    if(!session?.disconnect)return toast('Wallet session unavailable. Try again.')
+    const control=find('[data-a="disconnect"]')
+    if(control)control.disabled=true
+    try{
+      const revoked=await session.disconnect()
+      if(revoked===false)toast('Disconnected here. Check connected apps in your wallet to remove access.')
+    }catch{
+      toast('Check the connection in your wallet.')
+    }finally{
+      if(control)control.disabled=false
+    }
   }
   const explain=rows=>rows.map(([t,d])=>'<div><h3>'+t+'</h3><p>'+d+'</p></div>').join('')
   let accepted=false, entryAmount='25.00',entrySide='Up'
@@ -417,7 +437,7 @@ export function mount({logo,css,openWallet,qr}){
         if(!navigator.share)return sheet('Share unavailable',inside(invite)+primary('copy:link','Copy link'))
         return navigator.share({title:'CryptoArena preview',url:invite}).then(()=>close()).catch(e=>{if(e.name!=='AbortError')action('copy:link')})
       case 'copy':{
-        const text=arg==='link'?invite:arg==='person'?p.address:address
+        const text=arg==='link'?invite:arg==='person'?p.address:(address||previewAddress)
         const fallback=()=>sheet('Copy manually',inside('<span class="address">'+esc(text)+'</span>')+tag('Select and copy the text above.'))
         if(!navigator.clipboard)return fallback()
         return navigator.clipboard.writeText(text).then(()=>{close();toast(arg==='link'?'Link copied':'Address copied')}).catch(fallback)
@@ -451,8 +471,12 @@ export function mount({logo,css,openWallet,qr}){
       case 'prefs':return sheet('Notification settings',keys.map((k,i)=>`<label class="row">${k}<input type="checkbox" data-pref="${i}" ${prefs[i]?'checked':''}></label>`).join('')+tag('In-app previews only. Settings are saved in this browser.')+primary('donePrefs','Done'))
       case 'donePrefs':close();render();if(!persist())toast('Temporary settings only');return
       case 'read':read=true;close();render();return toast('Notifications marked as read')
-      case 'wallet':return displayWallet()
-      case 'refresh':if(address)refresh?.();return
+      case 'wallet':
+        if(page!=='home')return nav('home')
+        window.scrollTo(0,0)
+        return
+      case 'disconnect':return disconnectWallet()
+      case 'refresh':return address?refresh?.():toast('Demo balances refreshed')
       case 'native':close();return openWallet()
       case 'privacy':return sheet('Privacy & local data',explain([['Private aliases','Sample names and notification preferences are stored in this browser.'],['Connected wallet','Balance requests use public BNB Smart Chain RPC endpoints. No private keys or signatures are requested by this preview.']])+btn('clearLocal','Clear aliases and settings'))
       case 'clearLocal':return sheet('Clear local preferences?',tag('This resets sample names and alerts only.')+primary('reset','Clear preferences')+btn('close','Cancel'))
@@ -488,8 +512,10 @@ export function mount({logo,css,openWallet,qr}){
   if(new URLSearchParams(location.search).get('preview')==='1')show()
   else arena()
   if(inviter===me||inviter==='DEMO')action('consent')
-  return {update(next,values,reload){
+  return {update(next,values,reload,controls){
     refresh=reload
+    const providerChanged=session?.name!==controls?.name
+    session=controls
     const changed=address!==(next||''),updated=JSON.stringify(funds)!==JSON.stringify(values)
     address=next||'';funds=values
     if(changed){
@@ -497,9 +523,10 @@ export function mount({logo,css,openWallet,qr}){
       if(inArena)render()
       else if(!address)arena()
       else show()
-    }else if(updated&&dialog.open&&dialog.querySelector('[data-a="refresh"]')){
-      // Updating a live balance must not reset demo search, filters or scroll.
-      displayWallet()
+    }else if((updated||providerChanged)&&!inArena&&page==='home'&&address){
+      // A balance refresh must not disturb demo forms, history or scroll.
+      const walletBox=find('#wallet-info')
+      if(walletBox)walletBox.innerHTML=walletInfo()
     }
   }}
 }

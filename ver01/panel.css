@@ -125,3 +125,20 @@ h2{font-size:19px}h3{font-size:17px}.link,.btn{font-size:14px}
 .demo-badge{display:inline-flex;align-items:center;flex:none;color:#94c5ff;background:#183353;border:1px solid #2a4d75;padding:2px 7px;border-radius:6px;letter-spacing:.25px;font-size:11px;line-height:1.4;font-weight:600}
 @media(min-width:960px){.connected-dot{height:8px;width:8px}.demo-badge{font-size:12px;padding:3px 9px}}
 @media(max-width:370px){.title>.align{gap:6px}.title .link{font-size:12px;gap:3px}.demo-badge{padding-inline:5px}.wallet-chip{gap:5px}}
+.wallet-info{display:grid;gap:14px}
+.wallet-info .fine{font-size:11px}
+.wallet-info .fine.green{color:var(--green)}
+.wallet-info .fine.red{color:var(--red)}
+.wallet-identity small{margin:2px 0 11px}
+.wallet-address{display:flex;align-items:center;gap:10px;padding:8px 10px;background:#101b27;border:1px solid var(--line);border-radius:8px}
+.wallet-address .address{line-height:1.55;word-break:break-all;flex:1}
+.copy-wallet{flex:none;font-size:12px}
+.wallet-actions .btn{min-height:40px}
+.wallet-balances{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));margin-bottom:13px;font-size:12px;color:var(--sub)}
+.wallet-balances>div+div{border-left:1px solid var(--line);padding-left:14px}
+.wallet-balances b{display:block;color:#f2f5fa;font-size:16px;font-variant-numeric:tabular-nums;overflow-wrap:anywhere;margin-top:3px}
+.disconnect-wallet{background:#41242f;border-color:#663541;color:#ffb1b8}
+.demo-divider{display:flex;gap:9px;align-items:center;margin:15px 0 10px;font-size:12px;color:var(--sub)}
+.demo-divider::after{content:'';flex:1;border-top:1px solid var(--line)}
+@media(max-width:370px){.wallet-address{padding:7px;gap:6px}.wallet-address .address{font-size:12px}.wallet-balances b{font-size:14px}.wallet-info .fine{font-size:10px}}
+@media(min-width:960px){.wallet-info{grid-template-columns:minmax(0,1.3fr) minmax(0,1fr);align-items:center;gap:24px}.wallet-actions{border-left:1px solid var(--line);padding-left:24px}.wallet-info .fine{font-size:12px}.demo-divider{margin:20px 0 13px}.wallet-address .address{font-size:14px}.wallet-balances b{font-size:17px}}

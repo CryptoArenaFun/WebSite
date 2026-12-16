@@ -1,4 +1,4 @@
-import {useCallback, useEffect, useRef, useState} from 'react';
+import {useCallback, useEffect, useImperativeHandle, useRef, useState, type Ref} from 'react';
 import {Check, ChevronDown, ChevronRight, Copy, LogOut, MonitorSmartphone, QrCode, Search, ShieldCheck, Wallet, X} from 'lucide-react';
 import {directory, popular, projectId, walletLink, type Listing} from './directory';
 import {discover, type Choice, type Connection, type Account} from './providers';
@@ -128,8 +128,9 @@ function ConnectedWallet({address}: {address:string}) {
   </>;
 }
 
-export function WalletButton({account,setAccount,funds,refresh}: {
+export function WalletButton({account,setAccount,funds,refresh,sessionRef}: {
   account: Account | null; setAccount: (a:Account|null) => void; funds?: Funds | 'error'; refresh:()=>void;
+  sessionRef?: Ref<{name:string; disconnect:()=>Promise<boolean>}>;
 }) {
   const modal = useRef<HTMLDialogElement>(null);
   const pending = useRef<AbortController | null>(null);
@@ -218,9 +219,14 @@ export function WalletButton({account,setAccount,funds,refresh}: {
     sequence.current++; stop.current(); active.current = null; remember();
     setAccount(null);close();
     try {await session?.disconnect?.();} catch {
+      if (sessionRef) return false;
       setError('Disconnected here. Check connected apps in your wallet to remove access.');show(true);
+      return false;
     }
+    return true;
   }
+  // An embedded account view can use the same session teardown without opening the picker.
+  useImperativeHandle(sessionRef, () => ({name, disconnect}));
   function openWallet() {
     if (open || pending.current) return;
     const reveal = () => { sequence.current++; setBusy(''); show(true); };

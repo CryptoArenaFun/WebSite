@@ -1,4 +1,4 @@
-import React, {useLayoutEffect} from 'react'
+import React, {useLayoutEffect, useRef} from 'react'
 import {WalletButton as SiteWallet} from '../test/WalletButton'
 import {formatUnits} from '../test/balance'
 import {mount} from './account.js'
@@ -13,11 +13,11 @@ const panel = mount({
 
 export function WalletButton(props) {
   const {account,funds} = props
+  const session = useRef(null)
   useLayoutEffect(() => {
     panel.update(account?.address, funds === 'error' ? 'error' : funds && {
       bnb:formatUnits(funds.bnb,8), usdt:formatUnits(funds.usdt,6)
-    }, props.refresh)
+    }, props.refresh, session.current)
   }, [account, funds, props.refresh])
-  // The shared toolbar delegates connection and session management to this dialog.
-  return <SiteWallet {...props}/>
+  return <SiteWallet {...props} sessionRef={session}/>
 }
