@@ -14,12 +14,14 @@ export function swipeCommit(delta,width,velocity,age,cancelled){
 }
 
 // A pointer-down can still become a scroll, a sheet drag or a swipe.
-// Only a completed click is allowed to start visual feedback.
+// Wait for a completed tap before painting feedback.
 export function feedback(root){
   if(!root.host&&root!==document)return
   let suppress=false,track
   const presses=new WeakMap()
-  const control=e=>e.target.closest?.('button:enabled,a[href],[role="button"]')
+  const controls='button:enabled,a[href],[role="button"]'
+  const selector=root===document?controls+',#root .shell button:disabled:not(dialog button,[role="dialog"] button)':controls
+  const control=e=>e.target.closest?.(selector)
   const cancel=()=>{track=null;suppress=true}
   root.addEventListener('pointerdown',e=>{
     if(!e.isPrimary||e.button!==0){if(track)cancel();return}
@@ -33,7 +35,15 @@ export function feedback(root){
   window.addEventListener('pointermove',check,{passive:true,capture:true})
   window.addEventListener('pointerup',e=>{
     check(e)
-    if(track?.id===e.pointerId)track.released=true
+    if(!track||track.id!==e.pointerId)return
+    track.released=true
+    // Native disabled controls never click. A completed tap can paint without
+    // dispatching an action or changing the control's disabled state.
+    if(root===document&&track.button.disabled&&control(e)===track.button){
+      const button=track.button
+      track=null
+      if(!e.defaultPrevented&&e.button===0)paint(button,e,true)
+    }
   },true)
   window.addEventListener('pointercancel',e=>{if(track?.id===e.pointerId)cancel()},true)
   window.addEventListener('blur',()=>{if(track)cancel()})
@@ -49,6 +59,9 @@ export function feedback(root){
     // The game uses its original CSS wave. Shadow controls have their own ink.
     if(root===document&&button.matches('button'))return
     if(e.defaultPrevented||button.matches('[aria-current="page"],[aria-pressed="true"],aside .on,[role="button"]'))return
+    paint(button,e)
+  },true)
+  function paint(button,e,game=false){
     if(quiet()||!button.animate){
       if(document.documentElement.hasAttribute?.('data-still'))return
       button.setAttribute('data-pressed','')
@@ -60,7 +73,7 @@ export function feedback(root){
     const x=e.clientX-b.left,y=e.clientY-b.top
     const radius=Math.hypot(Math.max(x,b.width-x),Math.max(y,b.height-y))
     const ink=document.createElement('i')
-    ink.className='ink'
+    ink.className=game?'wave':'ink'
     ink.setAttribute('aria-hidden','true')
     presses.set(button,ink)
     button.setAttribute('data-pressed','')
@@ -71,7 +84,7 @@ export function feedback(root){
       {duration:380,easing:'ease-out',fill:'forwards'})
     window.setTimeout(()=>{if(presses.get(button)===ink)button.removeAttribute('data-pressed')},140)
     window.setTimeout(()=>ink.remove(),410)
-  },true)
+  }
   return cancel
 }
 

@@ -556,3 +556,32 @@ test('a completed back swipe holds the destination until browser history arrives
   assert.equal(dest.removed,true)
   assert.equal(current.style.transform,'')
 })
+
+test('a disabled Arena control paints on release without clicking or reacting to drags',async t=>{
+  const {feedback}=await import('../ver01/gestures.js')
+  const listeners={}
+  const addEventListener=(name,fn)=>listeners[name]=fn
+  const globals={window:{addEventListener,setTimeout:f=>f()},document:{addEventListener,documentElement:{},
+    createElement:()=>({remove(){},setAttribute(){},animate(){}})}}
+  for(const [key,value] of Object.entries(globals)){
+    const before=Object.getOwnPropertyDescriptor(globalThis,key)
+    Object.defineProperty(globalThis,key,{value,configurable:true})
+    t.after(()=>{if(before)Object.defineProperty(globalThis,key,before);else delete globalThis[key]})
+  }
+  const waves=[]
+  const button={disabled:true,closest:s=>s.includes('button:disabled')?button:null,
+    click:assert.fail,animate(){},getBoundingClientRect:()=>({left:0,top:0,width:160,height:44}),
+    setAttribute(){},removeAttribute(){},append:node=>waves.push(node.className)}
+  feedback(document)
+  const tap={pointerId:1,isPrimary:true,button:0,target:button,clientX:40,clientY:20}
+  for(const event of ['pointermove','scroll','pointercancel']){
+    listeners.pointerdown(tap)
+    listeners[event]({...tap,clientX:60})
+    listeners.pointerup(tap)
+  }
+  listeners.pointerdown(tap)
+  assert.deepEqual(waves,[])
+  listeners.pointerup(tap)
+  assert.deepEqual(waves,['wave'])
+  assert.equal(button.disabled,true)
+})

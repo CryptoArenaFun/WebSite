@@ -61,7 +61,7 @@ body[data-panel]:not([data-peek]) #root .shell>:not(.header) *{visibility:hidden
 #root .percent-picker .amount-close{margin-block:-6px}
 #root .wa-row[href][data-pressed]{background:#29415a;filter:brightness(1.2)}
 @media(prefers-reduced-motion:no-preference){
-  #root button:enabled[data-pressed]{transform:scale(.966);filter:brightness(1.2);transition-duration:55ms}
+  #root button:enabled[data-pressed],#root .shell button:disabled[data-pressed]{transform:scale(.966);filter:brightness(1.2);transition-duration:55ms}
   #root button>.wave{
     inset:0;border-radius:inherit;overflow:hidden;color:white;background:none;animation:none;opacity:.28;z-index:2;
     -webkit-mask:var(--tap-edges);-webkit-mask-composite:source-in;mask:var(--tap-edges);mask-composite:intersect
@@ -95,7 +95,7 @@ body[data-panel]:not([data-peek]) #root .shell>:not(.header) *{visibility:hidden
 #root .choices[role=status] .down b{color:#ff7584}
 #root .amount-input:has(input[readonly]){cursor:default}
 @media(prefers-reduced-motion:reduce){
-  #root button:enabled[data-pressed]{filter:brightness(1.25);transition:none}
+  #root button:enabled[data-pressed],#root .shell button:disabled[data-pressed]{filter:brightness(1.25);transition:none}
 }
 
 /* The disclosure label stays still. Only its tint, arrow and contents change. */
