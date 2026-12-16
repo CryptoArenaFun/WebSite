@@ -61,11 +61,11 @@ test('ver01 separates real wallets from preview funds and account history',async
   const app=mountView()
   const checkDock=()=>{
     assert.doesNotMatch(main.innerHTML,/class="link mobile" data-a="arena"|class="back" data-a="back"/)
-    assert.doesNotMatch(main.innerHTML,/<aside|chip desktop/)
+    assert.equal((main.innerHTML.match(/<nav class="tabs"/g)||[]).length,1)
+    assert.equal((main.innerHTML.match(/class="tab-button on"/g)||[]).length,1)
     assert.equal((main.innerHTML.match(/Back to /g)||[]).length,1)
-    const detail=main.innerHTML.includes('class="detail-view"')
     const tabs=[...main.innerHTML.matchAll(/class="tab-button(?: on)?" data-a="(\w+)"/g)]
-    assert.deepEqual(tabs.map(match=>match[1]),detail?[]:['home','rounds','refs','xp'])
+    assert.deepEqual(tabs.map(match=>match[1]),['home','rounds','refs','xp'])
     assert.match(main.innerHTML,/<div class="return-dock"><button type="button" class="return-link" data-a="(?:arena|back)">/)
   }
   const checkArena=()=>{
@@ -172,6 +172,7 @@ test('ver01 separates real wallets from preview funds and account history',async
   press('round:128456')
   checkDock()
   assert.match(main.innerHTML,/Back to Claim Rewards/)
+  assert.match(main.innerHTML,/tab-button on" data-a="rounds"/)
   press('back')
   press('back')
   assert.equal(window.scrollY,247)
