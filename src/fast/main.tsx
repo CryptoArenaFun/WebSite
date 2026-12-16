@@ -126,7 +126,7 @@ export function App() {
   const book = usePractice();
   const availableBalance = book ? (book.ready ? book.balance()/100 : 0) : known ? Number(known.usdt / 10n**16n) / 100 : 0;
   const availableText = book ? (book.ready ? ticks.format(availableBalance) : '—') : known ? formatUnits(known.usdt,2) : '—';
-  const [expanded,setExpanded] = useState(!accountPreview);
+  const [expanded,setExpanded] = useState(true);
   const [dialog,setDialog] = useState<'help'|'notifications'|'payout'|'profit'|null>(null);
   function openInfo(topic:NonNullable<typeof dialog>){
     const show=()=>setDialog(topic);

@@ -165,7 +165,7 @@ export function pager(main,dialog,keys,preview,commit,suppress,back){
   function start(detail=false){
     const view=main.querySelector(detail?'.detail-view':'.pager')
     if(!view||dialog.open||!view.offsetWidth)return false
-    if(window.innerWidth>=960)return false
+    if(detail?window.innerWidth>=960:!main.querySelector('.tabs').offsetWidth)return false
     const index=detail?0:Number(view.dataset.index)
     run={view,current:view.firstElementChild,detail,bar:detail?null:main.querySelector('.tab-line'),index,width:view.offsetWidth,animations:[]}
     view.classList.add('moving')
