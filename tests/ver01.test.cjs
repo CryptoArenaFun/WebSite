@@ -21,6 +21,7 @@ test('ver01 reconciles round and referral earnings without pending payments or p
 
 test('ver01 starts on the game and only a connected address opens the account',async t=>{
   const {mount}=await import('../ver01/account.js')
+  const {example}=await import('../ver01/sample.js')
   const main={},results={},body={dataset:{},prepend(){}}
   const dialog={
     open:false,showModal(){this.open=true},close(){this.open=false},
@@ -90,6 +91,39 @@ test('ver01 starts on the game and only a connected address opens the account',a
   update({usdt:'0.000000',bnb:'0.00121030'})
   assert.match(main.innerHTML,/0\.00121030/)
   assert.doesNotMatch(main.innerHTML,/1,250\.00/)
+  const panels=[
+    ['rounds','Round History','roundGuide','#128456'],
+    ['refs','Invite Friends','guide','3,500'],
+    ['xp','XP History','rules','12,450 XP']
+  ]
+  for(const [key,title,guide,sample] of panels){
+    press(key)
+    assert.ok(main.innerHTML.includes(title))
+    assert.doesNotMatch(main.innerHTML,/Wallet Balance|data-a="disconnect"|1,250|12,450|3,500|425.00 USDT|Claimable Balance/)
+    assert.ok(!main.innerHTML.includes(account))
+    press(guide)
+    assert.equal(dialog.open,true)
+    press('close')
+    press('wallet')
+    assert.ok(main.innerHTML.includes(account))
+    assert.match(main.innerHTML,/tab-button on" data-a="home"/)
+    assert.equal(dialog.open,false)
+    press(key)
+    press('sample')
+    assert.ok(main.innerHTML.includes('tab-button on" data-a="'+key+'"'))
+    assert.ok((main.innerHTML+(host.querySelector('#results')?.innerHTML||'')).includes(sample))
+    press('wallet')
+    assert.equal(dialog.open,false)
+    assert.match(main.innerHTML,/tab-button on" data-a="home"/)
+    assert.match(main.innerHTML,/preview-dot/)
+    assert.ok(main.innerHTML.includes(example))
+    assert.ok(!main.innerHTML.includes(account))
+    assert.match(main.innerHTML,/Exit preview/)
+    assert.doesNotMatch(main.innerHTML,/data-a="disconnect"/)
+    press('guest')
+    assert.equal(disconnects,0)
+    assert.ok(main.innerHTML.includes(account))
+  }
   press('sample')
   assert.match(main.innerHTML,/425.00 USDT/)
   assert.doesNotMatch(main.innerHTML,/0\.00121030|connected-dot|disconnect-wallet/)
@@ -102,6 +136,10 @@ test('ver01 starts on the game and only a connected address opens the account',a
     assert.match(main.innerHTML,/Preview/)
     assert.match(main.innerHTML+(host.querySelector('#results')?.innerHTML||''),pattern)
   }
+  press('wallet')
+  assert.ok(main.innerHTML.includes(example))
+  assert.equal(dialog.open,false)
+  press('claim')
   press('all')
   assert.match(dialog.innerHTML,/Sample address/)
   assert.doesNotMatch(dialog.innerHTML,/0xabcd/)
@@ -121,10 +159,14 @@ test('ver01 starts on the game and only a connected address opens the account',a
   assert.doesNotMatch(main.innerHTML,/connected-dot/)
   assert.match(main.innerHTML,/Connect Wallet/)
   location.search='?preview=1'
-  mountView()
+  const demo=mountView()
+  demo.update(account,{usdt:'20.00',bnb:'0.3'},null,controls)
+  assert.ok(!main.innerHTML.includes(account))
   assert.match(main.innerHTML,/425.00 USDT/)
   assert.doesNotMatch(main.innerHTML,/connected-dot/)
-  press('arena')
+  demo.update(null)
+  assert.ok(main.innerHTML.includes(example))
+  press('guest')
   assert.equal(disconnects,1)
   checkArena()
 })
@@ -143,4 +185,26 @@ test('account swipe keeps vertical scrolling, interrupted pulls and reversals on
     assert.ok(!swipeCommit(170*sign,390,-.9*sign,20,false))
     assert.ok(!swipeCommit(230*sign,390,1*sign,20,true))
   }
+})
+
+test('WalletConnect identifies the failing stage without disclosing pairing data or repeating a decision',async()=>{
+  const {pairingIssue}=await import('../ver01/pairing.js')
+  const lost=Error('Network error: wc:private-key')
+  assert.equal(pairingIssue(lost,false,true).retry,true)
+  assert.equal(pairingIssue(lost,true,true).retry,false)
+  assert.doesNotMatch(pairingIssue(lost,false,true).message,/private-key|cancel/i)
+  assert.match(pairingIssue(lost,true,true).message,/finish pairing/)
+  for(const [failure,expected] of [
+    [{code:4001},/declined/],
+    [Error('Session cancelled or unsupported'),/BNB Smart Chain/],
+    [Error('Proposal expired'),/expired/],
+    [Error('Unauthorized network request'),/authorize/],
+    [Error('unknown'),/prepare a connection link/]
+  ]){
+    const issue=pairingIssue(failure,false,true)
+    assert.match(issue.message,expected)
+    assert.equal(issue.retry,false)
+  }
+  assert.match(pairingIssue(lost,false,false).message,/offline/)
+  assert.equal(pairingIssue(lost,false,false).retry,false)
 })

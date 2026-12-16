@@ -2,6 +2,7 @@ import React, {useLayoutEffect, useRef} from 'react'
 import {WalletButton as SiteWallet} from '../test/WalletButton'
 import {formatUnits} from '../test/balance'
 import {shouldDismiss} from '../src/fast/geometry'
+import {pairingIssue} from './pairing.js'
 import {mount} from './account.js'
 import css from './panel.css?inline'
 import './arena.css'
@@ -20,5 +21,5 @@ export function WalletButton(props) {
       bnb:formatUnits(funds.bnb,8), usdt:formatUnits(funds.usdt,6)
     }, props.refresh, session.current)
   }, [account, funds, props.refresh])
-  return <SiteWallet {...props} sessionRef={session}/>
+  return <SiteWallet {...props} sessionRef={session} pairingIssue={pairingIssue}/>
 }
