@@ -4,6 +4,7 @@ import {formatUnits} from '../test/balance'
 import {shouldDismiss} from '../src/fast/geometry'
 import {pairingIssue} from './pairing.js'
 import {overlayHistory} from '../src/fast/overlayHistory'
+import {practice} from '../src/fast/practice'
 import {mount} from './account.js'
 import css from './panel.css?inline'
 import './arena.css'
@@ -15,6 +16,7 @@ const panel = mount({
 })
 
 overlayHistory.current=panel.routes
+practice.current=panel.book
 
 export function WalletButton(props) {
   const {account,funds} = props

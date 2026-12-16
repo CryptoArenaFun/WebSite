@@ -6,25 +6,6 @@ export const time = id => anchor - (128457-id)*slot
 export const example = '0xc28c000000000000000000000000000000003f8e'
 export const sum = (items,key) => items.reduce((total,x) => total + x[key],0)
 export function makeSample() {
-  const rounds=[]
-  function round(id,side,entry,status,open,close,claim) {
-    const pl=status==='Won'?entry*9/10:status==='Lost'?-entry:0
-    rounds.push({id,side,entry,status,open,close,claim,pl,t:time(id)})
-  }
-  round(128457,'Up',2500,'Live',98310.82)
-  round(128456,'Up',2500,'Won',98250.34,98310.82,'Claimable')
-  round(128455,'Up',1000,'Lost',98279.90,98250.34)
-  round(128454,'Down',1000,'Tied',98279.90,98279.90,'Refunded')
-  round(128453,'Down',2000,'Won',98354.09,98279.90,'Paid')
-  round(128452,'Up',1500,'Canceled',undefined,undefined,'No debit')
-  round(128451,'Down',1000,'In review',98310.10,98354.09)
-  round(128410,'Up',1000,'Canceled',undefined,undefined,'Claimable')
-  for(let n=0;n<245;n++){
-    const won=(n*89)%245<150, side=n%3?'Up':'Down'
-    const open=98000+(n*197)%2400, change=5+(n*7)%105
-    round(128402-33*n,side,won?1000:n===244?650:1100,won?'Won':'Lost',open,
-      open+((side==='Up')===won?1:-1)*change,won?'Paid':undefined)
-  }
   const people=[], fees=[]
   const ids=['71A4','B322','A91D','F41C','D12B','782A','143A']
   const counts=[125,84,32,28,12,8,5]
@@ -66,10 +47,8 @@ export function makeSample() {
     }
   }
   fees.sort((a,b)=>b.t-a.t)
-  const xp=rounds.filter(r=>!['In review','Live'].includes(r.status)).map(r=>({
-    round:r.id,t:r.t+slot,value:r.pl?25:0,title:r.pl?'Round settled':r.status==='Tied'?'Round refunded':'Round canceled'
-  }))
+  const xp=[]
   for(const p of people.slice(0,125))xp.push({person:p.i,t:p.t,value:50,title:'Referral confirmed'})
   xp.sort((a,b)=>b.t-a.t)
-  return {rounds,people,fees,xp}
+  return {people,fees,xp}
 }

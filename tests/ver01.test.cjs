@@ -1,25 +1,32 @@
 const {test} = require('node:test')
 const assert = require('node:assert/strict')
-test('ver01 reconciles round and referral earnings without pending payments or principal',async()=>{
+test('ver01 reconciles referral rewards independently of candle data',async()=>{
   const {makeSample,sum}=await import('../ver01/sample.js')
-  const {people,rounds,fees,xp}=makeSample()
+  const {people,fees,xp}=makeSample()
   assert.equal(people.filter(p=>p.status==='Active').length,1200)
   assert.equal(people.filter(p=>p.status==='Pending').length,64)
   assert.equal(new Set(people.map(p=>p.address)).size,3564)
   assert.equal(new Set(people.map(p=>p.id)).size,3564)
   assert.ok(people.every(p=>!p.last||p.last>=p.t))
-  assert.equal(sum(rounds,'pl'),34000)
-  assert.equal(rounds.filter(r=>r.status==='Won').length,152)
-  assert.equal(rounds.filter(r=>r.status==='Lost').length,96)
   assert.equal(sum(fees.filter(f=>f.status==='Paid'),'value'),8250)
   assert.equal(sum(fees.filter(f=>f.status==='Claimable'),'value'),250)
   assert.equal(sum(fees.filter(f=>f.status==='Pending'),'value'),340)
   assert.equal(sum(people,'earned'),8500)
-  assert.equal(sum(xp,'value'),12450)
-  assert.equal(rounds.filter(r=>r.claim==='Claimable').reduce((n,r)=>n+r.pl+r.entry,0)+250,6000)
+  assert.equal(sum(xp,'value'),6250)
 })
 
-test('ver01 starts on the game and only a connected address opens the account',async t=>{
+const bars=async(t,n)=>Array.from({length:n},(_,i)=>({t:t+900000*i,open:100,close:101,high:102,low:99}))
+async function fixture(){
+  const {anchor}=await import('../ver01/sample.js')
+  const {createPractice}=await import('../ver01/market.js')
+  const book=createPractice({saved:{},clock:()=>0,load:bars})
+  await book.tick(anchor+5000,anchor+5000)
+  await book.activate()
+  await book.activate(false)
+  return book
+}
+
+test('ver01 separates real wallets from preview funds and account history',async t=>{
   const {mount}=await import('../ver01/account.js')
   const {example}=await import('../ver01/sample.js')
   const main={},results={},body={dataset:{},prepend(){}}
@@ -27,7 +34,7 @@ test('ver01 starts on the game and only a connected address opens the account',a
     open:false,showModal(){this.open=true},close(){this.open=false},
     querySelector(s){return s==='button'?{focus(){}}:this.innerHTML.includes('data-a="refresh"')}
   }
-  let click,connections=0
+  let click,predict,connections=0
   const host={
     dataset:{},
     attachShadow(){return this},
@@ -36,7 +43,7 @@ test('ver01 starts on the game and only a connected address opens the account',a
   }
   const globals={
     location:{search:''}, window:{scrollY:0,scrollTo(_x,y){this.scrollY=y}},
-    document:{body,documentElement:{style:{}},createElement:()=>host,addEventListener(){}}
+    document:{body,documentElement:{style:{}},createElement:()=>host,querySelector:()=>({value:'25.00'}),addEventListener(event,handler){if(event==='click')predict=handler}}
   }
   for(const [key,value] of Object.entries(globals)){
     const before=Object.getOwnPropertyDescriptor(globalThis,key)
@@ -44,7 +51,8 @@ test('ver01 starts on the game and only a connected address opens the account',a
     t.after(()=>{if(before)Object.defineProperty(globalThis,key,before);else delete globalThis[key]})
   }
   t.mock.method(globalThis,'setInterval',()=>0)
-  const mountView=()=>mount({css:'',logo:'',openWallet:()=>connections++})
+  const books=[await fixture(),await fixture()]
+  const mountView=()=>mount({book:books.shift(),css:'',logo:'',openWallet:()=>connections++})
   const press=a=>{
     const body=dialog.open?dialog.innerHTML:main.innerHTML+results.innerHTML
     assert.ok(body.includes('data-a="'+a+'"'),a)
@@ -136,12 +144,12 @@ test('ver01 starts on the game and only a connected address opens the account',a
     assert.ok(main.innerHTML.includes(account))
   }
   press('sample')
-  assert.match(main.innerHTML,/425.00 USDT/)
+  assert.match(main.innerHTML,/Play with practice USDT/)
   assert.doesNotMatch(main.innerHTML,/0\.00121030|connected-dot|disconnect-wallet/)
   for(const [a,pattern] of [
     ['rounds',/#128456/],['round:128456',/Round settlement/],
     ['refs',/3,500/],['list',/Mina/],['person:0',/Recent commissions/],
-    ['ledger',/Confirmed earnings/],['xp',/12,450 XP/],['claim',/60\.00 USDT/]
+    ['ledger',/Confirmed earnings/],['xp',/12,450 XP/],['claim',/Available to claim/]
   ]){
     press(a)
     checkDock()
@@ -174,6 +182,10 @@ test('ver01 starts on the game and only a connected address opens the account',a
   assert.match(dialog.innerHTML,/Payout available/)
   press('close')
   press('arena')
+  assert.match(main.innerHTML,/practiceAccount/)
+  press('practiceAccount')
+  press('guest')
+  press('arena')
   checkArena()
   press('account')
   press('disconnect')
@@ -188,12 +200,33 @@ test('ver01 starts on the game and only a connected address opens the account',a
   const demo=mountView()
   demo.update(account,{usdt:'20.00',bnb:'0.3'},null,controls)
   assert.ok(!main.innerHTML.includes(account))
-  assert.match(main.innerHTML,/425.00 USDT/)
+  assert.match(main.innerHTML,/Play with practice USDT/)
   assert.doesNotMatch(main.innerHTML,/connected-dot/)
   demo.update(null)
   assert.ok(main.innerHTML.includes(example))
   press('guest')
   assert.equal(disconnects,1)
+  checkArena()
+  predict({target:{closest:()=>({dataset:{side:'DOWN'}})},stopPropagation(){}})
+  press('practiceStart')
+  await new Promise(resolve=>setImmediate(resolve))
+  assert.match(dialog.innerHTML,/45.24 USDT/)
+  assert.match(dialog.innerHTML,/12:30–12:45 UTC/)
+  assert.equal(demo.book.rounds.length,248)
+  press('practiceConfirm')
+  assert.equal(demo.book.rounds[0].side,'Down')
+  assert.equal(demo.book.rounds.length,249)
+  press('practiceRounds')
+  assert.match(main.innerHTML,/#128458/)
+  assert.match(main.innerHTML,/Queued/)
+  assert.equal(connections,1)
+  press('round:128458')
+  assert.match(main.innerHTML,/Awaiting close/)
+  assert.doesNotMatch(main.innerHTML,/Verify on Binance/)
+  press('back')
+  press('arena')
+  press('practiceAccount')
+  press('guest')
   checkArena()
 })
 
@@ -297,4 +330,119 @@ test('browser history restores visited pages, filters and sheets without trappin
   history.go(-1)
   assert.equal(index,0)
   assert.equal(history.state.external,true)
+})
+
+test('market accepts only complete Binance candles from the requested UTC window',async t=>{
+  const {fetchCandles}=await import('../ver01/market.js')
+  const {anchor,slot}=await import('../ver01/sample.js')
+  const valid=[anchor,'100.0','102.00','99.0','101.0','1',anchor+slot-1]
+  let response=[valid]
+  t.mock.method(globalThis,'fetch',async(url,options)=>{
+    assert.match(url,/symbol=BTCUSDT&interval=15m/)
+    assert.ok(url.endsWith('startTime='+anchor+'&endTime='+(anchor+slot-1)+'&limit=1'))
+    assert.equal(options.cache,'no-store')
+    return {ok:true,json:async()=>response}
+  })
+  assert.deepEqual(await fetchCandles(anchor),await bars(anchor,1))
+  for(response of [[],[valid,valid],[[anchor+1,...valid.slice(1)]],[[...valid.slice(0,6),anchor+slot]],[[anchor,100,98,97,101,1,anchor+slot-1]],[[anchor,0,102,99,'',1,anchor+slot-1]]]){
+    await assert.rejects(fetchCandles(anchor))
+  }
+})
+
+test('practice uses closed candles, rejects stale or duplicate entries and settles once',async()=>{
+  const {anchor,slot}=await import('../ver01/sample.js')
+  const {createPractice}=await import('../ver01/market.js')
+  let fail=false,now=anchor+5000
+  const load=async(t,n)=>{
+    if(fail)throw Error('offline')
+    assert.ok(n===1||t+n*slot<=now-3000)
+    return bars(t,n)
+  }
+  const b=createPractice({saved:{},load,clock:()=>0})
+  const tick=async ms=>{now=ms;await b.tick(now,now)}
+  await b.activate()
+  assert.equal(b.ready,false)
+  await tick(now)
+  assert.equal(b.rounds.length,248)
+  const first=b.rounds[0]
+  assert.equal(first.id,128456)
+  assert.equal(first.close,101)
+  assert.equal(first.pl,2250)
+  assert.equal(first.claim,'Claimable')
+  const start=b.balance()
+  const pick={id:128458,side:'Up',entry:2500}
+  assert.ok(b.enter({...pick,entry:start+1}))
+  assert.ok(b.enter({...pick,entry:1.01}))
+  assert.equal(b.enter(pick),'')
+  assert.ok(b.enter(pick))
+  assert.equal(b.balance(),start-2500)
+  const r=b.rounds[0]
+  assert.equal(r.status,'Queued')
+  await tick(anchor+slot)
+  assert.equal(r.status,'Live')
+  assert.match(b.enter(pick),/closed/)
+  assert.equal(r.open,100)
+  assert.equal(r.close,undefined)
+  await tick(anchor+2*slot+2999)
+  assert.equal(r.status,'Settling')
+  fail=true
+  await tick(anchor+2*slot+3000)
+  assert.equal(b.error,true)
+  assert.equal(b.position(r.t),undefined)
+  assert.equal(r.close,undefined)
+  fail=false
+  await b.refresh()
+  assert.equal(b.position(r.t).status,'Won')
+  assert.equal(r.pl,2250)
+  assert.equal(b.balance(),start-2500)
+  const item={k:r.id,value:4750}
+  assert.equal(b.record([{k:r.id,value:4751}]),false)
+  assert.equal(b.record([item,item]),false)
+  assert.equal(b.record([item]),true)
+  assert.equal(b.record([item]),false)
+  assert.equal(b.balance(),start+2250)
+  const saved={enabled:true,picks:[pick],first:first.id,claims:b.claims}
+  const restored=createPractice({saved,load,clock:()=>0})
+  await restored.tick(now,now)
+  await restored.activate()
+  assert.equal(restored.rounds.length,249)
+  assert.equal(restored.balance(),b.balance())
+  assert.equal(restored.position(r.t).claim,'Paid')
+  assert.equal(restored.record([item]),false)
+})
+
+test('ties refund principal, losses pay zero and Down uses its own pool',async()=>{
+  const {anchor}=await import('../ver01/sample.js')
+  const {settle}=await import('../ver01/market.js')
+  const pick={id:128457,side:'Down',entry:2500}
+  const candle={t:anchor,open:100,close:101}
+  const loss=settle(pick,candle)
+  assert.equal(loss.pl,-2500)
+  assert.equal(loss.claim,'')
+  const refund=settle(pick,{...candle,close:100})
+  assert.equal(refund.status,'Tied')
+  assert.equal(refund.pl,0)
+  assert.equal(refund.claim,'Claimable')
+  const win=settle(pick,{...candle,close:99})
+  assert.equal(win.pl,2024)
+  assert.throws(()=>settle(pick,{...candle,t:0}))
+})
+
+test('no fabricated history on load failure or predictions against stale exchange time',async()=>{
+  const {anchor}=await import('../ver01/sample.js')
+  const {createPractice}=await import('../ver01/market.js')
+  let elapsed=0,offline=true
+  const b=createPractice({clock:()=>elapsed,saved:{},load:(t,n)=>{
+    if(offline)throw Error('offline')
+    return bars(t,n)
+  }})
+  await b.tick(anchor+100,anchor+100)
+  await b.activate()
+  assert.equal(b.rounds.length,0)
+  assert.equal(b.error,true)
+  offline=false
+  await b.refresh()
+  assert.equal(b.rounds[0].id,128455)
+  elapsed=120001
+  assert.ok(b.enter({id:128458,side:'Up',entry:500}))
 })

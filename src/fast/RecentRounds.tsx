@@ -1,3 +1,4 @@
+import {usePractice} from './practice';
 import {memo, useCallback, useEffect, useLayoutEffect, useRef, useState} from 'react';
 import {overlayHistory} from './overlayHistory';
 import {useSheet} from './useSheet';
@@ -199,8 +200,10 @@ export const RecentRounds=memo(function RecentRounds({start}:{start?:number}){
     setArchive(false);setSelected(undefined);
   }
   const refunded=selected?.c===selected?.o;
-  const participated=kind===0||kind===1;
-  const side=kind===0?'Up':'Down';
+  const book=usePractice();
+  const pick=selected && book?.position(selected.t);
+  const participated=import.meta.env.MODE==='ver01' ? !!pick : kind===0||kind===1;
+  const side=pick?.side??(kind===0?'Up':'Down');
   const result=selected?direction(selected):'';
   const won=side===result;
 
@@ -221,11 +224,11 @@ export const RecentRounds=memo(function RecentRounds({start}:{start?:number}){
         <h4>Your prediction</h4>
         <dl>
           <div><dt>Your side</dt><dd data-tone={side}><Arrow down={side==='Down'}/> {side}</dd></div>
-          <div><dt>Amount entered</dt><dd>25.00 USDT</dd></div>
-          <div><dt>{refunded?'Refund':'Payout'}</dt><dd>{refunded?'25.00':won?'47.50':'0.00'} USDT</dd></div>
-          <div><dt>{refunded?'Net result':won?'Net profit':'Net loss'}</dt><dd data-tone={refunded?'neutral':won?'Up':'Down'}>{refunded?'0.00':won?'+22.50':'−25.00'} USDT</dd></div>
+          <div><dt>Amount entered</dt><dd>{pick?fmt.format(pick.entry/100):'25.00'} USDT</dd></div>
+          <div><dt>{refunded?'Refund':'Payout'}</dt><dd>{pick?fmt.format((pick.entry+pick.pl)/100):refunded?'25.00':won?'47.50':'0.00'} USDT</dd></div>
+          <div><dt>{refunded?'Net result':won?'Net profit':'Net loss'}</dt><dd data-tone={refunded?'neutral':won?'Up':'Down'}>{pick?(pick.pl>0?'+':'')+fmt.format(pick.pl/100):refunded?'0.00':won?'+22.50':'−25.00'} USDT</dd></div>
         </dl>
-        <small>Demo settlement</small>
+        <small>{pick?(pick.manual?'Practice entry':'Example pick'):'Demo settlement'}</small>
       </section>}
 
           {archive && <button className="rr-back" onClick={()=>history?history.back():setSelected(undefined)}>‹ All rounds</button>}
