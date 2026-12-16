@@ -8,7 +8,7 @@ import { useAmountPicker } from '../theme/useAmountPicker';
 import { RollingPrice } from './RollingPrice';
 import { overlayHistory } from './overlayHistory';
 import { RecentRounds } from './RecentRounds';
-import { startFeedback, warmup } from './feedback';
+import { afterTap, startFeedback, warmup } from './feedback';
 import { WalletButton } from '../../test/WalletButton';
 import { useFunds, formatUnits } from '../../test/balance';
 import type { Account } from '../../test/providers';
@@ -167,7 +167,7 @@ export function App() {
     </header>
     <Market start={start} participant={participant}/>
     <section className="prediction panel">
-      <div className="section-title"><h2>Predict the Next Round</h2><button className="help-link" onClick={() => openInfo('help')}><Icon name="PoolInfoIcon"/>How it works</button></div>
+      <div className="section-title"><h2>Predict the Next Round</h2><button className="help-link" onClick={e=>afterTap(e.currentTarget,()=>openInfo('help'))}><Icon name="PoolInfoIcon"/>How it works</button></div>
       <Timing nextRound={nextRound} entryStatus={queued?'ENTERED':ready?'NOT ENTERED':undefined}/>
       {queued ? <div className="choices" role="status">
         <div className={side.toLowerCase()}><b><DirectionArrow direction={side}/>{queued.side}</b><span>Your prediction</span></div>
@@ -195,8 +195,8 @@ export function App() {
         </div>
       </div>
       <div ref={payoutBox} className="payout box" data-side={side} data-funded={funded}>
-        <div className="payout-row payout-with-multiplier"><span className="estimate-label"><button type="button" className="help-link estimate-info" aria-haspopup="dialog" aria-label="About estimated payout if you win" onClick={() => openInfo('payout')}><Icon name="PoolInfoIcon"/><span>Estimated payout if you win</span></button>{payoutMultiplier !== undefined && <span className="payout-multiplier" aria-label={payoutMultiplier.toFixed(2) + ' times your entry amount'}>×{payoutMultiplier.toFixed(2)}</span>}</span><strong>{payout === undefined ? '—' : payout.toFixed(2) + ' USDT'}</strong></div>
-        <hr/>{funded ? <div className="payout-row"><span className="estimate-label"><button type="button" className="help-link estimate-info" aria-haspopup="dialog" aria-label="About estimated profit" onClick={() => openInfo('profit')}><Icon name="PoolInfoIcon"/>Estimated profit</button></span><strong className="profit">{payout === undefined ? '—' : '+' + (payout - stake).toFixed(2) + ' USDT'}</strong></div> : <><h3>Waiting for the opposite side</h3><p>Both sides need funds for the round to run.</p></>}
+        <div className="payout-row payout-with-multiplier"><span className="estimate-label"><button type="button" className="help-link estimate-info" aria-haspopup="dialog" aria-label="About estimated payout if you win" onClick={e=>afterTap(e.currentTarget,()=>openInfo('payout'))}><Icon name="PoolInfoIcon"/><span>Estimated payout if you win</span></button>{payoutMultiplier !== undefined && <span className="payout-multiplier" aria-label={payoutMultiplier.toFixed(2) + ' times your entry amount'}>×{payoutMultiplier.toFixed(2)}</span>}</span><strong>{payout === undefined ? '—' : payout.toFixed(2) + ' USDT'}</strong></div>
+        <hr/>{funded ? <div className="payout-row"><span className="estimate-label"><button type="button" className="help-link estimate-info" aria-haspopup="dialog" aria-label="About estimated profit" onClick={e=>afterTap(e.currentTarget,()=>openInfo('profit'))}><Icon name="PoolInfoIcon"/>Estimated profit</button></span><strong className="profit">{payout === undefined ? '—' : '+' + (payout - stake).toFixed(2) + ' USDT'}</strong></div> : <><h3>Waiting for the opposite side</h3><p>Both sides need funds for the round to run.</p></>}
       </div>
       {!funded && <p className="payout-note"><Icon name="PoolInfoIcon"/>Payout appears once both sides have funds.</p>}
       <div className="pool box"><button className="pool-heading" aria-expanded={expanded} aria-controls="pool-details" onClick={() => setExpanded(v => !v)}>Pool details &amp; fees<Icon name="ChevronUp" className={expanded ? '' : 'collapsed'}/></button>{expanded && <div id="pool-details" className="pool-details"><hr/><p>Next round · {nextRound}</p><div className="pool-balance-card">
@@ -215,7 +215,7 @@ export function App() {
         <button className="predict" data-side={side} data-entry={queued?.id} disabled={!valid} type="button">{queued ? `View entry · ${queued.side} ${stake.toFixed(2)} USDT` : <>{book ? 'Practice' : 'Predict'} {side} · {valid ? stake : '—'} USDT</>}</button>
       </div>
     </footer>
-    {dialog && <div className="dialog-backdrop" onClick={() => setDialog(null)}><section role="dialog" aria-modal="true" aria-labelledby="dialog-title" className="dialog" onClick={e => e.stopPropagation()}><button className="close" aria-label="Close" autoFocus onClick={() => setDialog(null)}>{accountPreview ? 'Close' : '×'}</button><h2 id="dialog-title">{dialog === 'help' ? 'How it works' : dialog === 'payout' ? 'Estimated payout if you win' : dialog === 'profit' ? 'Estimated profit' : 'Notifications'}</h2>{dialog === 'help' ? <><p>Choose Up or Down for the next 15-minute BTC round. Both sides need funds. A canceled or tied round receives a full refund.</p><p>Pool amounts and the 5% fee shown here follow the Version 7 design and are preview values. No funds are collected.</p><p>Tap the chart to zoom in on the last 10 seconds. Tap again to see the full round.</p></> : dialog === 'payout' ? <p>Includes your stake · After game fees</p> : dialog === 'profit' ? <p>Estimate changes until entry closes.</p> : <p>No notifications. This page is a design preview.</p>}</section></div>}
+    {dialog && <div className="dialog-backdrop" onClick={() => setDialog(null)}><section role="dialog" aria-modal="true" aria-labelledby="dialog-title" className="dialog" onClick={e => e.stopPropagation()}><button className="close" aria-label="Close" autoFocus onClick={e=>afterTap(e.currentTarget,()=>setDialog(null))}>{accountPreview ? 'Close' : '×'}</button><h2 id="dialog-title">{dialog === 'help' ? 'How it works' : dialog === 'payout' ? 'Estimated payout if you win' : dialog === 'profit' ? 'Estimated profit' : 'Notifications'}</h2>{dialog === 'help' ? <><p>Choose Up or Down for the next 15-minute BTC round. Both sides need funds. A canceled or tied round receives a full refund.</p><p>Pool amounts and the 5% fee shown here follow the Version 7 design and are preview values. No funds are collected.</p><p>Tap the chart to zoom in on the last 10 seconds. Tap again to see the full round.</p></> : dialog === 'payout' ? <p>Includes your stake · After game fees</p> : dialog === 'profit' ? <p>Estimate changes until entry closes.</p> : <p>No notifications. This page is a design preview.</p>}</section></div>}
   </main>;
 }
 

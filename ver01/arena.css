@@ -54,7 +54,7 @@ body[data-panel] #root .shell>:not(.header) *{visibility:hidden!important;pointe
 #root .wa-row[href][data-pressed]{background:#29415a;filter:brightness(1.2)}
 @media(prefers-reduced-motion:no-preference){
   #root button:enabled[data-pressed]{transform:scale(.966);filter:brightness(1.2);transition-duration:55ms}
-  #root button>.wave{opacity:.24;animation-duration:280ms}
+  #root button>.wave{opacity:.28;animation-duration:280ms;z-index:2}
   #root button>.wave.fade{opacity:0}
   #root .wa-row[href]{transition:transform 130ms ease-out}
   #root .wa-row[href][data-pressed]{transform:scale(.972)}
@@ -79,3 +79,6 @@ body[data-panel] #root .shell>:not(.header) *{visibility:hidden!important;pointe
 #root .choices[role=status] .up b{color:#32e594}
 #root .choices[role=status] .down b{color:#ff7584}
 #root .amount-input:has(input[readonly]){cursor:default}
+@media(prefers-reduced-motion:reduce){
+  #root button:enabled[data-pressed]{filter:brightness(1.25);transition:none}
+}

@@ -1,15 +1,36 @@
 import { rippleBox } from '../theme/gestures';
 import { quiet } from '../theme/motion';
 
+// Let the pressed state paint before a local view replaces or covers the control.
+// Native sharing, clipboard and wallet requests must stay in the original click.
+const pending = new WeakSet<HTMLButtonElement>();
+export function afterTap(button:HTMLButtonElement, show:()=>void) {
+  if (!button.hasAttribute('data-pressed') || import.meta.env.MODE !== 'ver01') return show();
+  if (pending.has(button)) return;
+  pending.add(button);
+  window.setTimeout(()=>{
+    pending.delete(button);
+    if (button.isConnected && !button.disabled && !button.closest('dialog:not([open]),[inert]') &&
+        button.getClientRects().length && getComputedStyle(button).visibility==='visible') show();
+  },135);
+}
+
 export function startFeedback() {
   const presses = new WeakMap<HTMLButtonElement,HTMLElement>();
   const tapOnly = import.meta.env.MODE === 'ver01';
   function press(e: MouseEvent) {
-    if (quiet() || (tapOnly ? !e.detail && !(e as PointerEvent).pointerType : !(e as PointerEvent).isPrimary) || e.button !== 0 || !(e.target instanceof Element)) return;
+    if ((!tapOnly && quiet()) || (tapOnly ? !e.detail && !(e as PointerEvent).pointerType : !(e as PointerEvent).isPrimary) || e.button !== 0 || !(e.target instanceof Element)) return;
     const button = e.target.closest<HTMLButtonElement>('button:enabled');
     if (!button || (tapOnly && (e.defaultPrevented || button.matches('[aria-pressed=true]')))) return;
     const size = button.getBoundingClientRect();
     if (!size.width || !size.height) return;
+    if (tapOnly && quiet()) {
+      // No movement for reduced motion. Give a brief color acknowledgement.
+      if(document.documentElement.hasAttribute('data-still')) return;
+      button.setAttribute('data-pressed','');
+      window.setTimeout(()=>button.removeAttribute('data-pressed'),140);
+      return;
+    }
     const ink = document.createElement('span');
     ink.className='wave';
     ink.ariaHidden='true';
@@ -29,7 +50,7 @@ export function startFeedback() {
         if(presses.get(button)!==ink) return;
         button.removeAttribute('data-pressed');
         presses.delete(button);
-      }, cancel ? 0 : Math.max(0,(tapOnly ? 115 : 70)-elapsed));
+      }, cancel ? 0 : Math.max(0,(tapOnly ? 140 : 70)-elapsed));
       window.setTimeout(()=>{
         ink.classList.add('fade');
         window.setTimeout(()=>ink.remove(),210);

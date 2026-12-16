@@ -1,3 +1,4 @@
+import {afterTap} from './feedback';
 import {usePractice} from './practice';
 import {memo, useCallback, useEffect, useLayoutEffect, useRef, useState} from 'react';
 import {overlayHistory} from './overlayHistory';
@@ -50,7 +51,7 @@ function CandleGraphic({r}:{r:Candle}) {
 
 const batchSize=()=>Math.max(5,Math.ceil(window.innerHeight/rowHeight));
 const Tile=memo(function Tile({r,dated,open}:{r:Candle;dated?:boolean;open:(r:Candle)=>void}){
-  return <button onClick={()=>open(r)}><small>{dated && dates.format(r.t)} {range(r.t)}</small><b data-tone={direction(r)}>{outcome(r)}</b></button>;
+  return <button onClick={e=>afterTap(e.currentTarget,()=>open(r))}><small>{dated && dates.format(r.t)} {range(r.t)}</small><b data-tone={direction(r)}>{outcome(r)}</b></button>;
 });
 
 type ArchiveProps={rows:Candle[];open:(r:Candle)=>void;more:()=>void;error:boolean;loading:boolean;finished:boolean;
@@ -207,7 +208,7 @@ export const RecentRounds=memo(function RecentRounds({start}:{start?:number}){
   const result=selected?direction(selected):'';
   const won=side===result;
 
-  return <section className="rr panel"><header><h2>Recent rounds</h2><button disabled={!rows.length} onClick={openList}>View all ›</button></header>
+  return <section className="rr panel"><header><h2>Recent rounds</h2><button disabled={!rows.length} onClick={e=>afterTap(e.currentTarget,openList)}>View all ›</button></header>
     {rows.length>0?<div className="rr-strip">{rows.slice(0,3).map(r=><Tile r={r} key={r.t} open={open}/>)}</div>:!error&&<p>{finished?'No closed rounds available.':'Loading recent rounds…'}</p>}
     {error&&<small>Binance unavailable <button onClick={()=>retry.current()}>Retry</button></small>}
     <dialog ref={panel} className={selected ? 'rr-sheet':'rr-sheet rr-archive'} aria-label={selected?'Round result':'Recent rounds'} onClose={reset}>
@@ -231,7 +232,7 @@ export const RecentRounds=memo(function RecentRounds({start}:{start?:number}){
         <small>{pick?(pick.manual?'Practice entry':'Example pick'):'Demo settlement'}</small>
       </section>}
 
-          {archive && <button className="rr-back" onClick={()=>history?history.back():setSelected(undefined)}>‹ All rounds</button>}
+          {archive && <button className="rr-back" onClick={e=>afterTap(e.currentTarget,()=>history?history.back():setSelected(undefined))}>‹ All rounds</button>}
           </div>:<Archive rows={rows} open={open} saved={saved} loading={loading || rows.length<limit} error={error} finished={finished}
             more={()=>setLimit(rows.length+batchSize())} retry={()=>retry.current()}/>}
         </section>
