@@ -3,8 +3,7 @@
 export const slot = 900000
 export const anchor = Date.UTC(2026,11,16,12,15)
 export const time = id => anchor - (128457-id)*slot
-// A label rather than a payable address. It must not be mistaken for a real wallet.
-export const example = 'Demo wallet'
+export const example = '0xc28c000000000000000000000000000000003f8e'
 export const sum = (items,key) => items.reduce((total,x) => total + x[key],0)
 export function makeSample() {
   const rounds=[]
@@ -55,27 +54,18 @@ export function makeSample() {
   fee(2,128420,30)
   fee(0,128393,25)
   const totals=[1850,1260,480,370,180,90,65]
-  for(let i=0;i<totals.length;i++){
-    const n=counts[i]-fees.filter(f=>f.i===i&&f.status!=='Pending').length
-    let amount=totals[i]-people[i].earned
+  let rest=8500-totals.reduce((a,b)=>a+b,0)
+  for(let i=0;i<125;i++){
+    const n=i<7?counts[i]-fees.filter(f=>f.i===i&&f.status!=='Pending').length:1
+    let amount=i<7?totals[i]-people[i].earned:Math.ceil(rest/(125-i))
+    if(i>=7)rest-=amount
     for(let k=0;k<n;k++){
       const value=Math.ceil(amount/(n-k))
       fee(i,i===5?128455-k:128380-i*3-k*19-(i===4?3456:0),value)
       amount-=value
     }
   }
-  // Populate both active and inactive wallet histories while retaining a
-  // small no-earnings cohort for the corresponding filter and empty state.
-  const paid=people.slice(totals.length,3500).filter(p=>p.i%23!==0)
-  let rest=8500-totals.reduce((a,b)=>a+b,0)-paid.length
-  for(const p of paid){
-    const bonus=Math.min(rest,p.i%13)
-    rest-=bonus
-    const lastId=128390-Math.ceil((anchor-p.last)/slot)-(p.i*37)%85
-    fee(p.i,lastId,1+bonus)
-  }
   fees.sort((a,b)=>b.t-a.t)
-  fees.forEach((f,index)=>{f.index=index})
   const xp=rounds.filter(r=>!['In review','Live'].includes(r.status)).map(r=>({
     round:r.id,t:r.t+slot,value:r.pl?25:0,title:r.pl?'Round settled':r.status==='Tied'?'Round refunded':'Round canceled'
   }))
