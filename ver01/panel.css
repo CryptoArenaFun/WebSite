@@ -1,5 +1,7 @@
 :host{display:block;color-scheme:dark;--bg:#0e1722;--panel:#17232f;--line:#314152;--sub:#afbecf;--blue:#77b7ff;--green:#32e594;--red:#ff7584;--gold:#ffbf52;color:#f2f5fa;background:var(--bg);font:500 14px/1.45 'Inter Variable',Inter,Arial,sans-serif;min-height:100dvh;-webkit-font-smoothing:antialiased}
+:host([data-arena]){min-height:0}
 :host([hidden]),[hidden]{display:none!important}
+.wallet-chip{white-space:nowrap;letter-spacing:-.15px}
 *{box-sizing:border-box;min-width:0}
 h1,h2,h3,p{margin:0}h1{font-size:21px;letter-spacing:-.4px}h2{font-size:16px}h3{font-size:15px}
 button,input,select,a{font:inherit;color:inherit;outline-offset:3px;outline-color:var(--blue);-webkit-tap-highlight-color:transparent;touch-action:manipulation}
