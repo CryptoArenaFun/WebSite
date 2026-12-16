@@ -5,6 +5,7 @@ interface Practice {
   readonly enabled:boolean;
   readonly ready:boolean;
   tick(ms:number,delta:number):void;
+  observe(t:number,open:number,price:number):void;
   balance():number;
   payout(side:'UP'|'DOWN',entry:number):number;
   subscribe(listener:()=>void):()=>void;
