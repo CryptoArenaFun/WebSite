@@ -129,17 +129,14 @@ h2{font-size:19px}h3{font-size:17px}.link,.btn{font-size:14px}
 @media(min-width:960px){.layout>div>.stack,.pager>div>.stack{max-width:900px}.table .line{min-height:67px}}
 
 @media(min-width:960px){
-  .grid>.wide+.stack>.card:first-child,.grid>.wide~.stack:last-child>.btn.full{display:none}
-  .grid>.wide .triple>div{padding-inline:3%}
-  .grid>.wide .triple b{font-size:clamp(17px,1.78vw,23px)}
-  .grid>.wide+.stack>.card+.card .row{min-height:42px}
-  .grid>.wide+.stack>.card+.card{padding-block:22px}
-  .grid>.wide+.stack>.card+.card .heading{margin-bottom:20px}
+  .grid>.wide+.stack>.card .row{min-height:42px}
+  .grid>.wide+.stack>.card{padding-block:22px}
+  .grid>.wide+.stack>.card .heading{margin-bottom:20px}
 }
 .grid>.heading{grid-column:1/-1}
 .wallet-mark{display:inline-flex;position:relative;flex:none}
-.connected-dot{position:absolute;width:7px;height:7px;bottom:-1px;right:-2px;border-radius:50%;background:#10df92;box-shadow:0 0 0 1.5px #1b2835}
-@media(min-width:960px){.connected-dot{height:8px;width:8px}}
+.connected-dot,.preview-dot{position:absolute;width:7px;height:7px;bottom:-1px;right:-2px;border-radius:50%;background:#10df92;box-shadow:0 0 0 1.5px #1b2835}
+@media(min-width:960px){.connected-dot,.preview-dot{height:8px;width:8px}}
 .wallet-info{display:grid;gap:14px}
 .wallet-info .fine{font-size:11px}
 .wallet-info .fine.red{color:var(--red)}
@@ -160,3 +157,17 @@ h2{font-size:19px}h3{font-size:17px}.link,.btn{font-size:14px}
   .wallet-chip .wallet-mark{margin-right:7px}
   .wallet-address .copy-wallet,.wallet-actions .btn+.btn{margin-left:10px}
 }
+
+.preview-dot{background:var(--gold)}
+.wallet-rewards{grid-column:1/-1;border-top:1px solid var(--line);padding-top:12px}
+.wallet-rewards .amount{font-size:20px}
+.wallet-info:focus{outline:none}
+.wallet-info:focus-visible{outline:2px solid var(--blue);outline-offset:2px}
+.exit-preview{background:#202e40;color:#a6cfff;border-color:#3c5774}
+.section-intro{display:grid;grid-template-columns:42px minmax(0,1fr);align-items:center;gap:12px;padding:4px 0}
+.section-icon{display:grid;place-items:center;height:42px;border-radius:12px;background:#193759;color:var(--blue)}
+.section-icon svg{width:24px;height:24px}
+.section-intro h2{line-height:1.2}
+.section-intro small{margin-top:5px}
+.section-intro~button.row{border-top:1px solid var(--line);min-height:46px;padding-top:10px;margin-top:12px;color:var(--blue)}
+@media(min-width:960px){.wallet-rewards{padding-top:16px;margin-top:-8px}.wallet-rewards .row{justify-content:flex-end;gap:36px}.wallet-rewards .row>span:first-child{display:flex;align-items:center;gap:18px}}

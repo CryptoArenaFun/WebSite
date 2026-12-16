@@ -159,12 +159,12 @@ export function pager(main,dialog,keys,preview,commit,suppress){
     if(r.other)r.other.style.transform=pan(r.offset+dir*100)
     r.bar.style.transform=pan(r.index*100-(target-r.index)*dir*r.offset)
   }
-  function settle(change){
+  function settle(change,after){
     const r=run
     const done=()=>{
       if(run!==r)return
       reset()
-      if(change)commit(keys[r.target])
+      if(change){commit(keys[r.target]);after?.()}
     }
     if(quiet()||!r.current.animate)return done()
     const offset=change?-r.dir*100:0
@@ -208,12 +208,12 @@ export function pager(main,dialog,keys,preview,commit,suppress){
     if(run)settle(!!run.other&&swipeCommit(d.last-d.x,run.width,d.speed,e.timeStamp-d.at,name!=='pointerup'))
   })
   window.addEventListener('resize',()=>{if(run&&run.width!==run.view.offsetWidth)reset()})
-  return {reset,tap(key){
+  return {reset,tap(key,after){
     reset()
     if(quiet()||!start())return false
     const target=keys.indexOf(key)
     if(target===run.index){reset();return true}
-    draw(0,target);settle(true)
+    draw(0,target);settle(true,after)
     return true
   }}
 }

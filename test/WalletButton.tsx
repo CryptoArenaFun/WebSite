@@ -26,7 +26,10 @@ function CopyButton({value, label}: {value:string; label:string}) {
   }}>{message === 'Copied' ? <Check/> : <Copy/>}{message || label}</button>;
 }
 
-function Picker({onConnect, select, error}: {
+type PairingIssue = (error: unknown, prepared: boolean) => {message: string; retry: boolean};
+
+function Picker({onConnect, select, error, pairingIssue}: {
+  pairingIssue?: PairingIssue;
   onConnect: (connection: Connection, name: string, topic?:string) => void;
   select: (wallet: Choice) => void;
   error: string;
@@ -58,23 +61,40 @@ function Picker({onConnect, select, error}: {
     let timer = window.setTimeout(() => {
       controller.abort(); setIssue('WalletConnect is taking too long. Check your connection.');
     }, 25000);
-    import('./relay').then(relay => relay.pair(qr ? 'qr' : 'app', link => {
-      clearTimeout(timer);
-      setUri(link);
-      timer = window.setTimeout(() => {
-        controller.abort(); setUri(''); setIssue('This request expired.');
-      }, 285000);
-      import('qrcode').then(q => q.toDataURL(link,{width:480,margin:4})).then(url => {
-        if (!signal.aborted) setImage(url);
-      }).catch(() => { if (!signal.aborted) setImage('failed'); });
-    }, signal)).then(({connection, topic}) => {
-      if (!signal.aborted) onConnect(connection, 'WalletConnect', topic);
-    }).catch(() => {
+    let prepared = false;
+    let retryTimer: number | undefined;
+    function prepare(retried: boolean) {
       if (signal.aborted) return;
-      clearTimeout(timer); setUri(''); setIssue('Connection cancelled or unavailable.');
-    });
-    return () => {clearTimeout(timer); controller.abort();};
-  }, [attempt,onConnect,qr]);
+      import('./relay').then(relay => relay.pair(qr ? 'qr' : 'app', link => {
+        if (signal.aborted) return;
+        prepared = true;
+        clearTimeout(timer);
+        setUri(link);
+        timer = window.setTimeout(() => {
+          controller.abort(); setUri(''); setIssue('This request expired.');
+        }, 285000);
+        import('qrcode').then(q => q.toDataURL(link,{width:480,margin:4})).then(url => {
+          if (!signal.aborted) setImage(url);
+        }).catch(() => { if (!signal.aborted) setImage('failed'); });
+      }, signal)).then(({connection, topic}) => {
+        if (!signal.aborted) onConnect(connection, 'WalletConnect', topic);
+      }).catch((failure: unknown) => {
+        if (signal.aborted) return;
+        const problem = pairingIssue?.(failure, prepared);
+        // Only retry link setup. Never repeat an approval, denial or expired request.
+        if (problem?.retry && !prepared && !retried) {
+          retryTimer = window.setTimeout(() => prepare(true), 850);
+          return;
+        }
+        clearTimeout(timer);
+        controller.abort();
+        setUri(''); setImage('');
+        setIssue(problem?.message ?? 'Connection cancelled or unavailable.');
+      });
+    }
+    prepare(false);
+    return () => {clearTimeout(timer); clearTimeout(retryTimer); controller.abort();};
+  }, [attempt,onConnect,qr,pairingIssue]);
   const list = wallets.filter(w => w.name.toLowerCase().includes(search.trim().toLowerCase()));
   function row(w: Choice, i:number) {
     return <button className="wa-row" key={i} onClick={() => select(w)}>
@@ -128,7 +148,8 @@ function ConnectedWallet({address}: {address:string}) {
   </>;
 }
 
-export function WalletButton({account,setAccount,funds,refresh,sessionRef}: {
+export function WalletButton({account,setAccount,funds,refresh,sessionRef,pairingIssue}: {
+  pairingIssue?: PairingIssue;
   account: Account | null; setAccount: (a:Account|null) => void; funds?: Funds | 'error'; refresh:()=>void;
   sessionRef?: Ref<{name:string; disconnect:()=>Promise<boolean>}>;
 }) {
@@ -228,7 +249,7 @@ export function WalletButton({account,setAccount,funds,refresh,sessionRef}: {
   // An embedded account view can use the same session teardown without opening the picker.
   useImperativeHandle(sessionRef, () => ({name, disconnect}));
   function openWallet() {
-    if (open || pending.current) return;
+    if (open || pending.current || (sessionRef && account)) return;
     const reveal = () => { sequence.current++; setBusy(''); show(true); };
     if (!__TAP_PREVIEW__) return reveal();
 
@@ -276,7 +297,7 @@ export function WalletButton({account,setAccount,funds,refresh,sessionRef}: {
           <CopyButton value={account.address} label="Copy address"/>
           <button className="wa-disconnect" onClick={disconnect}><LogOut/>Disconnect from site</button>
         </> : busy ? <><h2 id="wa-title">Check your wallet</h2><p>Approve the request in {busy}.</p></> :
-          <Picker onConnect={connect} select={select} error={error}/>}
+          <Picker onConnect={connect} select={select} error={error} pairingIssue={pairingIssue}/>}
         <div className="wa-note"><ShieldCheck/>Address only. No signatures or transfers.</div>
       </div>}
     </dialog>
