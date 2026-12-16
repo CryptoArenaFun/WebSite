@@ -1,3 +1,4 @@
+import {navigation} from './navigation.js'
 import {feedback,pager,sheetMotion} from './gestures.js'
 import {makeSample,example,slot,anchor,sum} from './sample.js'
 
@@ -68,7 +69,7 @@ export function mount({logo,css,openWallet,qr,shouldDismiss}){
   const claims=[], selected=new Set()
   let address='', funds, refresh, mode='guest', page='home', id=128456, user=0, scoped=null, f=fresh(), q='',limit=0
   let inArena=true, session, connectingFromPreview=false
-  let timer, step=0, historyStack=[], read=false
+  let timer, step=0, read=false
   const isSample=()=>mode==='sample'
   const wallet=()=>isSample()?example:address
   const balance=()=>isSample()?num((125000+sum(claims,'value'))/100):funds&&funds!=='error'?esc(funds.usdt):'—'
@@ -86,25 +87,28 @@ export function mount({logo,css,openWallet,qr,shouldDismiss}){
     clearTimeout(timer);notice.textContent=s;notice.hidden=false
     timer=setTimeout(()=>notice.hidden=true,2500)
   }
+  const routes=navigation(window,capture,display)
   const tabKeys=Object.keys(tabs)
   const suppress=feedback(root)
   const slides=suppress&&pager(main,dialog,tabKeys,previewTab,nav,suppress,back)
   const motion=suppress&&sheetMotion(dialog,shouldDismiss,suppress,()=>step++,finishClose)
   let overflow=''
-  function finishClose(){
+  function finishClose(sync=true){
     motion?.reset()
     if(dialog.open){
       dialog.close()
       document.documentElement.style.overflow=overflow
+      if(sync)routes.close('account')
     }
   }
   function close(immediate=false){
     if(dialog.open&&motion&&!immediate)return motion.dismiss()
     step++;finishClose()
   }
-  function sheet(title,body){
+  function sheet(title,body,reopen=false){
     step++;slides?.reset()
     const nested=dialog.open
+    if(!reopen)routes.overlay('account',()=>sheet(title,body,true),()=>{step++;finishClose(false)})
     dialog.innerHTML=`<div class="heading"><h2 id="modal-heading">${title}</h2>${act('close','Close')}</div><div class="sheet-content">${stack(body)}</div>`
     if(!nested){
       overflow=document.documentElement.style.overflow
@@ -129,53 +133,53 @@ export function mount({logo,css,openWallet,qr,shouldDismiss}){
   function restore(state){
     ;({page,id,user,f,q,limit,scoped}=state)
   }
+  function capture(){
+    return inArena||(!address&&!isSample())?{mode:'arena',y:window.scrollY||0}:{...snapshot(),mode}
+  }
+  function display(state){
+    if(dialog.open){step++;finishClose(false)}
+    connectingFromPreview=false
+    inArena=state.mode==='arena'||(state.mode==='wallet'&&!address)
+    mode=inArena?(address?'wallet':'guest'):state.mode
+    if(inArena){
+      delete document.body.dataset.panel
+      host.dataset.arena=''
+    }else{
+      delete host.dataset.arena
+      document.body.dataset.panel=''
+      restore({f:fresh(),q:'',limit:0,scoped:null,id:128456,user:0,...state})
+    }
+    render()
+    window.scrollTo(0,state.y||0)
+  }
   function previous(){
-    return historyStack[historyStack.length-1]||{...snapshot(),page:group[page]||'home',q:'',limit:0,f:fresh(),y:0}
+    const prev=routes.previous()
+    return {...snapshot(),page:group[page]||'home',q:'',limit:0,f:fresh(),y:0,...prev}
   }
   function nav(target,arg,extra={}){
-    close()
-    if(!tabs[target])historyStack.push(snapshot())
-    else historyStack=[]
-    if(historyStack.length>40)historyStack.shift()
-    if(target==='round')id=Number(arg||id)
-    if(target==='person')user=Number(arg??user)
-    if(target==='ledger')scoped=arg!=null?Number(arg):null
-    page=target;q='';limit=0;f={...fresh(),...extra}
-    render();window.scrollTo(0,0)
+    const next={...snapshot(),mode,page:target,q:'',limit:0,y:0,f:{...fresh(),...extra}}
+    if(target==='round')next.id=Number(arg||id)
+    if(target==='person')next.user=Number(arg??user)
+    if(target==='ledger')next.scoped=arg!=null?Number(arg):null
+    const same=target===page&&next.id===id&&next.user===user&&next.scoped===scoped
+    routes.visitPage(next,same)
   }
-  function back(){
-    const prev=previous()
-    historyStack.pop()
-    restore(prev)
-    render();window.scrollTo(0,prev.y)
-  }
-  function switchMode(next,target='home'){
-    close();connectingFromPreview=false;mode=next;historyStack=[];page=target;f=fresh();q='';limit=0
-    render();window.scrollTo(0,0)
+  function back(){routes.back()}
+  function switchMode(next,target='home',replace=false){
+    routes.visitPage({mode:next,page:target},replace)
   }
   function arena(){
-    close()
-    inArena=true;connectingFromPreview=false
-    mode=address?'wallet':'guest'
-    delete document.body.dataset.panel
-    host.dataset.arena=''
-    render()
-    window.scrollTo(0,0)
+    if(inArena)window.scrollTo(0,0)
+    else routes.arena()
   }
-  function show(next){
-    inArena=false
-    delete host.dataset.arena
-    document.body.dataset.panel=''
-    switchMode(next)
-  }
-  function top(){
+  function top(returnAction,returnLabel){
     const label=isSample()?'Preview':address?short(address):'Connect Wallet'
     const dot=isSample()?'<span class="preview-dot" role="img" aria-label="Sample wallet"></span>':
       address?'<span class="connected-dot" role="img" aria-label="Wallet connected"></span>':''
     const mark=dot?'<span class="wallet-mark">'+icon('wallet')+dot+'</span>':icon('wallet')
     const walletAction=inArena?(address?'account':'native'):'wallet'
     return `<div class="top"><header><button class="brand" data-a="arena"><img alt="" src="${logo}"><span>Crypto<b>Arena</b></span></button>
-      ${inArena?'':act('arena','Back to Arena','chip desktop')}
+      ${inArena?'':act(returnAction,returnLabel,'chip desktop')}
       <button class="chip bell ${isSample()&&!read&&prefs.some(Boolean)?'unread':''}" aria-label="Notifications" data-a="alerts">${icon('bell')}</button>
       ${act(walletAction,mark+'<span class="wallet-label">'+label+'</span>'+(address&&!isSample()?icon('down'):''),'chip wallet-chip')}</header></div>`
   }
@@ -204,9 +208,9 @@ export function mount({logo,css,openWallet,qr,shouldDismiss}){
   }
   function surface(){
     const sub=!tabs[page]
-    const mainTitle=sub?act('back',icon('back')+'<h1>'+pages[page]+'</h1>','back'):
+    const mainTitle=sub?'<h1>'+pages[page]+'</h1>':
       '<h1 class="mobile">My Account</h1><h1 class="desktop">'+pages[page]+'</h1>'
-    const title=`<div class="title">${mainTitle}${sub?tag('Sample data','fine'):act('arena',icon('back')+'Back to Arena','link mobile')+tag(isSample()?'Sample data · Dec 16, 2026':'BNB Smart Chain','desktop sub')}</div>`
+    const title=`<div class="title">${mainTitle}${sub?tag('Sample data','fine'):tag(isSample()?'Sample data · Dec 16, 2026':'BNB Smart Chain','desktop sub')}</div>`
     const index=tabKeys.indexOf(page)
     const menu=sub?'':`<nav class="tabs" aria-label="Account">${Object.entries(tabs).map(([k,v])=>act(k,v,page===k?'tab-button on':'tab-button')).join('')}<span class="tab-line" style="transform:translate3d(${index*100}%,0,0)"></span></nav>`
     const body=sub?content():`<div class="tab-area">${menu}<div class="pager" data-index="${index}"><div>${content()}</div></div></div>`
@@ -221,11 +225,12 @@ export function mount({logo,css,openWallet,qr,shouldDismiss}){
     }
     const sidebar=`<aside><h2>My Account</h2>${Object.entries(pages).filter(([k])=>isSample()||tabs[k]).map(([k,v])=>act(k,v+(page===k?'':arrow),k===page?'on':'')).join('')}<hr><footer>BNB Smart Chain${small(isSample()?'Sample wallet':address?'Wallet connected':'Disconnected')}${act(isSample()?'connect':'sample',isSample()?address?'Show my wallet':'Connect wallet':'View sample')}</footer></aside>`
     const sub=!tabs[page]
-    const destination=sub?pages[previous().page]:'Arena'
-    const dock='<div class="return-dock">'+act(sub?'back':'arena',icon('back')+'Back to '+destination,'return-link')+'</div>'
+    const returnAction=sub?'back':'arena'
+    const returnLabel='Back to '+(sub?pages[previous().page]:'Arena')
+    const dock='<div class="return-dock">'+act(returnAction,icon('back')+returnLabel,'return-link')+'</div>'
     const body=sub?'<div class="detail-view"><div>'+surface()+'</div></div>':surface()
     document.title=pages[page]+' · CryptoArena'
-    main.innerHTML=top()+`<div class="layout">${sidebar}<div>${body}</div></div>`+dock
+    main.innerHTML=top(returnAction,returnLabel)+`<div class="layout">${sidebar}<div>${body}</div></div>`+dock
     main.querySelector?.('.tabs .on')?.setAttribute('aria-current','page')
     fill()
   }
@@ -499,7 +504,7 @@ export function mount({logo,css,openWallet,qr,shouldDismiss}){
     switch(key){
       case 'back':return back()
       case 'arena':return arena()
-      case 'account':return address?show('wallet'):openWallet()
+      case 'account':return address?switchMode('wallet'):openWallet()
       case 'close':return close()
       case 'more':limit+=page==='list'?25:10;return fill()
       case 'clear':q='';limit=0;f=fresh();scoped=null;return render()
@@ -629,22 +634,23 @@ export function mount({logo,css,openWallet,qr,shouldDismiss}){
     timer.textContent=left?String(Math.floor(left/60)).padStart(2,'0')+':'+String(left%60).padStart(2,'0'):'Awaiting result'
   },1000)
   // Only an explicit design-review link starts on the sample account.
-  if(new URLSearchParams(location.search).get('preview')==='1')show('sample')
-  else arena()
+  display({mode:'arena'})
+  routes.start(new URLSearchParams(location.search).get('preview')==='1'?()=>switchMode('sample'):null)
   if(inviter===me||inviter==='DEMO')action('consent')
-  return {update(next,values,reload,controls){
+  return {routes,update(next,values,reload,controls){
     const providerChanged=session?.name!==controls?.name
     session=controls
     refresh=reload
     const changed=address!==(next||''),updated=JSON.stringify(funds)!==JSON.stringify(values)
     address=next||'';funds=values
     if(changed){
+      routes.forgetWallet()
       // Connecting or restoring a session should never navigate away from the game.
       if(inArena){mode=address?'wallet':'guest';render()}
       // A restored real session must not replace an explicitly requested demo.
       else if(isSample()&&!connectingFromPreview)render()
       else if(!address)arena()
-      else switchMode('wallet')
+      else switchMode('wallet','home',true)
     }else if((updated||providerChanged)&&!inArena&&!isSample()&&page==='home')render()
   }}
 }

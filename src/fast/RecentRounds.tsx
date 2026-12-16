@@ -1,4 +1,5 @@
 import {memo, useCallback, useEffect, useLayoutEffect, useRef, useState} from 'react';
+import {overlayHistory} from './overlayHistory';
 import {useSheet} from './useSheet';
 import {rowHeight,visibleRange} from './geometry';
 import '../home/recent-rounds.css';
@@ -179,17 +180,34 @@ export const RecentRounds=memo(function RecentRounds({start}:{start?:number}){
       document.removeEventListener('visibilitychange',load);
     };
   },[end,limit]);
-  const open=useCallback((r:Candle)=>{setKind(cursor.current.indexOf(r));setSelected(r);},[]);
+  const history=overlayHistory.current;
+  const openList=()=>{
+    saved.current=0;
+    const reveal=()=>{setArchive(true);setSelected(undefined);};
+    history?.overlay('rounds',reveal,dismiss);
+    reveal();
+  };
+  const open=useCallback((r:Candle)=>{
+    const position=cursor.current.indexOf(r);
+    const reveal=()=>{setArchive(archive);setKind(position);setSelected(r);};
+    history?.overlay('result',reveal,dismiss);
+    reveal();
+  },[archive,dismiss,history]);
+  function reset(){
+    if(panel.current?.open)return;
+    history?.close(selected?'result':'rounds');
+    setArchive(false);setSelected(undefined);
+  }
   const refunded=selected?.c===selected?.o;
   const participated=kind===0||kind===1;
   const side=kind===0?'Up':'Down';
   const result=selected?direction(selected):'';
   const won=side===result;
 
-  return <section className="rr panel"><header><h2>Recent rounds</h2><button disabled={!rows.length} onClick={()=>{saved.current=0;setArchive(true);}}>View all ›</button></header>
+  return <section className="rr panel"><header><h2>Recent rounds</h2><button disabled={!rows.length} onClick={openList}>View all ›</button></header>
     {rows.length>0?<div className="rr-strip">{rows.slice(0,3).map(r=><Tile r={r} key={r.t} open={open}/>)}</div>:!error&&<p>{finished?'No closed rounds available.':'Loading recent rounds…'}</p>}
     {error&&<small>Binance unavailable <button onClick={()=>retry.current()}>Retry</button></small>}
-    <dialog ref={panel} className={selected ? 'rr-sheet':'rr-sheet rr-archive'} aria-label={selected?'Round result':'Recent rounds'} onClose={()=>{setArchive(false);setSelected(undefined);}}>
+    <dialog ref={panel} className={selected ? 'rr-sheet':'rr-sheet rr-archive'} aria-label={selected?'Round result':'Recent rounds'} onClose={reset}>
       {(archive||selected) && <div className="rr-inner">
         <div className="rr-grip"><span className="rr-handle"/></div>
         <section className="panel rr-sheet-card">
@@ -210,7 +228,7 @@ export const RecentRounds=memo(function RecentRounds({start}:{start?:number}){
         <small>Demo settlement</small>
       </section>}
 
-          {archive && <button className="rr-back" onClick={()=>setSelected(undefined)}>‹ All rounds</button>}
+          {archive && <button className="rr-back" onClick={()=>history?history.back():setSelected(undefined)}>‹ All rounds</button>}
           </div>:<Archive rows={rows} open={open} saved={saved} loading={loading || rows.length<limit} error={error} finished={finished}
             more={()=>setLimit(rows.length+batchSize())} retry={()=>retry.current()}/>}
         </section>
