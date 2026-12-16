@@ -91,7 +91,7 @@ aside .on{background:#193759}aside footer{padding:14px 10px}
 .grid{grid-template-columns:minmax(0,1.35fr) minmax(0,1fr);gap:18px}.wide{grid-column:1/-1}
 .stack{gap:15px}.card{padding:19px}.table{padding-block:10px}.line{font-size:14px;padding-block:16px}.line small,small,.fine{font-size:12px}
 h2{font-size:19px}h3{font-size:17px}.link,.btn{font-size:14px}
-.split.triple{margin:0;text-align:left}.split.triple>div{padding:2px 12px}.split.triple b{font-size:21px}
+.split.triple{margin:0;text-align:left;width:100%}.split.triple>div{padding:2px 12px}.split.triple b{font-size:21px}
 .split.triple small{margin:0 0 7px}.split.triple>div{display:flex;flex-direction:column-reverse}
 .card .row+.row{margin-top:10px}
 }
@@ -104,7 +104,17 @@ h2{font-size:19px}h3{font-size:17px}.link,.btn{font-size:14px}
 .card.row,.row.full{min-height:32px}
 .line .middle{flex:0 0 23%}.line .middle+.right{flex:0 0 36%}
 .card .right b{font-size:inherit}.row .amount{margin-top:3px}
-.card .row .compact{max-width:48%}
+.card .row .compact{white-space:nowrap}
 .row .icon{margin-left:3px}.line .icon{margin-left:0}
 .btn.full{flex:auto}
 @media(min-width:960px){.layout>div>.stack{max-width:900px}.table .line{min-height:67px}}
+
+@media(min-width:960px){
+  .grid>.wide+.stack>.card:first-child,.grid>.wide~.stack:last-child>.btn.full{display:none}
+  .grid>.wide .triple>div{padding-inline:3%}
+  .grid>.wide .triple b{font-size:clamp(17px,1.78vw,23px)}
+  .grid>.wide+.stack>.card+.card .row{min-height:42px}
+  .grid>.wide+.stack>.card+.card{padding-block:22px}
+  .grid>.wide+.stack>.card+.card .heading{margin-bottom:20px}
+}
+.grid>.heading{grid-column:1/-1}
