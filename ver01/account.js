@@ -141,17 +141,17 @@ export function mount({logo,css,openWallet,qr,shouldDismiss}){
     if(target==='person')user=Number(arg??user)
     if(target==='ledger')scoped=arg!=null?Number(arg):null
     page=target;q='';limit=0;f={...fresh(),...extra}
-    render();window.scrollTo(0,0);syncReturn()
+    render();window.scrollTo(0,0)
   }
   function back(){
     const prev=previous()
     historyStack.pop()
     restore(prev)
-    render();window.scrollTo(0,prev.y);syncReturn()
+    render();window.scrollTo(0,prev.y)
   }
   function switchMode(next,target='home'){
     close();connectingFromPreview=false;mode=next;historyStack=[];page=target;f=fresh();q='';limit=0
-    render();window.scrollTo(0,0);syncReturn()
+    render();window.scrollTo(0,0)
   }
   function arena(){
     close()
@@ -212,14 +212,8 @@ export function mount({logo,css,openWallet,qr,shouldDismiss}){
     const body=sub?content():`<div class="tab-area">${menu}<div class="pager" data-index="${index}"><div>${content()}</div></div></div>`
     return title+body
   }
-  let returnDock
-  function syncReturn(){
-    if(returnDock)returnDock.hidden=window.scrollY<100
-  }
-  window.addEventListener?.('scroll',syncReturn,{passive:true})
   function render(){
     slides?.reset()
-    returnDock=null
     if(inArena){
       document.title='CryptoArena — Predict'
       main.innerHTML=top()
@@ -228,12 +222,10 @@ export function mount({logo,css,openWallet,qr,shouldDismiss}){
     const sidebar=`<aside><h2>My Account</h2>${Object.entries(pages).filter(([k])=>isSample()||tabs[k]).map(([k,v])=>act(k,v+(page===k?'':arrow),k===page?'on':'')).join('')}<hr><footer>BNB Smart Chain${small(isSample()?'Sample wallet':address?'Wallet connected':'Disconnected')}${act(isSample()?'connect':'sample',isSample()?address?'Show my wallet':'Connect wallet':'View sample')}</footer></aside>`
     const sub=!tabs[page]
     const destination=sub?pages[previous().page]:'Arena'
-    const dock='<div class="return-dock" hidden>'+act(sub?'back':'arena',icon('back')+'Back to '+destination,'return-link')+'</div>'
+    const dock='<div class="return-dock">'+act(sub?'back':'arena',icon('back')+'Back to '+destination,'return-link')+'</div>'
     const body=sub?'<div class="detail-view"><div>'+surface()+'</div></div>':surface()
     document.title=pages[page]+' · CryptoArena'
     main.innerHTML=top()+`<div class="layout">${sidebar}<div>${body}</div></div>`+dock
-    returnDock=main.querySelector?.('.return-dock')
-    syncReturn()
     main.querySelector?.('.tabs .on')?.setAttribute('aria-current','page')
     fill()
   }

@@ -51,7 +51,11 @@ test('ver01 starts on the game and only a connected address opens the account',a
     click({target:{closest:()=>({dataset:{a}})}})
   }
   const app=mountView()
+  const checkDock=()=>{
+    assert.match(main.innerHTML,/<div class="return-dock"><button type="button" class="return-link" data-a="(?:arena|back)">/)
+  }
   const checkArena=()=>{
+    assert.doesNotMatch(main.innerHTML,/return-dock/)
     assert.equal(body.dataset.panel,undefined)
     assert.equal(host.dataset.arena,'')
     assert.doesNotMatch(main.innerHTML,/Overview|Sample wallet|My Account/)
@@ -75,6 +79,7 @@ test('ver01 starts on the game and only a connected address opens the account',a
   press('account')
   assert.equal(connections,1)
   assert.equal(body.dataset.panel,'')
+  checkDock()
   assert.match(main.innerHTML,/My Account/)
   assert.doesNotMatch(main.innerHTML,/425.00 USDT|Manage wallet|Manage or disconnect/)
   assert.match(main.innerHTML,/Explore with sample data/)
@@ -98,6 +103,7 @@ test('ver01 starts on the game and only a connected address opens the account',a
   ]
   for(const [key,title,guide,sample] of panels){
     press(key)
+    checkDock()
     assert.ok(main.innerHTML.includes(title))
     assert.doesNotMatch(main.innerHTML,/Wallet Balance|data-a="disconnect"|1,250|12,450|3,500|425.00 USDT|Claimable Balance/)
     assert.ok(!main.innerHTML.includes(account))
@@ -133,6 +139,7 @@ test('ver01 starts on the game and only a connected address opens the account',a
     ['ledger',/Confirmed earnings/],['xp',/12,450 XP/],['claim',/60\.00 USDT/]
   ]){
     press(a)
+    checkDock()
     assert.match(main.innerHTML,/Preview/)
     assert.match(main.innerHTML+(host.querySelector('#results')?.innerHTML||''),pattern)
   }
@@ -143,6 +150,7 @@ test('ver01 starts on the game and only a connected address opens the account',a
   window.scrollY=247
   press('claim')
   assert.match(main.innerHTML,/Continue to review/)
+  checkDock()
   assert.match(main.innerHTML,/Back to Overview/)
   press('round:128456')
   assert.match(main.innerHTML,/Back to Claim Rewards/)

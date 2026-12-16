@@ -2,6 +2,8 @@ import {useCallback, useLayoutEffect, useRef} from 'react';
 import {quiet} from '../theme/motion';
 import {shouldDismiss} from './geometry';
 
+const springSheets=import.meta.env.MODE==='ver01';
+
 // Animate only the dialog. Its native backdrop never travels with the sheet.
 export function useSheet() {
   const panel=useRef<HTMLDialogElement>(null);
@@ -14,7 +16,7 @@ export function useSheet() {
     const slide=(n:number)=>'translate3d(0,'+n+'px,0)';
     let motion:Animation|undefined,closing=false,blockClick=false;
     const current=()=>Math.max(0,new DOMMatrixReadOnly(getComputedStyle(el).transform).m42);
-    function animate(from:number,to:number,ms:number,snap=false) {
+    function animate(from:number,to:number,ms:number,mode:'slide'|'snap'|'open'|'switch'='slide') {
       motion?.cancel();
       motion=undefined;
       const height=el.offsetHeight;
@@ -22,11 +24,18 @@ export function useSheet() {
       el.style.setProperty('--rr-dim',to?'0':'.67');
       const finish=()=>{motion=undefined;if(to && el.open) el.close();};
       if(quiet() || from===to){finish();return;}
-      const frame=(y:number)=>({transform:slide(y),'--rr-dim':String(.67*Math.max(0,1-y/height))});
-      motion=el.animate(snap?[frame(from),{...frame(from*.04),offset:.65},frame(0)]:[frame(from),frame(to)],{
-        duration:ms,easing:to?'cubic-bezier(.36,0,.7,.4)':'cubic-bezier(.2,.8,.25,1)'
+      const frame=(y:number)=>({transform:slide(y),'--rr-dim':String(mode==='switch' ? .67 : .67*Math.max(0,1-y/height))});
+      const spring=mode==='open'||mode==='switch';
+      // Stretch from the bottom edge so the rebound never exposes a gap.
+      const frames=spring?[
+        {...frame(from),easing:'cubic-bezier(.18,.76,.26,1)'},
+        {...frame(0),transform:'scaleY(1.015)',offset:.68,easing:'ease-in-out'},
+        frame(0)
+      ]:mode==='snap'?[frame(from),{...frame(from*.04),offset:.65},frame(0)]:[frame(from),frame(to)];
+      const fx=motion=el.animate(frames,{
+        duration:ms,easing:spring?'linear':to?'cubic-bezier(.36,0,.7,.4)':'cubic-bezier(.2,.8,.25,1)'
       });
-      motion.onfinish=finish;
+      fx.onfinish=()=>{if(motion===fx)finish();};
     }
     function dismiss(){
       if(!el.open||closing) return;
@@ -41,11 +50,16 @@ export function useSheet() {
       else if(e.target===el && (e.clientX<el.getBoundingClientRect().left||e.clientX>el.getBoundingClientRect().right)) dismiss();
     },{signal,capture:true});
     show.current=()=>{
-      if(el.open) return;
+      if(el.open){
+        // The archive and result share a dialog. Keep the backdrop in place.
+        if(springSheets&&!closing)animate(Math.min(88,el.offsetHeight*.22),0,290,'switch');
+        return;
+      }
       closing=blockClick=false;
       el.style.transform=slide(0);
       el.showModal();
-      animate(el.offsetHeight,0,220);
+      if(springSheets)animate(el.offsetHeight,0,350,'open');
+      else animate(el.offsetHeight,0,220);
     };
     type Pull={x:number;y:number;at:number;last:number;speed:number;base:number;dy:number;active:boolean;id:number;height:number};
     let pull:Pull|null=null;
@@ -81,7 +95,7 @@ export function useSheet() {
       const d=pull;pull=null;
       if(!d?.active){motion?.play();return;}
       if(shouldDismiss(d.dy,d.speed,t-d.at,cancelled)) dismiss();
-      else animate(d.dy,0,205,true);
+      else animate(d.dy,0,205,'snap');
     }
     // Preserve native scrolling on the body. The whole grip works even when scrolled.
     el.addEventListener('touchstart',e=>{

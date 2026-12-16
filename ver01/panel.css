@@ -42,7 +42,6 @@ header .brand{white-space:nowrap}
 .pager.moving{overflow:hidden;overflow:clip;user-select:none;overflow-anchor:none}
 .pager.moving>div{will-change:transform}
 .neighbour{position:absolute;left:0;width:100%;pointer-events:none}
-@media(max-width:959px){.tab-area{touch-action:pan-y pinch-zoom;min-height:calc(100vh - 135px);min-height:calc(100svh - 135px)}}
 button,a{position:relative;transition:transform 155ms cubic-bezier(.15,.8,.25,1.22),filter 140ms}
 .ink{display:block;position:absolute;top:0;bottom:0;left:0;right:0;pointer-events:none;background:#cbe4ff;border-radius:inherit;opacity:0;z-index:2}
 @media(prefers-reduced-motion:no-preference){
@@ -193,15 +192,16 @@ h2{font-size:19px}h3{font-size:17px}.link,.btn{font-size:14px}
 .return-dock{display:none}
 @media(min-width:960px){.detail-view>div>.stack{max-width:900px}}
 @media(max-width:959px){
-  .layout{padding-bottom:calc(80px + env(safe-area-inset-bottom,0px))}
-  .detail-view{touch-action:pan-y pinch-zoom;min-height:calc(100vh - 128px);min-height:calc(100svh - 128px)}
+  .layout{--dock-space:calc(80px + env(safe-area-inset-bottom,0px));padding-bottom:var(--dock-space)}
+  /* Reserve the toolbar, the tab title when present, and the fixed Back button. */
+  .tab-area{--title-height:52px}
+  .tab-area,.detail-view{
+    touch-action:pan-y pinch-zoom;
+    min-height:calc(100vh - 49px - var(--title-height,0px) - var(--dock-space));
+    min-height:calc(100svh - 49px - var(--title-height,0px) - var(--dock-space))
+  }
   .return-dock{position:fixed;display:flex;justify-content:center;bottom:0;left:0;right:0;z-index:4;padding:20px 12px calc(10px + env(safe-area-inset-bottom,0px));pointer-events:none;background:linear-gradient(transparent,#0e1722eb 65%)}
   .return-link{pointer-events:auto;display:flex;align-items:center;justify-content:center;gap:6px;min-height:44px;padding:8px 18px;font-size:13px;font-weight:600;color:#9bccff;background:#192b3e;border:1px solid #385773;box-shadow:0 3px 14px #040a1380;border-radius:24px}
   .return-link .icon svg{width:16px}
-  main:has(input:focus) .return-dock{display:none}
   .toast{bottom:calc(70px + env(safe-area-inset-bottom,0px))}
-}
-@media(prefers-reduced-motion:no-preference){
-  .return-link{animation:dock-in 180ms ease-out}
-  @keyframes dock-in{from{opacity:0;transform:translateY(7px)}}
 }
