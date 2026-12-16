@@ -5,10 +5,12 @@ import {shouldDismiss} from '../src/fast/geometry'
 import {pairingIssue} from './pairing.js'
 import {overlayHistory} from '../src/fast/overlayHistory'
 import {practice} from '../src/fast/practice'
+import {feedback} from './gestures.js'
 import {mount} from './account.js'
 import css from './panel.css?inline'
 import './arena.css'
 
+feedback(document)
 const panel = mount({
   css, shouldDismiss, logo: __INLINE_ICONS__.CryptoArenaLogo,
   openWallet: () => document.querySelector('#root .header .connect').click(),

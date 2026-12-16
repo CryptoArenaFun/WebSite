@@ -42,6 +42,7 @@ function read(){
 }
 export function createPractice({load=fetchCandles,clock=()=>performance.now(),saved=read()}={}){
   const listeners=new Set(),rounds=[],claims=[]
+  let played=saved.played===true
   let enabled=false,ready=false,error=false,busy=false,retry=0
   let offset,syncedAt,last,first,revision=0
   const now=()=>clock()+offset
@@ -50,7 +51,7 @@ export function createPractice({load=fetchCandles,clock=()=>performance.now(),sa
   const claimed=id=>claims.some(c=>c.items.includes(id))
   const positions=()=>rounds.filter(r=>r.manual).map(({id,entry,side})=>({id,entry,side}))
   const persist=()=>{
-    try{sessionStorage.setItem(storageKey,JSON.stringify({first,picks:positions(),claims,enabled}))}catch{/* Memory only. */}
+    try{sessionStorage.setItem(storageKey,JSON.stringify({first,picks:positions(),claims,enabled,played}))}catch{/* Memory only. */}
   }
   function balance(){
     // Opening practice funds plus paid referral rewards and round cash flows.
@@ -119,6 +120,20 @@ export function createPractice({load=fetchCandles,clock=()=>performance.now(),sa
       notify()
     }finally{busy=false}
   }
+  // A public open is display data only. It never creates or settles a position.
+  let quote
+  function opening(t){
+    if(!Number.isFinite(t)||t!==time(roundId(now())))return Promise.resolve()
+    if(quote?.t!==t||clock()>=quote.retryAt){
+      const request={t,retryAt:Infinity}
+      quote=request
+      request.promise=Promise.resolve().then(()=>load(t,1)).then(([bar])=>{
+        if(bar.t!==t||!Number.isFinite(bar.open)||bar.open<=0)throw Error('Missing open')
+        return bar.open
+      }).catch(()=>{request.retryAt=clock()+15000})
+    }
+    return quote.promise
+  }
   function issue(pick){
     if(!enabled||!ready||error||!fresh())return 'Waiting for Binance. Please retry.'
     if(!pick||!['Up','Down'].includes(pick.side)||!Number.isSafeInteger(pick.entry)||pick.entry<1)return 'Enter a positive amount with up to two decimals.'
@@ -130,14 +145,18 @@ export function createPractice({load=fetchCandles,clock=()=>performance.now(),sa
   function enter(pick){
     const reason=issue(pick)
     if(reason)return reason
+    played=true
     rounds.unshift({side:pick.side,id:pick.id,entry:pick.entry,t:time(pick.id),manual:true,pl:0,status:'Queued'})
     persist();notify()
     return ''
   }
   return {
-    rounds,claims,balance,issue,enter,now,claimed,
+    rounds,claims,balance,issue,enter,now,claimed,opening,
+    entryAt:t=>enabled&&ready?rounds.find(r=>r.manual&&r.t===t):undefined,
     payout:(side,entry)=>pool(side==='UP'?'Up':'Down',entry).payout,
     get ready(){return ready},get error(){return error},get enabled(){return enabled},
+    get played(){return played||rounds.some(r=>r.manual)},
+    startPlay(){played=true;if(ready)persist()},
     get resume(){return saved.enabled===true},
     activate(value=true){
       if(enabled!==value){enabled=value;if(ready)persist();notify()}

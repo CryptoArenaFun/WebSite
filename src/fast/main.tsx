@@ -25,7 +25,7 @@ const haptics = new URLSearchParams(location.search).get('haptics')==='1';
 const usd = new Intl.NumberFormat('en-US',{style:'currency',currency:'USD'});
 const ticks = new Intl.NumberFormat('en-US',{minimumFractionDigits:2,maximumFractionDigits:2});
 const percent = new Intl.NumberFormat('en-US',{style:'percent',minimumFractionDigits:2,maximumFractionDigits:2,signDisplay:'exceptZero'});
-const hours = new Intl.DateTimeFormat('en-GB',{hour:'2-digit',minute:'2-digit'});
+const hours = new Intl.DateTimeFormat('en-GB',{hour:'2-digit',minute:'2-digit',timeZone:accountPreview ? 'UTC' : undefined});
 const time = (t:number) => hours.format(t*1000);
 const money = (value?:number) => value === undefined ? '—' : usd.format(value);
 const asset = (name:string) => __INLINE_ICONS__[name];
@@ -51,12 +51,12 @@ function Countdown() {
   const remaining = useSyncExternalStore(subscribe,left);
   return <div><span>Round Ends In</span><div className="countdown"><strong><RollingPrice value={remaining === undefined ? undefined : Math.floor(remaining / 60)} fractionDigits={0} minimumIntegerDigits={2} flash={false}/><small>MIN</small></strong><strong><RollingPrice value={remaining === undefined ? undefined : remaining % 60} fractionDigits={0} minimumIntegerDigits={2} flash={false}/><small>SECS</small></strong></div></div>;
 }
-function Timing({nextRound}:{nextRound:string}) {
+function Timing({nextRound,entryStatus}:{nextRound:string;entryStatus?:string}) {
   const remaining = useSyncExternalStore(subscribe,left);
-  return <div className="timing"><div><span>NEXT ROUND</span><strong>{nextRound}</strong></div><div><span>ENTRY CLOSES IN</span><div><strong>{remaining === undefined ? '—' : String(Math.floor(remaining / 60)).padStart(2,'0') + ':' + String(remaining % 60).padStart(2,'0')}</strong><small>min : sec</small></div></div></div>;
+  return <div className="timing"><div><span>NEXT ROUND{entryStatus && ` · ${entryStatus}`}</span><strong>{nextRound}</strong></div><div><span>{entryStatus==='ENTERED' ? 'STARTS IN' : 'ENTRY CLOSES IN'}</span><div><strong>{remaining === undefined ? '—' : String(Math.floor(remaining / 60)).padStart(2,'0') + ':' + String(remaining % 60).padStart(2,'0')}</strong><small>min : sec</small></div></div></div>;
 }
-type Round = {start?:number};
-const Market = memo(function Market({start}:Round) {
+type Round = {start?:number;participant?:string};
+const Market = memo(function Market({start,participant}:Round) {
   const mode = useRef<LiveView>('round');
   const [view,setView] = useState<LiveView>('round');
   const [flash,setFlash] = useState(0);
@@ -87,7 +87,7 @@ const Market = memo(function Market({start}:Round) {
   return <section className="overview panel" aria-label="Current Bitcoin round">
       <div className="market">
         <Icon name="BitcoinBadge" className="bitcoin"/>
-        <div className="market-title"><h1>BTC Up / Down</h1><p><svg className="round-lock" viewBox="0 0 16 16" role="img" aria-label="Entry closed" fill="none" stroke="currentColor" strokeWidth="1.25" strokeLinejoin="round" strokeLinecap="round"><rect x="1.6" y="6.8" width="12.8" height="8.3" rx="1.7"/><path d="M4.6 6.8V4.5a3.4 3.4 0 0 1 6.8 0v2.3"/><circle cx="8" cy="10.9" r=".85" fill="currentColor" stroke="none"/></svg>{start === undefined ? '—' : `${time(start)}–${time(start + interval)}`} Round</p></div>
+        <div className="market-title"><h1>BTC Up / Down</h1><p><svg className="round-lock" viewBox="0 0 16 16" role="img" aria-label="Entry closed" fill="none" stroke="currentColor" strokeWidth="1.25" strokeLinejoin="round" strokeLinecap="round"><rect x="1.6" y="6.8" width="12.8" height="8.3" rx="1.7"/><path d="M4.6 6.8V4.5a3.4 3.4 0 0 1 6.8 0v2.3"/><circle cx="8" cy="10.9" r=".85" fill="currentColor" stroke="none"/></svg>{start === undefined ? '—' : `${time(start)}–${time(start + interval)}`}{accountPreview ? ' · Current'+(participant?' · '+participant:'') : ' Round'}</p></div>
         <span className="change" data-negative={change !== undefined && change < 0}><Icon name={change !== undefined && change < 0 ? "DownRightArrow" : "UpRightArrow"}/>{change === undefined ? '—' : percent.format(change)}</span>
         <span className="feed" data-live={feedStatus === 'Live'} role="status" aria-label="Binance market data"><Icon name="LiveGreenDot"/>{feedLabel}</span>
       </div>
@@ -118,12 +118,17 @@ export function App() {
   const {percentOpen,setPercentOpen,amountField,amountInput,percentPicker,payoutBox,captureAmountOrigin,openAmountPicker} = useAmountPicker();
   const params = new URLSearchParams(window.location.search);
   const funded = params.get('pool') !== 'awaiting';
-  const [side,setSide] = useState<'UP'|'DOWN'>(funded ? 'UP' : 'DOWN');
+  const [selectedSide,setSide] = useState<'UP'|'DOWN'>(funded ? 'UP' : 'DOWN');
   const [amount,setAmount] = useState('25.00');
   const [account,setAccount] = useState<Account|null>(null);
   const {funds,refresh} = useFunds(account?.address);
   const known = funds && funds !== 'error' ? funds : undefined;
   const book = usePractice();
+  const current = start === undefined ? undefined : book?.entryAt(start*1000);
+  const queued = start === undefined ? undefined : book?.entryAt((start+interval)*1000);
+  const ready = book?.ready && start !== undefined;
+  const participant = current ? `Entered ${current.side} ${ticks.format(current.entry/100)} USDT` : ready ? 'Not entered' : undefined;
+  const side = queued ? (queued.side==='Up' ? 'UP' : 'DOWN') : selectedSide;
   const availableBalance = book ? (book.ready ? book.balance()/100 : 0) : known ? Number(known.usdt / 10n**16n) / 100 : 0;
   const availableText = book ? (book.ready ? ticks.format(availableBalance) : '—') : known ? formatUnits(known.usdt,2) : '—';
   const [expanded,setExpanded] = useState(true);
@@ -134,8 +139,8 @@ export function App() {
     show();
   }
   const nextRound = start === undefined ? '—' : time(start + interval) + '–' + time(start + 2 * interval);
-  const stake = Number(amount);
-  const valid = Number.isFinite(stake) && stake > 0 && (book ? (!book.ready || stake <= availableBalance) && Math.abs(stake*100-Math.round(stake*100))<1e-8 && stake>=0.01 : accountPreview || !account || stake <= availableBalance);
+  const stake = queued ? queued.entry/100 : Number(amount);
+  const valid = !!queued || Number.isFinite(stake) && stake > 0 && (book ? (!book.ready || stake <= availableBalance) && Math.abs(stake*100-Math.round(stake*100))<1e-8 && stake>=0.01 : accountPreview || !account || stake <= availableBalance);
   const upPool = funded ? 475 : 25, downPool = funded ? 500 : 0;
   const selectedPool = side === 'UP' ? upPool : downPool;
   const payout = funded && valid ? book ? book.payout(side,Math.round(stake*100))/100 : Math.max(stake, stake / (selectedPool + stake) * (upPool + downPool + stake) * .95) : undefined;
@@ -150,6 +155,7 @@ export function App() {
       });
     }
   }
+  useEffect(()=>{if(queued)setPercentOpen(false);},[queued,setPercentOpen]);
   const payoutMultiplier = payout === undefined ? undefined : payout / stake;
   useEffect(()=>{if(!dialog)overlayHistory.current?.close('info');},[dialog]);
   useEffect(() => { if (!dialog) return; const key = (event:KeyboardEvent) => { if(event.key === 'Escape')setDialog(null); }; document.addEventListener('keydown',key); return () => document.removeEventListener('keydown',key); },[dialog]);
@@ -159,16 +165,19 @@ export function App() {
       <button className="notifications" aria-label="Notifications" onClick={() => openInfo('notifications')}><Icon name="Notifications"/></button>
       <WalletButton account={account} setAccount={setAccount} funds={funds} refresh={refresh}/>
     </header>
-    <Market start={start}/>
+    <Market start={start} participant={participant}/>
     <section className="prediction panel">
       <div className="section-title"><h2>Predict the Next Round</h2><button className="help-link" onClick={() => openInfo('help')}><Icon name="PoolInfoIcon"/>How it works</button></div>
-      <Timing nextRound={nextRound}/>
-      <div className="choices">{(['UP','DOWN'] as const).map(s => <button key={s} className={s.toLowerCase()} aria-pressed={side === s} onClick={() => choose(s)}><b><DirectionArrow direction={s}/>{s === 'UP' ? 'Up' : 'Down'}<i aria-hidden="true"/></b><span>{s === 'UP' ? 'Above' : 'Below'} opening price</span></button>)}</div>
-      <div className="entry" dir="ltr" onPointerDownCapture={event => {if (event.target instanceof Element && event.target.closest('.amount-input,label[for="amount"]')) captureAmountOrigin();}}>
+      <Timing nextRound={nextRound} entryStatus={queued?'ENTERED':ready?'NOT ENTERED':undefined}/>
+      {queued ? <div className="choices" role="status">
+        <div className={side.toLowerCase()}><b><DirectionArrow direction={side}/>{queued.side}</b><span>Your prediction</span></div>
+        <div><b>#{queued.id}</b><span>Entry confirmed</span></div>
+      </div> : <div className="choices">{(['UP','DOWN'] as const).map(s => <button key={s} className={s.toLowerCase()} aria-pressed={side === s} onClick={() => choose(s)}><b><DirectionArrow direction={s}/>{s === 'UP' ? 'Up' : 'Down'}<i aria-hidden="true"/></b><span>{s === 'UP' ? 'Above' : 'Below'} opening price</span></button>)}</div>}
+      <div className="entry" dir="ltr" onPointerDownCapture={event => {if (!queued && event.target instanceof Element && event.target.closest('.amount-input,label[for="amount"]')) captureAmountOrigin();}}>
         <div className="amount-label"><label htmlFor="amount">Amount</label><span>{book ? 'Practice' : 'Available'}: {availableText} USDT</span></div>
         <div className="amount-control" data-open={percentOpen}>
-        <div className="amount-input" ref={amountField} onClick={() => {openAmountPicker();if (document.activeElement !== amountInput.current) amountInput.current?.focus({preventScroll:true});}}>
-          <input ref={amountInput} id="amount" autoComplete="off" inputMode="decimal" type="number" min="0.01" max={book || known ? availableBalance : undefined} step="0.01" value={amount} onFocus={openAmountPicker} onChange={e => setAmount(e.target.value)} aria-invalid={!valid} aria-controls="amount-percent-picker" aria-expanded={percentOpen}/>
+        <div className="amount-input" ref={amountField} onClick={() => {if(queued)return;openAmountPicker();if (document.activeElement !== amountInput.current) amountInput.current?.focus({preventScroll:true});}}>
+          <input ref={amountInput} id="amount" autoComplete="off" inputMode="decimal" type="number" min="0.01" max={!queued && (book || known) ? availableBalance : undefined} step="0.01" value={queued ? stake.toFixed(2) : amount} readOnly={!!queued} onFocus={queued ? undefined : openAmountPicker} onChange={e => setAmount(e.target.value)} aria-invalid={!valid} aria-controls="amount-percent-picker" aria-expanded={percentOpen}/>
           <span className="amount-currency">USDT</span>
         </div>
         <div className="percent-disclosure" data-open={percentOpen} inert={!percentOpen} aria-hidden={!percentOpen}>
@@ -197,13 +206,13 @@ export function App() {
             <span className="pool-balance-down" style={{width: (upPool + downPool > 0 ? downPool / (upPool + downPool) * 100 : 0) + '%'}}/>
           </div>
           <div className="pool-balance-labels"><span className="pool-balance-up-label">UP {upPool.toFixed(2)} USDT</span><span className="pool-balance-down-label">DOWN {downPool.toFixed(2)} USDT</span></div>
-        </div><p>Excludes your unconfirmed {valid ? stake : 0} USDT entry.</p><hr/><div><span>Standard game fee</span><span>5% of total pool</span></div><div className="refund"><span>Canceled / tied round</span><span>100% refund · 0% fee</span></div><hr/><p>If you win, your payout will never be less than your entry amount.</p></div>}</div>
+        </div><p>{queued ? `Excludes your confirmed ${stake.toFixed(2)} USDT entry.` : `Excludes your unconfirmed ${valid ? stake : 0} USDT entry.`}</p><hr/><div><span>Standard game fee</span><span>5% of total pool</span></div><div className="refund"><span>Canceled / tied round</span><span>100% refund · 0% fee</span></div><hr/><p>If you win, your payout will never be less than your entry amount.</p></div>}</div>
       <p className="network-note">{book ? 'Practice funds only · No wallet required' : 'Network fee is shown in your wallet.'}</p>
     </section>
     <RecentRounds start={start}/>
     <footer className="predict-dock">
       <div className="predict-actions">
-        <button className="predict" data-side={side} disabled={!valid} type="button">{book ? 'Practice' : 'Predict'} {side} · {valid ? stake : '—'} USDT</button>
+        <button className="predict" data-side={side} data-entry={queued?.id} disabled={!valid} type="button">{queued ? `View entry · ${queued.side} ${stake.toFixed(2)} USDT` : <>{book ? 'Practice' : 'Predict'} {side} · {valid ? stake : '—'} USDT</>}</button>
       </div>
     </footer>
     {dialog && <div className="dialog-backdrop" onClick={() => setDialog(null)}><section role="dialog" aria-modal="true" aria-labelledby="dialog-title" className="dialog" onClick={e => e.stopPropagation()}><button className="close" aria-label="Close" autoFocus onClick={() => setDialog(null)}>{accountPreview ? 'Close' : '×'}</button><h2 id="dialog-title">{dialog === 'help' ? 'How it works' : dialog === 'payout' ? 'Estimated payout if you win' : dialog === 'profit' ? 'Estimated profit' : 'Notifications'}</h2>{dialog === 'help' ? <><p>Choose Up or Down for the next 15-minute BTC round. Both sides need funds. A canceled or tied round receives a full refund.</p><p>Pool amounts and the 5% fee shown here follow the Version 7 design and are preview values. No funds are collected.</p><p>Tap the chart to zoom in on the last 10 seconds. Tap again to see the full round.</p></> : dialog === 'payout' ? <p>Includes your stake · After game fees</p> : dialog === 'profit' ? <p>Estimate changes until entry closes.</p> : <p>No notifications. This page is a design preview.</p>}</section></div>}
