@@ -61,10 +61,11 @@ test('ver01 separates real wallets from preview funds and account history',async
   const app=mountView()
   const checkDock=()=>{
     assert.doesNotMatch(main.innerHTML,/class="link mobile" data-a="arena"|class="back" data-a="back"/)
-    const header=main.innerHTML.match(/class="chip desktop" data-a="(back|arena)">(Back to [^<]+)/)
-    const dock=main.innerHTML.match(/class="return-link" data-a="(back|arena)">.*?(Back to [^<]+)/)
-    assert.ok(header&&dock)
-    assert.deepEqual(header.slice(1),dock.slice(1))
+    assert.doesNotMatch(main.innerHTML,/<aside|chip desktop/)
+    assert.equal((main.innerHTML.match(/Back to /g)||[]).length,1)
+    const detail=main.innerHTML.includes('class="detail-view"')
+    const tabs=[...main.innerHTML.matchAll(/class="tab-button(?: on)?" data-a="(\w+)"/g)]
+    assert.deepEqual(tabs.map(match=>match[1]),detail?[]:['home','rounds','refs','xp'])
     assert.match(main.innerHTML,/<div class="return-dock"><button type="button" class="return-link" data-a="(?:arena|back)">/)
   }
   const checkArena=()=>{
@@ -144,12 +145,15 @@ test('ver01 separates real wallets from preview funds and account history',async
     assert.ok(main.innerHTML.includes(account))
   }
   press('sample')
-  assert.match(main.innerHTML,/Play with practice USDT/)
+  assert.equal((main.innerHTML.match(/data-a="claim"/g)||[]).length,1)
+  assert.doesNotMatch(main.innerHTML,/Play with practice USDT/)
+  assert.match(main.innerHTML,/Back to Arena/)
   assert.doesNotMatch(main.innerHTML,/0\.00121030|connected-dot|disconnect-wallet/)
   for(const [a,pattern] of [
     ['rounds',/#128456/],['round:128456',/Round settlement/],
-    ['refs',/3,500/],['list',/Mina/],['person:0',/Recent commissions/],
-    ['ledger',/Confirmed earnings/],['xp',/12,450 XP/],['claim',/Available to claim/]
+    ['back',/Round History/],['refs',/3,500/],['list',/Mina/],['person:0',/Recent commissions/],
+    ['ledger:0',/Confirmed earnings/],['back',/Recent commissions/],['back',/Mina/],
+    ['back',/Invite friends/],['xp',/12,450 XP/],['home',/Wallet Balance/],['claim',/Available to claim/]
   ]){
     press(a)
     checkDock()
@@ -200,7 +204,9 @@ test('ver01 separates real wallets from preview funds and account history',async
   const demo=mountView()
   demo.update(account,{usdt:'20.00',bnb:'0.3'},null,controls)
   assert.ok(!main.innerHTML.includes(account))
-  assert.match(main.innerHTML,/Play with practice USDT/)
+  assert.equal((main.innerHTML.match(/data-a="claim"/g)||[]).length,1)
+  assert.doesNotMatch(main.innerHTML,/Play with practice USDT/)
+  assert.match(main.innerHTML,/Back to Arena/)
   assert.doesNotMatch(main.innerHTML,/connected-dot/)
   demo.update(null)
   assert.ok(main.innerHTML.includes(example))
@@ -217,8 +223,10 @@ test('ver01 separates real wallets from preview funds and account history',async
   assert.equal(demo.book.rounds[0].side,'Down')
   assert.equal(demo.book.rounds.length,249)
   press('practiceRounds')
-  assert.match(main.innerHTML,/#128458/)
-  assert.match(main.innerHTML,/Queued/)
+  assert.equal((main.innerHTML+results.innerHTML).match(/data-a="round:128458"/g)?.length,1)
+  assert.match(results.innerHTML,/#128458/)
+  assert.match(results.innerHTML,/Queued/)
+  assert.match(results.innerHTML,/data-timer=/)
   assert.equal(connections,1)
   press('round:128458')
   assert.match(main.innerHTML,/Awaiting close/)
