@@ -51,11 +51,31 @@ body[data-panel] #root .shell>:not(.header) *{visibility:hidden!important;pointe
 #root .percent-picker-heading{flex-wrap:wrap;row-gap:0}
 #root .percent-picker-heading strong{margin-left:auto}
 #root .percent-picker .amount-close{margin-block:-6px}
-#root .wa-row[href]:active{background:#29415a;filter:brightness(1.2)}
+#root .wa-row[href][data-pressed]{background:#29415a;filter:brightness(1.2)}
 @media(prefers-reduced-motion:no-preference){
   #root button:enabled[data-pressed]{transform:scale(.966);filter:brightness(1.2);transition-duration:55ms}
   #root button>.wave{opacity:.24;animation-duration:280ms}
   #root button>.wave.fade{opacity:0}
   #root .wa-row[href]{transition:transform 130ms ease-out}
-  #root .wa-row[href]:active{transform:scale(.972)}
+  #root .wa-row[href][data-pressed]{transform:scale(.972)}
 }
+
+/* Keep controls pressable without selecting their labels. */
+:is(button, [role="button"], [role="tab"], a.btn, a.wa-row),
+:is(button, [role="button"], [role="tab"], a.btn, a.wa-row) :where(span, b, strong, small, svg, img) {
+  -webkit-user-select:none;
+  user-select:none;
+  -webkit-touch-callout:none;
+}
+#root .percent-picker-presets button:active:not([data-pressed]){background:#202a36}
+
+/* Use the exact same fixed-height choice slots after confirmation. */
+#root .choices[role=status]>div{
+  min-width:0;flex:1;display:flex;flex-direction:column;align-items:center;
+  justify-content:center;gap:.5rem;color:#aab6c7;
+  border:.078125rem solid #364453;border-radius:.9375rem;background:#17222e
+}
+#root .choices[role=status] b{color:#eef2f7}
+#root .choices[role=status] .up b{color:#32e594}
+#root .choices[role=status] .down b{color:#ff7584}
+#root .amount-input:has(input[readonly]){cursor:default}

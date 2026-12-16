@@ -145,6 +145,11 @@ test('ver01 separates real wallets from preview funds and account history',async
   }
   press('sample')
   assert.match(main.innerHTML,/Play with practice USDT/)
+  press('play')
+  assert.match(main.innerHTML,/practiceAccount/)
+  press('practiceAccount')
+  assert.match(main.innerHTML,/Resume practice/)
+  assert.doesNotMatch(main.innerHTML,/Play with practice USDT/)
   assert.doesNotMatch(main.innerHTML,/0\.00121030|connected-dot|disconnect-wallet/)
   for(const [a,pattern] of [
     ['rounds',/#128456/],['round:128456',/Round settlement/],
@@ -217,8 +222,19 @@ test('ver01 separates real wallets from preview funds and account history',async
   assert.equal(demo.book.rounds[0].side,'Down')
   assert.equal(demo.book.rounds.length,249)
   press('practiceRounds')
-  assert.match(main.innerHTML,/#128458/)
-  assert.match(main.innerHTML,/Queued/)
+  assert.match(main.innerHTML,/Current round.*#128457.*Not entered/)
+  assert.doesNotMatch(main.innerHTML,/Earlier picks are examples|round-pair/)
+  assert.match(results.innerHTML,/#128458.*Next · Entered/)
+  const {anchor,slot}=await import('../ver01/sample.js')
+  assert.equal(demo.book.entryAt(anchor),undefined)
+  assert.equal(demo.book.entryAt(anchor+slot).side,'Down')
+  const clock=anchor+slot+5000
+  await demo.book.tick(clock,clock)
+  assert.match(main.innerHTML,/Current round.*#128458.*Down.*25.00 USDT/)
+  assert.equal(demo.book.enter({id:128459,entry:700,side:'Up'}),'')
+  assert.match(main.innerHTML,/Current round.*#128458.*Down.*25.00 USDT/)
+  assert.match(results.innerHTML,/#128459.*Up.*Next · Entered/)
+  assert.equal(demo.book.entryAt(anchor+2*slot).entry,700)
   assert.equal(connections,1)
   press('round:128458')
   assert.match(main.innerHTML,/Awaiting close/)
@@ -445,4 +461,41 @@ test('no fabricated history on load failure or predictions against stale exchang
   assert.equal(b.rounds[0].id,128455)
   elapsed=120001
   assert.ok(b.enter({id:128458,side:'Up',entry:500}))
+})
+
+test('press feedback starts at activation and cancelled scrolls and swipes stay silent',async t=>{
+  const {feedback}=await import('../ver01/gestures.js')
+  const listeners={}
+  const root={host:{},addEventListener(key,fn){(listeners[key]??=[]).push(fn)}}
+  const fire=(name,props={})=>{
+    const event={target:button,detail:1,isPrimary:true,button:0,pointerId:1,clientX:10,clientY:8,
+      preventDefault(){this.defaultPrevented=true},stopImmediatePropagation(){this.blocked=true},...props}
+    for(const fn of listeners[name]||[])fn(event)
+    return event
+  }
+  let pressed=0,waves=0
+  const button={closest:()=>button,matches:()=>false,animate(){},getBoundingClientRect:()=>({width:120,height:42,left:0,top:0}),
+    append(){},setAttribute(){pressed++},removeAttribute(){}}
+  const globals={window:{addEventListener:root.addEventListener,setTimeout:f=>f()},document:{documentElement:{},createElement:()=>({remove(){},setAttribute(){},animate(){waves++}})}}
+  for(const [key,value] of Object.entries(globals)){
+    const before=Object.getOwnPropertyDescriptor(globalThis,key)
+    Object.defineProperty(globalThis,key,{value,configurable:true})
+    t.after(()=>{if(before)Object.defineProperty(globalThis,key,before);else delete globalThis[key]})
+  }
+  const suppress=feedback(root)
+  for(const [name,props] of [['pointermove',{clientX:40}],['pointermove',{clientY:50}],['pointercancel'],['scroll'],['blur'],['swipe']]){
+    fire('pointerdown')
+    if(name==='swipe')suppress()
+    else fire(name,props)
+    fire('pointerup')
+    assert.ok(fire('click').blocked)
+    assert.equal(pressed+waves,0)
+  }
+  fire('pointerdown')
+  fire('pointerup')
+  assert.equal(pressed+waves,0)
+  assert.equal(fire('click').blocked,undefined)
+  assert.equal(waves,1)
+  assert.equal(pressed,1)
+  assert.equal(fire('click',{detail:0}).blocked,undefined)
 })

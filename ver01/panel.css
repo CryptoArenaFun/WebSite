@@ -6,7 +6,7 @@
 h1,h2,h3,p{margin:0}h1{font-size:21px;letter-spacing:-.4px}h2{font-size:16px}h3{font-size:15px}
 button,input,select,a{font:inherit;color:inherit;outline-offset:3px;outline-color:var(--blue);-webkit-tap-highlight-color:transparent;touch-action:manipulation}
 button,a{cursor:pointer;background:none;padding:0;border:0;text-align:left;text-decoration:none}
-button:active,a:active{filter:brightness(1.18)}button:disabled{opacity:.48;cursor:default}
+button:disabled{opacity:.48;cursor:default}
 strong,b{font-weight:650}small,.sub,p{font-weight:450;color:var(--sub);font-size:12px}
 small{display:block;margin-top:3px}p{line-height:1.55}.green{color:var(--green)}.red{color:var(--red)}.blue,.link{color:var(--blue)}.gold{color:var(--gold)}
 .fine{font-size:11px;color:var(--sub)}.unit{font-size:12px;color:var(--sub);font-weight:500;letter-spacing:0}
@@ -128,7 +128,7 @@ h2{font-size:19px}h3{font-size:17px}.link,.btn{font-size:14px}
 @media(hover:hover){button:hover,a:hover{filter:brightness(1.17)}.line:hover,aside button:hover{color:var(--blue)}}
 @media(max-width:959px){
 .rounds>.stack:last-child{grid-row:1}
-.rounds>.stack:last-child>.card:nth-child(2),.rounds>.stack:last-child>.btn,.rounds>.stack:last-child>p{display:none}
+.rounds>.stack:last-child>.btn,.rounds>.stack:last-child>p{display:none}
 }
 .card.row,.row.full{min-height:32px}
 .line .middle{flex:0 0 23%}.line .middle+.right{flex:0 0 36%}
@@ -208,3 +208,11 @@ h2{font-size:19px}h3{font-size:17px}.link,.btn{font-size:14px}
 .candle{display:flex;gap:14px;align-items:center;margin-bottom:12px}
 .candle>div{flex:1;min-width:0}
 .candle>svg{flex:none}
+
+/* Keep controls pressable without selecting their labels. */
+:is(button, [role="button"], [role="tab"], a.btn, a.wa-row),
+:is(button, [role="button"], [role="tab"], a.btn, a.wa-row) :where(span, b, strong, small, svg, img) {
+  -webkit-user-select:none;
+  user-select:none;
+  -webkit-touch-callout:none;
+}

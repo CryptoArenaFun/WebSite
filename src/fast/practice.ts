@@ -9,6 +9,7 @@ interface Practice {
   payout(side:'UP'|'DOWN',entry:number):number;
   subscribe(listener:()=>void):()=>void;
   snapshot():number;
+  entryAt(t:number):{id:number;entry:number;side:'Up'|'Down'}|undefined;
   position(t:number):{entry:number;side:'Up'|'Down';pl:number;manual?:boolean}|undefined;
 }
 export const practice:{current?:Practice}={};
