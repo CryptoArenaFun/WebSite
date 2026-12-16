@@ -5,7 +5,7 @@ import react from '@vitejs/plugin-react';
 
 const icons = Object.fromEntries(['BitcoinBadge','CryptoArenaLogo','Notifications','PoolInfoIcon','WalletIcon',
   'LiveGreenDot','UpRightArrow','DownRightArrow','ChevronUp','FaintChartGrid'].map(name =>
-  [name,'data:image/svg+xml;base64,'+readFileSync('public/test4-assets/img'+name+'.svg').toString('base64')]));
+  [name,'data:image/svg+xml;base64,'+readFileSync(name==='CryptoArenaLogo' ? 'src/fast/CryptoArena-CA-Compact.svg' : 'public/test4-assets/img'+name+'.svg').toString('base64')]));
 export default defineConfig(({mode}) => {
   const home = mode === 'home';
   const base = home ? '/' : '/test6/';
@@ -22,11 +22,11 @@ export default defineConfig(({mode}) => {
     },
     generateBundle() {
       if (home) {
+        this.emitFile({type:'asset',fileName:'icon.png',source:readFileSync('src/fast/public/icon.png')});
         this.emitFile({type:'asset',fileName:'icon-512.png',source:readFileSync('src/fast/public/icon-512.png')});
         const manifest = JSON.parse(readFileSync('src/fast/public/manifest.webmanifest','utf8'));
         this.emitFile({type:'asset',fileName:'manifest.webmanifest',source:JSON.stringify({...manifest,id:base,start_url:base,scope:base})});
       }
-      this.emitFile({type:'asset',fileName:'icon.png',source:readFileSync('test/public/icon.png')});
     },
     writeBundle(_, bundle) {
       const files = Object.keys(bundle);
