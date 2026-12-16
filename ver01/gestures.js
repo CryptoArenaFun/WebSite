@@ -13,60 +13,55 @@ export function swipeCommit(delta,width,velocity,age,cancelled){
   return !cancelled && speed>-.45 && (Math.abs(delta)>width*.27 || (Math.abs(delta)>24 && speed>.5))
 }
 
-// A pointer-down can still become a scroll, a sheet drag or a swipe.
-// Only a completed click is allowed to start visual feedback.
+// Shadow DOM retargets the game's document-level button feedback to the host.
 export function feedback(root){
-  if(!root.host&&root!==document)return
-  let suppress=false,track
-  const presses=new WeakMap()
-  const control=e=>e.target.closest?.('button:enabled,a[href],[role="button"]')
-  const cancel=()=>{track=null;suppress=true}
-  root.addEventListener('pointerdown',e=>{
-    if(!e.isPrimary||e.button!==0){if(track)cancel();return}
-    suppress=false
-    const button=control(e)
-    track=button?{id:e.pointerId,x:e.clientX,y:e.clientY,button}:null
-  },{capture:true,passive:true})
-  function check(e){
-    if(track?.id===e.pointerId&&swipeIntent(e.clientX-track.x,e.clientY-track.y)!=='pending')cancel()
+  if(!root.host)return
+  let suppress=false,active
+  function release(cancel=false){
+    if(!active)return
+    const {button,ink,at}=active
+    active=null
+    if(cancel){ink.remove();button.removeAttribute('data-pressed');return}
+    const wait=Math.max(0,115-(performance.now()-at))
+    window.setTimeout(()=>{
+      if(active?.button!==button)button.removeAttribute('data-pressed')
+    },wait)
+    window.setTimeout(()=>ink.remove(),420)
   }
-  window.addEventListener('pointermove',check,{passive:true,capture:true})
-  window.addEventListener('pointerup',e=>{
-    check(e)
-    if(track?.id===e.pointerId)track.released=true
-  },true)
-  window.addEventListener('pointercancel',e=>{if(track?.id===e.pointerId)cancel()},true)
-  window.addEventListener('blur',()=>{if(track)cancel()})
-  window.addEventListener('scroll',()=>{if(track&&!track.released)cancel()},true)
-  if(root.host)root.addEventListener('scroll',()=>{if(track&&!track.released)cancel()},true)
-  root.addEventListener('click',e=>{
-    if(!e.detail)return
-    const button=control(e)
-    const blocked=suppress||track&&track.button!==button
-    suppress=false;track=null
-    if(!button)return
-    if(blocked){e.preventDefault();e.stopImmediatePropagation();return}
-    if(e.defaultPrevented||quiet()||!button.animate||button.matches('[aria-current="page"],[aria-pressed="true"],aside .on,[role="button"]'))return
+  root.addEventListener('pointerdown',e=>{
+    if(!e.isPrimary||e.button!==0)return
+    suppress=false
+    release(true)
+    const button=e.target.closest('button:not(:disabled),a[href]')
+    if(!button||quiet()||!button.animate)return
     const b=button.getBoundingClientRect()
-    if(!b.width||!b.height)return
-    const x=e.clientX-b.left,y=e.clientY-b.top
-    const radius=Math.hypot(Math.max(x,b.width-x),Math.max(y,b.height-y))
     const ink=document.createElement('i')
     ink.className='ink'
     ink.setAttribute('aria-hidden','true')
-    presses.set(button,ink)
+    const x=e.clientX-b.left,y=e.clientY-b.top
+    const circle=r=>'circle('+r+'px at '+x+'px '+y+'px)'
+    const radius=Math.hypot(Math.max(x,b.width-x),Math.max(y,b.height-y))
     button.setAttribute('data-pressed','')
     button.append(ink)
-    const circle=r=>'circle('+r+'px at '+x+'px '+y+'px)'
+    active={button,ink,id:e.pointerId,x:e.clientX,y:e.clientY,at:performance.now()}
     ink.animate([
       {clipPath:circle(8),opacity:.44},
       {clipPath:circle(radius*.68),opacity:.26,offset:.34},
       {clipPath:circle(radius),opacity:0}
     ],{duration:380,easing:'ease-out',fill:'forwards'})
-    window.setTimeout(()=>{if(presses.get(button)===ink)button.removeAttribute('data-pressed')},100)
-    window.setTimeout(()=>ink.remove(),410)
+  },{capture:true,passive:true})
+  window.addEventListener('pointermove',e=>{
+    if(active?.id===e.pointerId&&Math.hypot(e.clientX-active.x,e.clientY-active.y)>10)release(true)
+  },{passive:true,capture:true})
+  for(const name of ['pointerup','pointercancel'])window.addEventListener(name,e=>{
+    if(active?.id===e.pointerId)release(name==='pointercancel')
   },true)
-  return cancel
+  window.addEventListener('blur',()=>release(true))
+  root.addEventListener('click',e=>{
+    if(!suppress||!e.detail)return
+    e.preventDefault();e.stopImmediatePropagation();suppress=false
+  },true)
+  return ()=>{release(true);suppress=true}
 }
 
 // One native dialog for all account sheets. Keep the header outside the scroller.
