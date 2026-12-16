@@ -1,12 +1,13 @@
 import React, {useLayoutEffect, useRef} from 'react'
 import {WalletButton as SiteWallet} from '../test/WalletButton'
 import {formatUnits} from '../test/balance'
+import {shouldDismiss} from '../src/fast/geometry'
 import {mount} from './account.js'
 import css from './panel.css?inline'
 import './arena.css'
 
 const panel = mount({
-  css, logo: __INLINE_ICONS__.CryptoArenaLogo,
+  css, shouldDismiss, logo: __INLINE_ICONS__.CryptoArenaLogo,
   openWallet: () => document.querySelector('#root .header .connect').click(),
   qr: async link => (await import('qrcode')).default.toDataURL(link,{width:420,margin:3})
 })

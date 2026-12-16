@@ -1,3 +1,4 @@
+import {feedback,pager,sheetMotion} from './gestures.js'
 import {makeSample,example,slot,anchor,sum} from './sample.js'
 
 const paths = {
@@ -52,7 +53,7 @@ const storeKey='ca.ver01.sample'
 function readSaved(){
   try{return JSON.parse(localStorage.getItem(storeKey))||{}}catch{return {}}
 }
-export function mount({logo,css,openWallet,qr}){
+export function mount({logo,css,openWallet,qr,shouldDismiss}){
   const host=document.createElement('div')
   const root=host.attachShadow({mode:'open'})
   root.innerHTML=`<style>${css}</style><main></main><dialog aria-labelledby="modal-heading"></dialog><div class="toast" role="status" hidden></div>`
@@ -83,17 +84,35 @@ export function mount({logo,css,openWallet,qr}){
     clearTimeout(timer);notice.textContent=s;notice.hidden=false
     timer=setTimeout(()=>notice.hidden=true,2500)
   }
-  function close(){step++;if(dialog.open)dialog.close();document.documentElement.style.overflow=''}
+  const tabKeys=Object.keys(tabs)
+  const suppress=feedback(root)
+  const slides=suppress&&pager(main,dialog,tabKeys,previewTab,nav,suppress)
+  const motion=suppress&&sheetMotion(dialog,shouldDismiss,suppress,()=>step++,finishClose)
+  let overflow=''
+  function finishClose(){
+    motion?.reset()
+    if(dialog.open){
+      dialog.close()
+      document.documentElement.style.overflow=overflow
+    }
+  }
+  function close(immediate=false){
+    if(dialog.open&&motion&&!immediate)return motion.dismiss()
+    step++;finishClose()
+  }
   function sheet(title,body){
-    step++
-    dialog.innerHTML=`<div class="heading"><h2 id="modal-heading">${title}</h2>${act('close','Close')}</div>`+stack(body)
-    if(!dialog.open)dialog.showModal()
-    document.documentElement.style.overflow='hidden'
-    dialog.scrollTop=0
+    step++;slides?.reset()
+    const nested=dialog.open
+    dialog.innerHTML=`<div class="heading"><h2 id="modal-heading">${title}</h2>${act('close','Close')}</div><div class="sheet-content">${stack(body)}</div>`
+    if(!nested){
+      overflow=document.documentElement.style.overflow
+      dialog.showModal()
+      document.documentElement.style.overflow='hidden'
+    }
     dialog.querySelector('button').focus({preventScroll:true})
+    motion?.show(nested)
   }
   dialog.oncancel=e=>{e.preventDefault();close()}
-  dialog.onclick=e=>{if(e.target===dialog){const b=dialog.getBoundingClientRect();if(e.clientY<b.top||e.clientY>b.bottom||e.clientX<b.left||e.clientX>b.right)close()}}
   const matches=x=>{
     if(f.period==='Custom dates')return day(x.t)>=f.from&&day(x.t)<=f.to
     const n={'Today':1,'Last 7 days':7,'Last 30 days':30}[f.period]
@@ -146,7 +165,28 @@ export function mount({logo,css,openWallet,qr}){
       <button class="chip bell ${isSample()&&!read&&prefs.some(Boolean)?'unread':''}" aria-label="Notifications" data-a="alerts">${icon('bell')}</button>
       ${act(walletAction,mark+label+(isSample()||address&&inArena?icon('down'):''),'chip wallet-chip')}</header></div>`
   }
+  function content(){
+    return isSample()?({home,rounds:roundList,round:detail,refs,list,person,ledger,claim,xp:level})[page]():real()
+  }
+  function previewTab(target){
+    // Use the same defaults as nav without mutating the active filters or history.
+    const prev={page,f,q,limit}
+    const el=document.createElement('div')
+    el.className='neighbour'
+    el.setAttribute('aria-hidden','true')
+    el.setAttribute('inert','')
+    try{
+      page=target;f=fresh();q='';limit=0
+      el.innerHTML=content()
+      fill(el)
+      for(const node of el.querySelectorAll('[id]'))node.removeAttribute('id')
+      return el
+    }finally{
+      ;({page,f,q,limit}=prev)
+    }
+  }
   function render(){
+    slides?.reset()
     if(inArena){
       document.title='CryptoArena — Predict'
       main.innerHTML=top()
@@ -157,9 +197,12 @@ export function mount({logo,css,openWallet,qr}){
       '<h1 class="mobile">My Account</h1><h1 class="desktop">'+pages[page]+'</h1>'
     const title=`<div class="title">${mainTitle}${sub?tag('Sample data','fine'):act('arena',icon('back')+'Back to Arena','link mobile')+tag(isSample()?'Sample data · Dec 16, 2026':'BNB Smart Chain','desktop sub')}</div>`
     const sidebar=`<aside><h2>My Account</h2>${Object.entries(pages).filter(([k])=>isSample()||tabs[k]).map(([k,v])=>act(k,v+(page===k?'':arrow),k===page?'on':'')).join('')}<hr><footer>BNB Smart Chain${small(isSample()?'Sample wallet':address?'Wallet connected':'Disconnected')}${act(isSample()?'connect':'sample',isSample()?address?'Show my wallet':'Connect wallet':'View sample')}</footer></aside>`
-    const menu=sub?'':`<nav class="tabs">${Object.entries(tabs).map(([k,v])=>act(k,v,page===k?'on':'')).join('')}</nav>`
+    const index=tabKeys.indexOf(page)
+    const menu=sub?'':`<nav class="tabs" aria-label="Account">${Object.entries(tabs).map(([k,v])=>act(k,v,page===k?'tab-button on':'tab-button')).join('')}<span class="tab-line" style="transform:translate3d(${index*100}%,0,0)"></span></nav>`
+    const body=sub?content():`<div class="tab-area">${menu}<div class="pager" data-index="${index}"><div>${content()}</div></div></div>`
     document.title=pages[page]+' · CryptoArena'
-    main.innerHTML=top()+`<div class="layout">${sidebar}<div>${title+menu}${isSample()?({home,rounds:roundList,round:detail,refs,list,person,ledger,claim,xp:level})[page]():real()}</div></div>`
+    main.innerHTML=top()+`<div class="layout">${sidebar}<div>${title+body}</div></div>`
+    main.querySelector?.('.tabs .on')?.setAttribute('aria-current','page')
     fill()
   }
   function real(){
@@ -322,8 +365,8 @@ export function mount({logo,css,openWallet,qr}){
         '<div class="bar"><i style="width:45%"></i></div><div class="mini"><span>12,000</span><span>13,000</span></div>'+row('550 XP to Level 13',tag('45%','blue'),'levels'))+
       '<p class="center">XP tracks your level and has no cash value.</p>').replace('class="grid"','class="grid rounds"')
   }
-  function fill(){
-    const out=find('#results')
+  function fill(scope=root){
+    const out=scope.querySelector('#results')
     if(!out)return
     let items,draw,summary='',label='',batch=page==='list'?25:10
     const term=query()
@@ -493,13 +536,15 @@ export function mount({logo,css,openWallet,qr}){
       case 'guest':return switchMode(address?'wallet':'guest')
       case 'refresh':close();if(isSample())return toast('Sample balances unchanged');return refresh?.()
       case 'connect':if(address)return switchMode('wallet')
-      case 'native':close();return openWallet()
+      case 'native':close(true);return openWallet()
       case 'privacy':return sheet('Privacy & local data',explain([['Private aliases','Sample names and notification preferences are stored in this browser.'],['Connected wallet','Balance requests use public BNB Smart Chain RPC endpoints. No private keys or signatures are requested by this preview.']])+btn('clearLocal','Clear aliases and settings'))
       case 'clearLocal':return sheet('Clear local preferences?',tag('This resets sample names and alerts only.')+primary('reset','Clear preferences')+btn('close','Cancel'))
       case 'reset':for(const key of Object.keys(aliases))delete aliases[key];prefs.fill(true);close();render();return toast(persist()?'Preferences reset':'Storage unavailable')
     }
   }
-  root.addEventListener('click',e=>{const b=e.target.closest('button[data-a]');if(b)action(b.dataset.a)})
+  root.addEventListener('click',e=>{const b=e.target.closest('button[data-a]');if(!b)return
+    if(b.classList?.contains('tab-button')&&slides?.tap(b.dataset.a))return
+    action(b.dataset.a)})
   root.addEventListener('input',e=>{if(e.target.type==='search'){q=e.target.value;limit=0;fill()}})
   root.addEventListener('change',e=>{
     if(e.target.type!=='checkbox')return

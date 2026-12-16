@@ -128,3 +128,19 @@ test('ver01 starts on the game and only a connected address opens the account',a
   assert.equal(disconnects,1)
   checkArena()
 })
+
+test('account swipe keeps vertical scrolling, interrupted pulls and reversals on the active tab',async()=>{
+  const {swipeIntent,swipeCommit}=await import('../ver01/gestures.js')
+  assert.equal(swipeIntent(5,2),'pending')
+  assert.equal(swipeIntent(18,30),'scroll')
+  assert.equal(swipeIntent(-27,25),'scroll')
+  for(const sign of [-1,1]){
+    assert.equal(swipeIntent(18*sign,5),'swipe')
+    assert.ok(swipeCommit(125*sign,390,0,180,false))
+    assert.ok(swipeCommit(36*sign,390,.7*sign,20,false))
+    assert.ok(!swipeCommit(36*sign,390,.7*sign,200,false))
+    assert.ok(!swipeCommit(10*sign,390,2*sign,2,false))
+    assert.ok(!swipeCommit(170*sign,390,-.9*sign,20,false))
+    assert.ok(!swipeCommit(230*sign,390,1*sign,20,true))
+  }
+})

@@ -1,0 +1,219 @@
+const quiet=()=>window.matchMedia?.('(prefers-reduced-motion: reduce)').matches||document.documentElement.hasAttribute?.('data-still')
+const ease='cubic-bezier(.2,.8,.25,1)'
+const slide=y=>'translate3d(0,'+y+'px,0)'
+const pan=x=>'translate3d('+x+'%,0,0)'
+const ignored='input,textarea,select,a,[contenteditable],.address'
+
+export function swipeIntent(x,y){
+  if(Math.max(Math.abs(x),Math.abs(y))<7)return 'pending'
+  return Math.abs(x)>1.25*Math.abs(y)?'swipe':'scroll'
+}
+export function swipeCommit(delta,width,velocity,age,cancelled){
+  const speed=age<100?velocity*Math.sign(delta):0
+  return !cancelled && speed>-.45 && (Math.abs(delta)>width*.27 || (Math.abs(delta)>24 && speed>.5))
+}
+
+// Shadow DOM retargets the game's document-level button feedback to the host.
+export function feedback(root){
+  if(!root.host)return
+  let suppress=false
+  root.addEventListener('pointerdown',e=>{
+    suppress=false
+    const button=e.target.closest('button:not(:disabled)')
+    if(!button||!e.isPrimary||e.button!==0||quiet()||!button.animate)return
+    const b=button.getBoundingClientRect()
+    const ink=document.createElement('span')
+    ink.className='ink'
+    ink.style.transformOrigin=(e.clientX-b.left)+'px '+(e.clientY-b.top)+'px'
+    button.append(ink)
+    const fx=ink.animate([{transform:'scale(.03)',opacity:.23},{transform:'scale(1)',opacity:0}],{duration:480,easing:ease})
+    fx.onfinish=fx.oncancel=()=>ink.remove()
+  },true)
+  root.addEventListener('click',e=>{
+    if(!suppress||!e.detail)return
+    e.preventDefault();e.stopImmediatePropagation();suppress=false
+  },true)
+  return ()=>{suppress=true}
+}
+
+// One native dialog for all account sheets. Keep the header outside the scroller.
+export function sheetMotion(el,shouldDismiss,suppress,onDismiss,finish){
+  let pull,animation,closing=false
+  function reset(){
+    animation?.cancel()
+    animation=pull=null
+    closing=false
+    el.style.transform=''
+    el.removeAttribute('data-dim')
+  }
+  function moveTo(from,to,ms){
+    animation?.cancel()
+    el.style.transform=slide(to)
+    el.toggleAttribute('data-dim',!to)
+    if(quiet()||from===to||!el.animate){if(closing)finish();return}
+    const fx=animation=el.animate({transform:[slide(from),slide(to)]},{
+      duration:ms,easing:closing?'cubic-bezier(.36,0,.7,.4)':ease
+    })
+    fx.onfinish=()=>{
+      if(animation!==fx)return
+      animation=null
+      if(closing)finish()
+    }
+  }
+  const position=()=>Math.max(0,new DOMMatrixReadOnly(getComputedStyle(el).transform).m42)
+  function dismiss(){
+    if(!el.open||closing)return
+    closing=true;pull=null
+    onDismiss()
+    const y=position()
+    moveTo(y,Math.max(y,window.innerHeight-el.getBoundingClientRect().top+y),170)
+  }
+  function begin(e,p,id){
+    if(closing||e.target===el||e.target.closest(ignored))return
+    if(e.target.closest('.sheet-content')?.scrollTop>1)return
+    pull={id,x:p.clientX,y:p.clientY,last:p.clientY,at:e.timeStamp,speed:0,active:false}
+  }
+  function move(e,p){
+    const d=pull,dy=p.clientY-d.y
+    if(!d.active){
+      const dx=Math.abs(p.clientX-d.x)
+      if(Math.max(Math.abs(dy),dx)<5)return
+      if(dy<=dx||!e.cancelable){pull=null;return}
+      d.active=true;d.base=position()
+      animation?.cancel();animation=null
+      if(d.id>=0&&e.isTrusted)el.setPointerCapture(d.id)
+      suppress()
+    }
+    if(e.cancelable)e.preventDefault()
+    if(e.timeStamp>d.at)d.speed=(p.clientY-d.last)/(e.timeStamp-d.at)
+    d.last=p.clientY;d.at=e.timeStamp
+    d.dy=Math.max(0,d.base+dy)
+    el.style.transform=slide(d.dy)
+  }
+  function end(e,cancelled){
+    const d=pull;pull=null
+    if(!d?.active)return
+    if(shouldDismiss(d.dy,d.speed,e.timeStamp-d.at,cancelled))dismiss()
+    else moveTo(d.dy,0,205)
+  }
+  el.addEventListener('touchstart',e=>{
+    if(e.touches.length===1)begin(e,e.touches[0],-1)
+    else end(e,true)
+  },{passive:true})
+  el.addEventListener('touchmove',e=>{
+    if(pull?.id===-1&&e.touches.length===1)move(e,e.touches[0])
+  },{passive:false})
+  for(const name of ['touchend','touchcancel'])el.addEventListener(name,e=>end(e,name==='touchcancel'))
+  el.addEventListener('pointerdown',e=>{
+    if(e.pointerType!=='touch'&&e.isPrimary&&e.button===0)begin(e,e,e.pointerId)
+  })
+  window.addEventListener('pointermove',e=>{if(pull?.id===e.pointerId)move(e,e)})
+  for(const name of ['pointerup','pointercancel'])window.addEventListener(name,e=>{
+    if(pull?.id===e.pointerId)end(e,name==='pointercancel')
+  })
+  el.addEventListener('click',e=>{
+    if(closing){e.preventDefault();e.stopImmediatePropagation();return}
+    if(e.target!==el)return
+    const b=el.getBoundingClientRect()
+    if(e.clientY<b.top||e.clientY>b.bottom||e.clientX<b.left||e.clientX>b.right)dismiss()
+  },true)
+  return {reset,dismiss,show(nested){reset();moveTo(nested?14:el.offsetHeight,0,220)}}
+}
+
+// Render one inert neighbour on direction lock. Pointer moves only translate layers.
+export function pager(main,dialog,keys,preview,commit,suppress){
+  let drag,run
+  function reset(){
+    drag=null
+    if(!run)return
+    const {view,current,other,bar,index,animations}=run
+    run=null
+    for(const a of animations)a.cancel()
+    other?.remove()
+    view.classList.remove('moving')
+    current.style.transform=''
+    bar.style.transform=pan(index*100)
+  }
+  function start(){
+    const view=main.querySelector('.pager')
+    if(!view||dialog.open||!view.offsetWidth||!main.querySelector('.tabs').offsetWidth)return false
+    const index=Number(view.dataset.index)
+    run={view,current:view.firstElementChild,bar:main.querySelector('.tab-line'),index,width:view.offsetWidth,animations:[]}
+    view.classList.add('moving')
+    return true
+  }
+  function draw(delta,target){
+    const r=run,dir=Math.sign(target-r.index)
+    if(target!==r.target){
+      r.other?.remove()
+      r.target=target;r.dir=dir;r.other=null
+      if(keys[target]){
+        r.other=preview(keys[target])
+        r.other.style.top=Math.max(0,-r.view.getBoundingClientRect().top)+'px'
+        r.view.append(r.other)
+      }
+    }
+    const progress=Math.min(1,Math.abs(delta)/r.width)
+    r.offset=-dir*(r.other?progress:progress*.13)*100
+    r.current.style.transform=pan(r.offset)
+    if(r.other)r.other.style.transform=pan(r.offset+dir*100)
+    r.bar.style.transform=pan(r.index*100-(target-r.index)*dir*r.offset)
+  }
+  function settle(change){
+    const r=run
+    const done=()=>{
+      if(run!==r)return
+      reset()
+      if(change)commit(keys[r.target])
+    }
+    if(quiet()||!r.current.animate)return done()
+    const offset=change?-r.dir*100:0
+    const duration=Math.round(145+Math.abs(offset-r.offset)*1.25)
+    function play(node,to){
+      const from=node.style.transform
+      node.style.transform=pan(to)
+      const fx=node.animate({transform:[from,node.style.transform]},{duration,easing:ease})
+      r.animations.push(fx)
+      return fx
+    }
+    if(r.other)play(r.other,offset+100*r.dir)
+    play(r.bar,100*(change?r.target:r.index))
+    play(r.current,offset).onfinish=done
+  }
+  main.addEventListener('pointerdown',e=>{
+    if(!e.isPrimary){if(drag)reset();return}
+    if(run||dialog.open||e.button!==0||e.target.closest(ignored)||!e.target.closest('.tab-area'))return
+    drag={id:e.pointerId,x:e.clientX,y:e.clientY,last:e.clientX,at:e.timeStamp,speed:0}
+  })
+  window.addEventListener('pointermove',e=>{
+    const d=drag
+    if(!d||d.id!==e.pointerId)return
+    const dx=e.clientX-d.x
+    if(!run){
+      const intent=swipeIntent(dx,e.clientY-d.y)
+      if(intent==='pending')return
+      if(intent!=='swipe'||!start()){drag=null;return}
+      suppress()
+      if(e.isTrusted)main.setPointerCapture(e.pointerId)
+    }
+    if(e.timeStamp>d.at)d.speed=(e.clientX-d.last)/(e.timeStamp-d.at)
+    d.at=e.timeStamp;d.last=e.clientX
+    draw(dx,run.index-(dx>0?1:-1))
+  },{passive:true})
+  for(const name of ['pointerup','pointercancel','lostpointercapture'])window.addEventListener(name,e=>{
+    const d=drag
+    if(!d||d.id!==e.pointerId)return
+    if(name==='lostpointercapture'&&e.composedPath()[0]!==main)return
+    drag=null
+    if(run)settle(!!run.other&&swipeCommit(d.last-d.x,run.width,d.speed,e.timeStamp-d.at,name!=='pointerup'))
+  })
+  window.addEventListener('resize',()=>{if(run&&run.width!==run.view.offsetWidth)reset()})
+  return {reset,tap(key){
+    reset()
+    if(quiet()||!start())return false
+    const target=keys.indexOf(key)
+    if(target===run.index){reset();return true}
+    draw(0,target);settle(true)
+    return true
+  }}
+}
