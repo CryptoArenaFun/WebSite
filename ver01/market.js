@@ -119,6 +119,20 @@ export function createPractice({load=fetchCandles,clock=()=>performance.now(),sa
       notify()
     }finally{busy=false}
   }
+  // A public open is display data only. It never creates or settles a position.
+  let quote
+  function opening(t){
+    if(!Number.isFinite(t)||t!==time(roundId(now())))return Promise.resolve()
+    if(quote?.t!==t||clock()>=quote.retryAt){
+      const request={t,retryAt:Infinity}
+      quote=request
+      request.promise=Promise.resolve().then(()=>load(t,1)).then(([bar])=>{
+        if(bar.t!==t||!Number.isFinite(bar.open)||bar.open<=0)throw Error('Missing open')
+        return bar.open
+      }).catch(()=>{request.retryAt=clock()+15000})
+    }
+    return quote.promise
+  }
   function issue(pick){
     if(!enabled||!ready||error||!fresh())return 'Waiting for Binance. Please retry.'
     if(!pick||!['Up','Down'].includes(pick.side)||!Number.isSafeInteger(pick.entry)||pick.entry<1)return 'Enter a positive amount with up to two decimals.'
@@ -135,7 +149,7 @@ export function createPractice({load=fetchCandles,clock=()=>performance.now(),sa
     return ''
   }
   return {
-    rounds,claims,balance,issue,enter,now,claimed,
+    rounds,claims,balance,issue,enter,now,claimed,opening,
     payout:(side,entry)=>pool(side==='UP'?'Up':'Down',entry).payout,
     get ready(){return ready},get error(){return error},get enabled(){return enabled},
     get resume(){return saved.enabled===true},

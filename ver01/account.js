@@ -201,7 +201,7 @@ export function mount({logo,css,openWallet,qr,shouldDismiss,book=createPractice(
   }
   function content(){
     if(isSample()&&!book.ready&&['home','rounds','round','claim','xp'].includes(page)){
-      return stack(walletInfo()+card(heading(book.error?'Market data unavailable':'Loading Binance prices…')+
+      return stack((page==='rounds'?liveCard():'')+walletInfo()+card(heading(book.error?'Market data unavailable':'Loading Binance prices…')+
         '<p>Waiting for BTC/USDT candles. Results and balances stay pending until prices are available.</p>'+btn('retryMarket','Retry','full')))
     }
     return isSample()?({home,rounds:roundList,round:detail,refs,list,person,ledger,claim,xp:level})[page]():real()
@@ -254,6 +254,7 @@ export function mount({logo,css,openWallet,qr,shouldDismiss,book=createPractice(
     main.innerHTML=top()+`<div class="layout">${body}</div>`+dock
     main.querySelector?.('.tabs .on')?.setAttribute('aria-current',sub?'location':'page')
     fill()
+    if(page==='rounds')updateLive()
   }
   // The account feed is not live yet. Never treat missing values as zero or
   // substitute the sample wallet's numbers, invitations or transactions.
@@ -268,7 +269,7 @@ export function mount({logo,css,openWallet,qr,shouldDismiss,book=createPractice(
         small('Round and referral data are not connected yet.'))+
       sample+act('privacy','Privacy & local data','link full'))
     const intro=(symbol,title,description)=>'<div class="section-intro"><span class="section-icon">'+icon(symbol)+'</span><div><h2>'+title+'</h2>'+small(description)+'</div></div>'
-    if(page==='rounds')return stack(
+    if(page==='rounds')return stack(liveCard()+
       card(intro('history','Round Performance','BTC/USDT · 15 min · Binance Spot')+'<hr>'+metrics('Rounds','Wins','Win rate'))+
       card(heading('Round History',unavailable)+'<p>Personal round history is not connected yet. The sample shows entries, results and settlements.</p><hr>'+
         row('How to verify a round','','roundGuide'))+sample)
@@ -331,14 +332,43 @@ export function mount({logo,css,openWallet,qr,shouldDismiss,book=createPractice(
   const coin='<span class="align"><span class="coin">₿</span><span><h3>BTC/USDT</h3>'+small('Binance Spot · 15m')+'</span></span>'
   const output='<div class="feed" id="results"></div>'
   const pickSide=r=>tag(r.side,r.side==='Up'?'green':'red')
+  function countdown(end){
+    const left=Math.max(0,Math.ceil((end-book.now())/1000))
+    return left?String(Math.floor(left/60)).padStart(2,'0')+':'+String(left%60).padStart(2,'0'):'Awaiting result'
+  }
+  function liveCard(){
+    const current=roundId(book.now()),t=time(current)
+    const head=row(coin,tag('● LIVE','badge'))
+    const entry=isSample()&&rounds.find(r=>r.id===current&&r.manual)
+    const body=Number.isFinite(t)?head+
+      row('#'+current+' · '+period(t)+' UTC','<b data-timer="'+(t+slot)+'">'+countdown(t+slot)+'</b>')+
+      '<hr>'+row(entry?pickSide(entry)+' '+usd(entry.entry):'Price to beat',
+        (entry?'Beat ':'')+'<b data-open="'+t+'">'+(entry?.open?'$'+num(entry.open):'—')+'</b>'+(entry?' '+arrow:'')):
+      row(coin,tag('Syncing…'))
+    return '<section class="card" data-live="'+t+'">'+(entry?act('round:'+current,body,'full'):body)+'</section>'
+  }
+  function updateLive(){
+    const live=main.querySelector?.('[data-live]')
+    if(!live)return
+    const t=time(roundId(book.now()))
+    if(live.dataset.live!==String(t))live.outerHTML=liveCard()
+    const price=main.querySelector('[data-open]')
+    if(!price||price.textContent!=='—'||price.dataset.loading)return
+    price.dataset.loading='true'
+    book.opening(t).then(open=>{
+      delete price.dataset.loading
+      if(open&&price.isConnected&&time(roundId(book.now()))===t)price.textContent='$'+num(open)
+    })
+  }
   function roundList(){
     return grid(heading('Round History',dates(true))+controls(search('Search round ID')+pick('status',f.status))+output,
-      (book.error?card('<p>Binance unavailable. Settlement is pending.</p>'+btn('retryMarket','Retry')):'')+
+      liveCard()+(book.error?card('<p>Binance unavailable. Settlement is pending.</p>'+btn('retryMarket','Retry')):'')+
       card(heading('Market data')+'<p>Binance Spot · 15m UTC. Practice entries use simulated funds. Earlier picks are examples.</p>'))
       .replace('<div class="grid">','<div class="grid rounds">')
   }
   function roundLine(r){
-    const result=r.close==null?'<b data-timer="'+(r.status==='Queued'?r.t:r.t+slot)+'">—</b>':cash(r.pl,true)
+    const deadline=r.status==='Queued'?r.t:r.t+slot
+    const result=r.close==null?'<b data-timer="'+deadline+'">'+countdown(deadline)+'</b>':cash(r.pl,true)
     return line('round:'+r.id,'#'+r.id,result,
       period(r.t)+(r.close==null&&r.open?small('Beat $'+num(r.open)):''),r.status+(r.claim?' · '+r.claim:''),'<span class="middle">'+r.side+small(usd(r.entry))+'</span>')
   }
@@ -700,9 +730,9 @@ export function mount({logo,css,openWallet,qr,shouldDismiss,book=createPractice(
   },true)
   setInterval(()=>{
     if(inArena)return
+    if(page==='rounds')updateLive()
     for(const timer of root.querySelectorAll?.('[data-timer]')||[]){
-      const left=Math.max(0,Math.ceil((Number(timer.dataset.timer)-book.now())/1000))
-      timer.textContent=left?String(Math.floor(left/60)).padStart(2,'0')+':'+String(left%60).padStart(2,'0'):'Awaiting result'
+      timer.textContent=countdown(Number(timer.dataset.timer))
     }
   },1000)
   book.subscribe(()=>{
