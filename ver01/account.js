@@ -226,13 +226,17 @@ export function mount({logo,css,openWallet,qr,shouldDismiss,book=createPractice(
       restore(prev)
     }
   }
+  // One set of destinations, shown as tabs on phones and a sidebar on desktop.
+  function accountMenu(){
+    const active=group[page]||page
+    const buttons=Object.entries(tabs).map(([k,label])=>
+      act(k,label+(k===active?'':arrow),k===active?'tab-button on':'tab-button')).join('')
+    return `<nav class="tabs" aria-label="Account"><h2>My Account</h2>${buttons}<span class="tab-line" style="transform:translate3d(${tabKeys.indexOf(active)*100}%,0,0)"></span></nav>`
+  }
   function surface(){
-    const sub=!tabs[page]
-    const title=`<div class="title"><h1>${sub?pages[page]:'My Account'}</h1></div>`
-    const index=tabKeys.indexOf(page)
-    const menu=sub?'':`<nav class="tabs" aria-label="Account">${Object.entries(tabs).map(([k,v])=>act(k,v,page===k?'tab-button on':'tab-button')).join('')}<span class="tab-line" style="transform:translate3d(${index*100}%,0,0)"></span></nav>`
-    const body=sub?content():`<div class="tab-area">${menu}<div class="pager" data-index="${index}"><div>${content()}</div></div></div>`
-    return title+body
+    if(!tabs[page])return '<div class="title"><h1>'+pages[page]+'</h1></div>'+content()
+    const title=`<div class="title"><h1><span class="mobile-title">My Account</span><span class="desktop-title">${pages[page]}</span></h1></div>`
+    return title+`<div class="tab-area">${accountMenu()}<div class="pager" data-index="${tabKeys.indexOf(page)}"><div>${content()}</div></div></div>`
   }
   function render(){
     slides?.reset()
@@ -245,10 +249,10 @@ export function mount({logo,css,openWallet,qr,shouldDismiss,book=createPractice(
     const returnAction=sub?'back':'arena'
     const returnLabel='Back to '+(sub&&routes.previous()?.mode!=='arena'?pages[previous().page]:'Arena')
     const dock='<div class="return-dock">'+act(returnAction,icon('back')+returnLabel,'return-link')+'</div>'
-    const body=sub?'<div class="detail-view"><div>'+surface()+'</div></div>':surface()
+    const body=sub?accountMenu()+'<div class="detail-view"><div>'+surface()+'</div></div>':surface()
     document.title=pages[page]+' · CryptoArena'
     main.innerHTML=top()+`<div class="layout">${body}</div>`+dock
-    main.querySelector?.('.tabs .on')?.setAttribute('aria-current','page')
+    main.querySelector?.('.tabs .on')?.setAttribute('aria-current',sub?'location':'page')
     fill()
   }
   // The account feed is not live yet. Never treat missing values as zero or
@@ -670,7 +674,11 @@ export function mount({logo,css,openWallet,qr,shouldDismiss,book=createPractice(
     }
   }
   root.addEventListener('click',e=>{const b=e.target.closest('button[data-a]');if(!b)return
-    if(b.classList?.contains('tab-button')&&(page===b.dataset.a||slides?.tap(b.dataset.a)))return
+    if(b.classList?.contains('tab-button')){
+      if(page===b.dataset.a)return
+      if(!tabs[page]&&routes.previous()?.page===b.dataset.a)return back()
+      if(slides?.tap(b.dataset.a))return
+    }
     action(b.dataset.a)})
   root.addEventListener('input',e=>{if(e.target.type==='search'){q=e.target.value;limit=0;fill()}})
   root.addEventListener('change',e=>{
