@@ -6,9 +6,6 @@ interface Practice {
   readonly ready:boolean;
   tick(ms:number,delta:number):void;
   balance():number;
-  slots(ms:number):{id:number;pick?:{side:'Up'|'Down';entry:number}}[];
-  roundPair(ms:number):string;
-  viewRound(id:number):void;
   payout(side:'UP'|'DOWN',entry:number):number;
   subscribe(listener:()=>void):()=>void;
   snapshot():number;
