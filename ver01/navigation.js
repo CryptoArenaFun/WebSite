@@ -34,7 +34,7 @@ export function navigation(win, capture, display) {
     write(replace)
   }
   function travel(to){
-    if(pending||to<0||to===index)return
+    if(pending||to<0||to===index)return false
     if(browser){
       try{
         // A browser can evict older entries during a long session.
@@ -42,14 +42,15 @@ export function navigation(win, capture, display) {
           const next=trail[to]
           arrive(to,next)
           write(true)
-          return
+          return true
         }
         pending=true
         browser.go(to-index)
-        return
+        return true
       }catch{pending=false;browser=null}
     }
     arrive(to)
+    return true
   }
   function arrive(to,fallback){
     pending=false

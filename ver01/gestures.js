@@ -65,12 +65,10 @@ export function feedback(root){
     presses.set(button,ink)
     button.setAttribute('data-pressed','')
     button.append(ink)
-    const circle=r=>'circle('+r+'px at '+x+'px '+y+'px)'
-    ink.animate([
-      {clipPath:circle(8),opacity:.44},
-      {clipPath:circle(radius*.68),opacity:.26,offset:.34},
-      {clipPath:circle(radius),opacity:0}
-    ],{duration:380,easing:'ease-out',fill:'forwards'})
+    const diameter=radius*2.2
+    ink.setAttribute('style','--diameter:'+diameter+'px;--left:'+(x-diameter/2)+'px;--top:'+(y-diameter/2)+'px')
+    ink.animate([{opacity:.44},{opacity:.26,offset:.34},{opacity:0}],
+      {duration:380,easing:'ease-out',fill:'forwards'})
     window.setTimeout(()=>{if(presses.get(button)===ink)button.removeAttribute('data-pressed')},140)
     window.setTimeout(()=>ink.remove(),410)
   },true)
@@ -162,25 +160,38 @@ export function sheetMotion(el,shouldDismiss,suppress,onDismiss,finish){
 }
 
 // Render one inert neighbour on direction lock. Pointer moves only translate layers.
-export function pager(main,dialog,keys,preview,commit,suppress,back){
+export function pager(main,dialog,keys,preview,commit,suppress,back,previous){
   let drag,run
   function reset(){
     drag=null
     if(!run)return
-    const {view,current,other,bar,index,animations}=run
+    const {view,current,other,bar,index,animations,game,refresh}=run
     run=null
     for(const a of animations)a.cancel()
+    if(game){
+      delete document.body.dataset.peek
+      game.style.transform=''
+      game.style.removeProperty('--peek-bottom')
+      game.scrollTop=0
+    }
     other?.remove()
     view.classList.remove('moving')
     current.style.transform=''
     if(bar)bar.style.transform=pan(index*100)
+    if(refresh)queueMicrotask(()=>{if(current.isConnected)refresh()})
   }
   function start(detail=false){
-    const view=main.querySelector(detail?'.detail-view':'.pager')
-    if(!view||dialog.open||!view.offsetWidth)return false
+    const local=main.querySelector(detail?'.detail-view':'.pager')
+    if(!local||dialog.open||!local.offsetWidth)return false
     if(detail?window.innerWidth>=960:!main.querySelector('.tabs').offsetWidth)return false
-    const index=detail?0:Number(view.dataset.index)
-    run={view,current:view.firstElementChild,detail,bar:detail?null:main.querySelector('.tab-line'),index,width:view.offsetWidth,animations:[]}
+    // A clipped card strip cannot represent a different header/scroll position.
+    const prior=detail?previous():null
+    const game=prior?.mode==='arena'?document.getElementById('root'):null
+    const whole=!!(game||window.scrollY||prior?.y)
+    const view=whole?main:local
+    const index=detail?0:Number(local.dataset.index)
+    const bar=detail||whole?null:main.querySelector('.tab-line')
+    run={view,current:view.firstElementChild,whole,game,y:prior?.y||0,detail,bar,index,width:view.offsetWidth,animations:[]}
     view.classList.add('moving')
     return true
   }
@@ -190,25 +201,47 @@ export function pager(main,dialog,keys,preview,commit,suppress,back){
       r.other?.remove()
       r.target=target;r.dir=dir;r.other=null
       if(r.detail||keys[target]){
-        r.other=preview(r.detail?null:keys[target])
-        if(!r.detail)r.other.style.top=Math.max(0,-r.view.getBoundingClientRect().top)+'px'
+        r.other=preview(r.detail?null:keys[target],r.whole)
         r.view.append(r.other)
+        if(r.game){
+          // Reuse the mounted chart rather than previewing an unrelated account tab.
+          document.body.dataset.peek=''
+          r.game.style.transform=pan(-100)
+          r.game.scrollTop=r.y
+          // The translated root becomes the containing block for its fixed footer.
+          r.game.style.setProperty('--peek-bottom',-r.game.scrollTop+'px')
+        }
+        if(r.whole){
+          const y=r.game?r.game.scrollTop:Math.min(r.y,Math.max(0,r.other.offsetHeight-window.innerHeight))
+          r.other.style.top=(window.scrollY-y)+'px'
+        }
       }
     }
     const progress=Math.min(1,Math.abs(delta)/r.width)
     r.offset=-dir*(r.other?progress:progress*.13)*100
     r.current.style.transform=pan(r.offset)
     if(r.other)r.other.style.transform=pan(r.offset+dir*100)
+    if(r.game)r.game.style.transform=r.other.style.transform
     if(r.bar)r.bar.style.transform=pan(r.index*100-(target-r.index)*dir*r.offset)
   }
   function settle(change,after){
     const r=run
     const done=()=>{
       if(run!==r)return
+      if(change&&r.detail){
+        // history.go is asynchronous. Keep the destination painted until display()
+        // replaces both layers in one render, including on slow webviews.
+        r.waiting=true
+        if(back()===false)reset()
+        return
+      }
       reset()
-      if(change){if(r.detail)back();else commit(keys[r.target]);after?.()}
+      if(change){commit(keys[r.target]);after?.()}
     }
-    if(quiet()||!r.current.animate)return done()
+    if(quiet()||!r.current.animate){
+      if(change)draw(-r.dir*r.width,r.target)
+      return done()
+    }
     const offset=change?-r.dir*100:0
     const duration=Math.round(145+Math.abs(offset-r.offset)*1.25)
     function play(node,to){
@@ -219,6 +252,7 @@ export function pager(main,dialog,keys,preview,commit,suppress,back){
       return fx
     }
     if(r.other)play(r.other,offset+100*r.dir)
+    if(r.game)play(r.game,offset+100*r.dir)
     if(r.bar)play(r.bar,100*(change?r.target:r.index))
     play(r.current,offset).onfinish=done
   }
@@ -253,7 +287,12 @@ export function pager(main,dialog,keys,preview,commit,suppress,back){
     if(run)settle(!!run.other&&(!d.detail||d.last>d.x)&&swipeCommit(d.last-d.x,run.width,d.speed,e.timeStamp-d.at,name!=='pointerup'))
   })
   window.addEventListener('resize',()=>{if(run&&run.width!==run.view.offsetWidth)reset()})
-  return {reset,tap(key,after){
+  return {reset,defer(fn){
+    if(!run)return false
+    run.refresh=fn
+    return true
+  },tap(key,after){
+    if(run?.waiting)return true
     reset()
     if(quiet()||!start())return false
     const target=keys.indexOf(key)

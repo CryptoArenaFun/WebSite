@@ -34,7 +34,13 @@ export function startFeedback() {
     const ink = document.createElement('span');
     ink.className='wave';
     ink.ariaHidden='true';
-    Object.assign(ink.style, rippleBox(e.clientX,e.clientY,size,button.offsetWidth,button.offsetHeight,button.clientLeft,button.clientTop));
+    const box = rippleBox(e.clientX,e.clientY,size,button.offsetWidth,button.offsetHeight,button.clientLeft,button.clientTop);
+    if (tapOnly) {
+      // Keep the feathered mask fixed to the control as the wave expands inside it.
+      ink.style.setProperty('--diameter',box.width);
+      ink.style.setProperty('--left',box.left);
+      ink.style.setProperty('--top',box.top);
+    } else Object.assign(ink.style,box);
     const at = performance.now();
     const controller = new AbortController();
     const {signal} = controller;

@@ -1,3 +1,9 @@
+/* Shared across the game and account shadow tree. Fade the ink, never the label. */
+body{
+  --tap-edges:linear-gradient(to right,transparent,#000 min(10px,22%),#000 max(78%,100% - 10px),transparent),
+              linear-gradient(transparent,#000 min(7px,30%),#000 max(70%,100% - 7px),transparent);
+  --tap-light:radial-gradient(circle closest-side,currentColor 0%,transparent 100%);
+}
 body[data-panel]{background:#0e1722}
 body[data-panel] #root{position:fixed;inset:0;visibility:hidden;pointer-events:none;overflow:hidden}
 body[data-panel] #root dialog.wa[open]{visibility:visible;pointer-events:auto}
@@ -24,8 +30,10 @@ html{scrollbar-gutter:stable}
 }
 
 /* Keep the chart measured, but hide even its explicitly visible price labels. */
-body[data-panel] #root .shell>:not(.header){visibility:hidden!important;opacity:0;pointer-events:none}
-body[data-panel] #root .shell>:not(.header) *{visibility:hidden!important;pointer-events:none!important}
+body[data-panel][data-peek] #root{visibility:visible;padding-top:49px;box-sizing:border-box}
+body[data-panel][data-peek] #root .predict-dock{bottom:var(--peek-bottom,0px)}
+body[data-panel]:not([data-peek]) #root .shell>:not(.header){visibility:hidden!important;opacity:0;pointer-events:none}
+body[data-panel]:not([data-peek]) #root .shell>:not(.header) *{visibility:hidden!important;pointer-events:none!important}
 
 /* The visible game, wallet picker and account share one close affordance. */
 #root .rr-sheet header button[aria-label="Close"],
@@ -54,7 +62,14 @@ body[data-panel] #root .shell>:not(.header) *{visibility:hidden!important;pointe
 #root .wa-row[href][data-pressed]{background:#29415a;filter:brightness(1.2)}
 @media(prefers-reduced-motion:no-preference){
   #root button:enabled[data-pressed]{transform:scale(.966);filter:brightness(1.2);transition-duration:55ms}
-  #root button>.wave{opacity:.28;animation-duration:280ms;z-index:2}
+  #root button>.wave{
+    inset:0;border-radius:inherit;overflow:hidden;color:white;background:none;animation:none;opacity:.28;z-index:2;
+    -webkit-mask:var(--tap-edges);-webkit-mask-composite:source-in;mask:var(--tap-edges);mask-composite:intersect
+  }
+  #root button>.wave::before{
+    content:"";position:absolute;left:var(--left);top:var(--top);width:var(--diameter);height:var(--diameter);
+    background:var(--tap-light);animation:tap-expand 280ms cubic-bezier(.2,0,0,1) both
+  }
   #root button>.wave.fade{opacity:0}
   #root .wa-row[href]{transition:transform 130ms ease-out}
   #root .wa-row[href][data-pressed]{transform:scale(.972)}
@@ -81,4 +96,19 @@ body[data-panel] #root .shell>:not(.header) *{visibility:hidden!important;pointe
 #root .amount-input:has(input[readonly]){cursor:default}
 @media(prefers-reduced-motion:reduce){
   #root button:enabled[data-pressed]{filter:brightness(1.25);transition:none}
+}
+
+/* The disclosure label stays still. Only its tint, arrow and contents change. */
+#root .pool .pool-heading:enabled[data-pressed]{transform:none;filter:none;color:#b9daff}
+#root .pool-heading>.wave:not(.fade){opacity:.06}
+#root .pool[data-expanded]{display:grid;grid-template-columns:minmax(0,1fr);grid-template-rows:auto 1fr}
+#root .pool[data-expanded=false]{grid-template-rows:auto 0fr;row-gap:0}
+#root .pool-details{min-height:0;overflow:hidden}
+#root .pool-details>*{flex-shrink:0}
+#root .pool-details[aria-hidden=true]{visibility:hidden}
+@media(prefers-reduced-motion:no-preference){
+  #root .pool[data-expanded]{transition:grid-template-rows 190ms ease-in-out,row-gap 190ms ease-in-out}
+  #root .pool-heading:enabled{transition:color 120ms ease-out}
+  #root .pool-heading .icon{transition:transform 170ms ease-in-out}
+  #root .pool-details[aria-hidden=true]{transition:visibility 0s 190ms}
 }
