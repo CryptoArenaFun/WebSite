@@ -38,11 +38,19 @@ header .brand{white-space:nowrap}
 .tabs{position:relative;border-bottom:1px solid var(--line);margin:0 4px 12px;gap:0}
 .tab-line{position:absolute;bottom:-1px;left:0;height:3px;width:25%;background:#0864ff;pointer-events:none}
 .pager{position:relative}
-.pager.moving{overflow:hidden;overflow:clip;user-select:none;overflow-anchor:none}
-.pager.moving>div{will-change:transform}
-.neighbour{position:absolute;left:0;width:100%;pointer-events:none}
+main.moving{position:relative;min-height:100dvh}
+main.moving,.detail-view.moving,.pager.moving{overflow:hidden;overflow:clip;user-select:none;overflow-anchor:none}
+main.moving>.page-body,main.moving>.neighbour,.detail-view.moving>div,.pager.moving>div{will-change:transform}
+.neighbour{position:absolute;top:0;left:0;width:100%;pointer-events:none}
 button,a{position:relative;transition:transform 155ms cubic-bezier(.15,.8,.25,1.22),filter 140ms}
-.ink{display:block;position:absolute;top:0;bottom:0;left:0;right:0;pointer-events:none;background:#cbe4ff;border-radius:inherit;opacity:0;z-index:2}
+.ink{display:block;position:absolute;top:0;bottom:0;left:0;right:0;pointer-events:none;color:#cbe4ff;border-radius:inherit;opacity:0;z-index:2;overflow:hidden;
+  -webkit-mask:var(--tap-edges);-webkit-mask-composite:source-in;mask:var(--tap-edges);mask-composite:intersect
+}
+.ink::before{
+  content:"";position:absolute;left:var(--left);top:var(--top);width:var(--diameter);height:var(--diameter);
+  background:var(--tap-light);animation:spread 300ms cubic-bezier(.2,0,0,1) both
+}
+@keyframes spread{from{transform:scale(.06)}to{transform:scale(1)}}
 @media(prefers-reduced-motion:no-preference){
   button[data-pressed],a[data-pressed]{transform:scale(.966);transition-duration:55ms;filter:brightness(1.23)}
   header .chip[data-pressed]{transform:none;background:#263e56;border-color:#629ede;box-shadow:inset 0 0 0 1px #629ede3d}
@@ -185,8 +193,9 @@ h2{font-size:19px}h3{font-size:17px}.link,.btn{font-size:14px}
 
 /* Subpages own the right swipe. The main tab strip keeps both directions. */
 .detail-view{position:relative}
-.detail-view.moving{overflow:hidden;overflow:clip;user-select:none;overflow-anchor:none}
-.detail-view.moving>div{will-change:transform}
+/* The destination can be taller than a short source page. */
+.detail-view.moving{min-height:calc(100dvh - 49px)}
+.pager.moving{min-height:calc(100dvh - 145px)}
 .detail-view.moving>div:first-child{position:relative;z-index:1;background:var(--bg);box-shadow:-6px 0 16px #02091155}
 .return-dock{display:none}
 @media(min-width:960px){.detail-view>div>.stack{max-width:900px}}

@@ -232,9 +232,12 @@ test('ver01 separates real wallets from preview funds and account history',async
   assert.equal(demo.book.rounds[0].side,'Down')
   painting=false
   nextView()
-  assert.match(dialog.innerHTML,/Practice entry queued/)
+  assert.equal(dialog.open,false)
+  checkArena()
+  assert.match(main.innerHTML,/practiceAccount/)
   assert.equal(demo.book.rounds.length,249)
-  press('practiceRounds')
+  press('practiceAccount')
+  press('rounds')
   assert.match(main.innerHTML,/Current round.*#128457.*Not entered/)
   assert.doesNotMatch(main.innerHTML,/Earlier picks are examples|round-pair/)
   assert.match(results.innerHTML,/#128458.*Next · Entered/)
@@ -518,4 +521,38 @@ test('press feedback starts at activation and cancelled scrolls and swipes stay 
   fire('click')
   assert.equal(pressed,2)
   assert.equal(waves,1)
+})
+
+test('a completed back swipe holds the destination until browser history arrives',async t=>{
+  const {pager}=await import('../ver01/gestures.js')
+  const listeners={}
+  const listen=(name,fn)=>listeners[name]=fn
+  const before=Object.getOwnPropertyDescriptor(globalThis,'window')
+  Object.defineProperty(globalThis,'window',{configurable:true,value:{
+    innerWidth:390,innerHeight:844,scrollY:160,addEventListener:listen,matchMedia:()=>({matches:true})
+  }})
+  t.after(()=>{if(before)Object.defineProperty(globalThis,'window',before);else delete globalThis.window})
+  const current={style:{}}
+  const dest={style:{},offsetHeight:1200,remove(){this.removed=true}}
+  const main={firstElementChild:current,offsetWidth:390,querySelector:()=>({offsetWidth:368}),
+    classList:{add(){},remove(){}},addEventListener:listen,append(node){assert.equal(node,dest)}}
+  let requested=0
+  const slides=pager(main,{},[],(target,whole)=>{
+    assert.equal(target,null)
+    assert.equal(whole,true)
+    return dest
+  },assert.fail,()=>{},()=>{requested++;return true},()=>({y:240}))
+  const event={isPrimary:true,button:0,pointerId:1,clientX:12,clientY:100,
+    target:{closest:s=>s==='.detail-view'},timeStamp:0}
+  listeners.pointerdown(event)
+  listeners.pointermove({...event,clientX:245,timeStamp:130})
+  listeners.pointerup({...event,clientX:245,timeStamp:145})
+  assert.equal(requested,1)
+  assert.equal(dest.style.top,'-80px')
+  assert.equal(dest.style.transform,'translate3d(0%,0,0)')
+  assert.equal(current.style.transform,'translate3d(100%,0,0)')
+  assert.ok(!dest.removed)
+  slides.reset()
+  assert.equal(dest.removed,true)
+  assert.equal(current.style.transform,'')
 })

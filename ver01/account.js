@@ -106,7 +106,7 @@ export function mount({logo,css,openWallet,qr,shouldDismiss,afterTap=(_,show)=>s
   const routes=navigation(window,capture,display)
   const tabKeys=Object.keys(tabs)
   const suppress=feedback(root)
-  const slides=suppress&&pager(main,dialog,tabKeys,previewTab,nav,suppress,back)
+  const slides=suppress&&pager(main,dialog,tabKeys,previewTab,nav,suppress,back,previous)
   const motion=suppress&&sheetMotion(dialog,shouldDismiss,suppress,()=>step++,finishClose)
   let overflow=''
   function finishClose(sync=true){
@@ -181,7 +181,7 @@ export function mount({logo,css,openWallet,qr,shouldDismiss,afterTap=(_,show)=>s
     const same=!inArena&&target===page&&next.id===id&&next.user===user&&next.scoped===scoped
     routes.visitPage(next,same)
   }
-  function back(){routes.back()}
+  function back(){return routes.back()}
   function switchMode(next,target='home',replace=false){
     routes.visitPage({mode:next,page:target},replace)
   }
@@ -207,7 +207,7 @@ export function mount({logo,css,openWallet,qr,shouldDismiss,afterTap=(_,show)=>s
     }
     return isSample()?({home,rounds:roundList,round:detail,refs,list,person,ledger,claim,xp:level})[page]():real()
   }
-  function previewTab(target){
+  function previewTab(target,whole){
     // Project the previous screen without popping its filters or scroll position.
     const prev=snapshot()
     const goingBack=target==null
@@ -218,9 +218,13 @@ export function mount({logo,css,openWallet,qr,shouldDismiss,afterTap=(_,show)=>s
     el.setAttribute('inert','')
     try{
       restore(next)
-      if(goingBack)el.style.top=(prev.y-next.y)+'px'
-      el.innerHTML=goingBack?surface():content()
+      if(next.mode==='arena'){
+        el.innerHTML=top()
+        return el
+      }
+      el.innerHTML=whole?top('back','')+'<div class="layout"><div>'+surface()+'</div></div>':goingBack?surface():content()
       fill(el)
+      if(page==='rounds')updateLive(el)
       for(const node of el.querySelectorAll('[id]'))node.removeAttribute('id')
       return el
     }finally{
@@ -251,7 +255,7 @@ export function mount({logo,css,openWallet,qr,shouldDismiss,afterTap=(_,show)=>s
     const dock='<div class="return-dock">'+act(returnAction,icon('back')+returnLabel,'return-link')+'</div>'
     const body=sub?'<div class="detail-view"><div>'+surface()+'</div></div>':surface()
     document.title=pages[page]+' · CryptoArena'
-    main.innerHTML=top(returnAction,returnLabel)+`<div class="layout">${sidebar}<div>${body}</div></div>`+dock
+    main.innerHTML='<div class="page-body">'+top(returnAction,returnLabel)+`<div class="layout">${sidebar}<div>${body}</div></div></div>`+dock
     main.querySelector?.('.tabs .on')?.setAttribute('aria-current','page')
     fill()
     if(page==='rounds')updateLive()
@@ -347,12 +351,12 @@ export function mount({logo,css,openWallet,qr,shouldDismiss,afterTap=(_,show)=>s
       row(coin,tag('Syncing…'))
     return '<section class="card" data-live="'+t+'">'+(entry?act('round:'+current,body,'full'):body)+'</section>'
   }
-  function updateLive(){
-    const live=main.querySelector?.('[data-live]')
+  function updateLive(scope=main){
+    const live=scope.querySelector?.('[data-live]')
     if(!live)return
     const t=time(roundId(book.now()))
     if(live.dataset.live!==String(t))live.outerHTML=liveCard()
-    const price=main.querySelector('[data-open]')
+    const price=scope.querySelector('[data-open]')
     if(!price||price.textContent!=='—'||price.dataset.loading)return
     price.dataset.loading='true'
     book.opening(t).then(open=>{
@@ -578,15 +582,13 @@ export function mount({logo,css,openWallet,qr,shouldDismiss,afterTap=(_,show)=>s
     return sheet('Entry unavailable','<p>'+esc(reason)+'</p>'+btn('close','Done'))
   }
   function confirmPractice(button){
-    // Record against the current exchange clock, defer only the success view.
+    // Record against the current exchange clock, defer only dismissal.
     if(!pendingPick)return
     const pick=pendingPick
     const reason=book.enter(pick)
     if(reason)return stopped(reason)
     pendingPick=null
-    afterTap(button,()=>sheet('Practice entry queued',row('Next round','#'+pick.id)+row('Reserved',usd(pick.entry))+
-      row('Practice balance',balance()+' USDT')+small('Results follow the closed Binance Spot candle.')+
-      primary('practiceRounds','View my rounds')+btn('close','Done')))
+    afterTap(button,()=>close())
   }
   function action(a,button){
     const [key,arg,val]=a.split(':')
@@ -694,7 +696,6 @@ export function mount({logo,css,openWallet,qr,shouldDismiss,afterTap=(_,show)=>s
       case 'practiceStart':return preparePractice()
       case 'practiceRetry':return preparePractice(true)
       case 'practiceConfirm':return confirmPractice(button)
-      case 'practiceRounds':return switchMode('sample','rounds')
       case 'retryMarket':if(!Number.isFinite(book.now()))return toast('Waiting for Binance time…');return book.refresh()
       case 'refresh':close();if(isSample())return book.refresh().then(()=>toast(book.error||!book.ready?'Waiting for Binance…':'Practice balance updated'));return refresh?.()
       case 'connect':
@@ -754,7 +755,9 @@ export function mount({logo,css,openWallet,qr,shouldDismiss,afterTap=(_,show)=>s
   },1000)
   book.subscribe(()=>{
     recalculate()
-    if(isSample()||inArena)render()
+    if(isSample()||inArena){
+      if(!slides?.defer(render))render()
+    }
   })
   const params=new URLSearchParams(location.search)
   if(book.resume||params.get('practice')==='1')book.activate()
