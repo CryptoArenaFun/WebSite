@@ -46,6 +46,8 @@ function subscribe(listener:()=>void) {
   return () => {listeners.delete(listener);};
 }
 const round = () => second === undefined ? undefined : Math.floor(second/interval)*interval;
+// Match the account settlement grace period before requesting a closed candle.
+const historyStart = () => second === undefined ? undefined : Math.floor((second-3)/interval)*interval;
 const left = () => second === undefined ? undefined : interval-second%interval;
 function Countdown() {
   const remaining = useSyncExternalStore(subscribe,left);
@@ -66,6 +68,9 @@ const Market = memo(function Market({start,participant}:Round) {
   const [connection,setConnection] = useState<{start:number;status:string}>();
   const [online,setOnline] = useState(()=>navigator.onLine);
   const quote = latestQuote?.start === start ? latestQuote : undefined;
+  useEffect(()=>{
+    if(quote)practice.current?.observe(quote.start*1000,quote.target,quote.price);
+  },[quote]);
   const status = connection?.start === start ? connection?.status ?? 'Connecting' : 'Connecting';
   const feedStatus = !online || status === 'Waiting' ? 'Reconnecting' : quote ? status : status === 'Live' ? 'Connecting' : status;
   const feedLabel = feedStatus === 'Live' ? 'Binance · Live' : feedStatus === 'Chart unavailable' ? 'Unavailable' : feedStatus;
@@ -115,6 +120,7 @@ const Market = memo(function Market({start,participant}:Round) {
 
 export function App() {
   const start = useSyncExternalStore(subscribe,round);
+  const recent = useSyncExternalStore(subscribe,accountPreview?historyStart:round);
   const {percentOpen,setPercentOpen,amountField,amountInput,percentPicker,payoutBox,captureAmountOrigin,openAmountPicker} = useAmountPicker();
   const params = new URLSearchParams(window.location.search);
   const funded = params.get('pool') !== 'awaiting';
@@ -209,7 +215,7 @@ export function App() {
         </div><p>{queued ? `Excludes your confirmed ${stake.toFixed(2)} USDT entry.` : `Excludes your unconfirmed ${valid ? stake : 0} USDT entry.`}</p><hr/><div><span>Standard game fee</span><span>5% of total pool</span></div><div className="refund"><span>Canceled / tied round</span><span>100% refund · 0% fee</span></div><hr/><p>If you win, your payout will never be less than your entry amount.</p></div>}</div>
       <p className="network-note">{book ? 'Practice funds only · No wallet required' : 'Network fee is shown in your wallet.'}</p>
     </section>
-    <RecentRounds start={start}/>
+    <RecentRounds start={recent}/>
     <footer className="predict-dock">
       <div className="predict-actions">
         <button className="predict" data-side={side} data-entry={queued?.id} disabled={!valid} type="button">{queued ? `View entry · ${queued.side} ${stake.toFixed(2)} USDT` : <>{book ? 'Practice' : 'Predict'} {side} · {valid ? stake : '—'} USDT</>}</button>
@@ -221,9 +227,9 @@ export function App() {
 
 startFeedback();
 startRoundClock((ms, delta) => {
-  offset = delta;
   const next = Math.floor(ms/1000);
-  if (next === second) return;
+  if (next === second && offset === delta) return;
+  offset = delta;
   second = next;
   practice.current?.tick(ms,delta);
   for (const listener of listeners) listener();

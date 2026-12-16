@@ -79,6 +79,7 @@ hr{border:0;border-top:1px solid var(--line);margin:12px 0}
 .split.triple{grid-template-columns:repeat(3,minmax(0,1fr))}
 .split>div+div{border-left:1px solid var(--line)}
 .split b{font-size:17px}
+[data-timer],[data-current]{font-variant-numeric:tabular-nums}
 .inset,input:not([type=checkbox]),.select{background:#121d28;border:1px solid #32465a;border-radius:7px;padding:11px}
 .inset{font-size:13px;overflow-wrap:anywhere}
 .select{display:flex;align-items:center;justify-content:space-between;gap:5px;font-size:13px;flex:auto}

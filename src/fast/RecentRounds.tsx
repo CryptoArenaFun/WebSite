@@ -9,8 +9,10 @@ import '../home/recent-rounds.css';
 type Candle = { t: number; o: number; h: number; l: number; c: number };
 const period = 900000;
 const fmt = new Intl.NumberFormat('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
-const hours = new Intl.DateTimeFormat('en-GB',{hour:'2-digit',minute:'2-digit'});
-const dates = new Intl.DateTimeFormat(undefined,{month:'short',day:'numeric',year:'numeric'});
+const accountPreview=import.meta.env.MODE==='ver01';
+const timeZone=accountPreview?'UTC':undefined;
+const hours = new Intl.DateTimeFormat('en-GB',{timeZone,hour:'2-digit',minute:'2-digit'});
+const dates = new Intl.DateTimeFormat(undefined,{timeZone,month:'short',day:'numeric',year:'numeric'});
 const time = (t:number) => hours.format(t);
 const range = (t: number) => time(t) + '–' + time(t + period);
 const api = 'https://data-api.binance.vision/api/v3/klines?symbol=BTCUSDT&interval=15m';
@@ -145,7 +147,7 @@ export const RecentRounds=memo(function RecentRounds({start}:{start?:number}){
       try{
         const batch=await pageBefore(bound,count,request.signal);
         if(!active||pending!==request)return;
-        if(!old.length&&!batch.length)throw Error('Missing recent rounds');
+        if(!old.length&&(!batch.length||(accountPreview&&batch[0].t!==bound-period)))throw Error('Missing recent rounds');
         done=true;
         cursor.current=[...old,...batch];
         setRows(cursor.current);setFinished(batch.length<count);setError(false);
@@ -217,7 +219,7 @@ export const RecentRounds=memo(function RecentRounds({start}:{start?:number}){
         <section className="panel rr-sheet-card">
           <header><h2>{selected?'Round result':'Recent rounds'}</h2><button aria-label="Close" onClick={dismiss}>{import.meta.env.MODE === 'ver01' ? 'Close' : '×'}</button></header>
           {selected?<div className="rr-scroll" ref={stage}>
-      <small>BTC/USDT · {new Date(selected.t).toLocaleDateString()} · {range(selected.t)}</small>
+      <small>BTC/USDT · {new Date(selected.t).toLocaleDateString(undefined,{timeZone})} · {range(selected.t)}{timeZone?' UTC':''}</small>
       <h3 data-tone={refunded?'neutral':result}>{outcome(selected)} <small>{((selected.c-selected.o)/selected.o*100).toFixed(2)}%</small></h3>
       <CandleGraphic r={selected}/>
       <a href={api+'&startTime='+selected.t+'&endTime='+(selected.t+period-1)+'&limit=1'} target="_blank" rel="noreferrer">Verify candle on Binance <Arrow/></a>
