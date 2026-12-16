@@ -21,7 +21,9 @@ export function startFeedback() {
   function press(e: MouseEvent) {
     if ((!tapOnly && quiet()) || (tapOnly ? !e.detail && !(e as PointerEvent).pointerType : !(e as PointerEvent).isPrimary) || e.button !== 0 || !(e.target instanceof Element)) return;
     const button = e.target.closest<HTMLButtonElement>('button:enabled');
-    if (!button || (tapOnly && (e.defaultPrevented || button.matches('[aria-pressed=true]')))) return;
+    if (!button || (tapOnly && e.defaultPrevented)) return;
+    // Re-tapping a selected direction still acknowledges the tap without changing the pick.
+    if (tapOnly && button.matches('[aria-pressed=true]') && !button.closest('.shell .choices')) return;
     const size = button.getBoundingClientRect();
     if (!size.width || !size.height) return;
     if (tapOnly && quiet()) {
