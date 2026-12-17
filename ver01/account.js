@@ -247,7 +247,7 @@ export function mount({logo,css,openWallet,qr,shouldDismiss,afterTap=(_,show)=>s
       '<h1 class="mobile">My Account</h1><h1 class="desktop">'+pages[page]+'</h1>'
     const title=`<div class="title">${mainTitle}${sub?tag('Preview','fine'):tag(isSample()?'Preview · Binance Spot':'BNB Smart Chain','desktop sub')}</div>`
     const index=tabKeys.indexOf(page)
-    const menu=sub?'':`<nav class="tabs" aria-label="Account">${Object.entries(tabs).map(([k,v])=>act(k,v,page===k?'tab-button on':'tab-button')).join('')}<span class="tab-line" style="transform:translate3d(${index*100}%,0,0)"></span></nav>`
+    const menu=sub?'':`<nav class="tabs" aria-label="Account">${Object.entries(tabs).map(([k,v])=>act(k,v+(page===k?'<span class="tab-line"></span>':''),page===k?'tab-button on':'tab-button')).join('')}</nav>`
     const body=sub?content():`<div class="tab-area">${menu}<div class="pager" data-index="${index}"><div>${content()}</div></div></div>`
     return title+body
   }
@@ -342,7 +342,9 @@ export function mount({logo,css,openWallet,qr,shouldDismiss,afterTap=(_,show)=>s
       (address?'':btn('connect','Connect wallet','full'))+act('privacy','Privacy & local data','link full'),
       '<div class="wide stack">'+walletInfo()+'</div>','<div class="wide">'+playButton()+'</div>')
   }
-  const coin='<span class="align"><span class="coin">₿</span><span><h3>BTC/USDT</h3>'+small('Binance Spot · 15m')+'</span></span>'
+  const roundHeader=(status,number='')=>
+    '<div class="round-head"><span class="coin">₿</span><h3>BTC/USDT</h3>'+status+
+    small('Binance Spot · 15m')+(number?small('#'+number):'')+'</div>'
   const output='<div class="feed" id="results"></div>'
   const pickSide=r=>tag(r.side,r.side==='Up'?'green':'red')
   function countdown(end){
@@ -357,13 +359,13 @@ export function mount({logo,css,openWallet,qr,shouldDismiss,afterTap=(_,show)=>s
     const position=entry?pickSide(entry)+arrow+small(usd(entry.entry)):
       !isSample()?'—':book.ready?'Not entered':'Checking…'
     const body=Number.isFinite(t)?
-      row(coin,tag('● Current round','badge')+small('#'+current))+
+      roundHeader(tag('● Current round','badge'),current)+
       '<div class="live-stats">'+
         '<div>Price to beat<b data-open="'+t+'">'+priceText(entry?.open||book.liveOpen(t))+'</b></div>'+
         '<div>Ends in'+timerAt(t+slot)+'</div>'+
         '<div>Your entry<b>'+position+'</b></div>'+
       '</div><div class="live-time">'+icon('clock')+period(t)+' UTC</div>':
-      row(coin,tag('Syncing…'))
+      roundHeader(tag('Syncing…'))
     return '<section class="card" data-live="'+t+'">'+(entry?act('round:'+current,body,'full'):body)+'</section>'
   }
   function updateLive(scope=main){
@@ -401,12 +403,12 @@ export function mount({logo,css,openWallet,qr,shouldDismiss,afterTap=(_,show)=>s
   }
   const getRound=()=>rounds.find(r=>r.id===id)
   function chart(r){
-    if(r.close==null)return ''
-    const y=v=>6+60*(r.high-v)/(r.high-r.low||1)
+    const quote=(label,value)=>'<div>'+tag(label)+'<b>'+priceText(value)+'</b></div>'
+    const y=v=>r.high===r.low?36:6+60*(r.high-v)/(r.high-r.low)
     const top=Math.min(y(r.open),y(r.close)),height=Math.max(1.5,Math.abs(y(r.open)-y(r.close)))
     return '<div class="candle"><svg viewBox="0 0 42 72" width="42" height="72" aria-label="15 minute candle" role="img" class="'+(r.close<r.open?'red':r.close>r.open?'green':'sub')+'">'+
       '<path d="M21 '+y(r.high)+'V'+y(r.low)+'" stroke="currentColor" stroke-width="2"/><rect x="10" width="22" y="'+top+'" height="'+height+'" fill="currentColor" rx="1"/></svg>'+
-      '<div>'+row(tag('High'),'$'+num(r.high))+row(tag('Low'),'$'+num(r.low))+'</div></div>'
+      '<div>'+quote('Open',r.open)+quote('Close',r.close)+quote('High',r.high)+quote('Low',r.low)+'</div></div>'
   }
   function detail(){
     const r=getRound()
@@ -416,9 +418,12 @@ export function mount({logo,css,openWallet,qr,shouldDismiss,afterTap=(_,show)=>s
     const open=live?'<span data-open="'+r.t+'">'+priceText(r.open||book.liveOpen(r.t))+'</span>':priceText(r.open)
     const second=live?['<span data-current>'+priceText(book.livePrice(r.t))+'</span>','Current']:[priceText(r.close),'Close']
     const timing=queued?row('Starts in',timerAt(r.t)):live?row('Ends in',timerAt(r.t+slot)):row('Awaiting close',tag('Settling'))
-    const prices=card(row(coin,tag(waiting?r.status:delta===0?'Tie':delta>0?'↗ UP':'↘ DOWN',delta<0?'red':'badge'))+
-      small(date(r.t)+' · '+period(r.t)+' UTC')+inside(chart(r)+split([open,'Open'],second))+
-      (waiting?timing:row(tag((delta>0?'+':'')+'$'+num(delta),delta<0?'red':'green'),act('binance','Verify on Binance '+arrow))))
+    const badge=tag(waiting?r.status:delta===0?'Tie':delta>0?'↗ UP':'↘ DOWN',!waiting&&delta<0?'badge bearish':'badge')
+    const change=tag('Price change')+' '+tag((delta>0?'+':delta<0?'-':'')+'$'+num(Math.abs(delta)),delta<0?'red':'green')
+    const prices=card(roundHeader(badge)+
+      '<div class="round-date">'+icon('clock')+date(r.t)+' · '+period(r.t)+' UTC</div>'+
+      inside(waiting?split([open,'Open'],second):chart(r))+
+      (waiting?timing:'<div class="price-change"><span>'+change+'</span>'+act('binance','Verify on Binance '+arrow)+'</div>'),'round-prices')
     const pred=card(heading('Your Prediction',tag(r.status,r.status==='Lost'?'red':waiting?'gold':'badge'))+row('Your pick',pickSide(r))+row('Entry amount',usd(r.entry))+
       row(r.status==='Tied'?'Refund':'Payout incl. entry',waiting?'Pending':usd(r.entry+r.pl))+'<hr>'+row('Round profit/loss',waiting?'—':cash(r.pl,true))+
       row(tag('Practice USDT'),won?act('math','How it’s calculated '+arrow):tag(r.claim||'')))
@@ -511,7 +516,7 @@ export function mount({logo,css,openWallet,qr,shouldDismiss,afterTap=(_,show)=>s
     const term=query()
     if(page==='rounds'){
       items=rounds.filter(r=>matches(r)&&(f.status==='All statuses'||[r.status,r.claim].includes(f.status))&&String(r.id).includes(term))
-      draw=roundLine;label='My Rounds · UTC'
+      draw=roundLine;label='Round List · UTC'
     }else if(page==='list'){
       items=people.filter(p=>{
         if(term&&!who(p).includes(term))return false
