@@ -93,7 +93,8 @@ body[data-panel]:not([data-peek]) #root .shell>:not(.header) *{visibility:hidden
 #root .choices[role=status] b{color:#eef2f7}
 #root .choices[role=status] .up b{color:#32e594}
 #root .choices[role=status] .down b{color:#ff7584}
-#root .amount-input:has(input[readonly]){cursor:default}
+#root .amount-input:has(#amount:disabled){cursor:default;-webkit-user-select:none;user-select:none}
+#root .amount-input #amount:disabled{pointer-events:none;opacity:1;-webkit-text-fill-color:currentColor}
 @media(prefers-reduced-motion:reduce){
   #root button:enabled[data-pressed],#root .shell button:disabled[data-pressed]{filter:brightness(1.25);transition:none}
 }
