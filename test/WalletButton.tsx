@@ -126,7 +126,7 @@ function Picker({onConnect, select, error, pairingIssue}: {
             onLoad={e => { e.currentTarget.style.opacity = "1"; }} onError={e => { e.currentTarget.style.opacity = "0"; }}/>}</span><span>{w.name}</span><ChevronRight/>
         </a>)}
         {!list.length && <p>No matches. Try the QR code or a direct connection.</p>}
-        {list.length > limit && <button className="wa-copy" onClick={() => setLimit(limit+24)}>Show more wallets</button>}
+        {list.length > limit && <button className="wa-more" onClick={() => setLimit(limit+24)}>Show More Wallets <ChevronDown size={18} aria-hidden="true"/></button>}
       </div>
       {limited && <p>Full directory unavailable. Try the QR code.</p>}
 

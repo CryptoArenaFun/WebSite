@@ -157,6 +157,14 @@ test('ver01 separates real wallets from preview funds and account history',async
     ['ledger',/Confirmed earnings/],['xp',/12,450 XP/],['claim',/Available to claim/]
   ]){
     press(a)
+    if(['rounds','list','ledger','xp'].includes(a)){
+      const batch=a==='list'?25:10
+      const rows=()=>results.innerHTML.match(/class="line"/g)?.length
+      assert.equal(rows(),batch,a)
+      assert.match(results.innerHTML,/class="card table">.*class="show-more" data-a="more">Show More .*<\/button><\/section>$/)
+      press('more')
+      assert.equal(rows(),batch*2,a)
+    }
     checkDock()
     assert.match(main.innerHTML,/Preview/)
     assert.match(main.innerHTML+(host.querySelector('#results')?.innerHTML||''),pattern)

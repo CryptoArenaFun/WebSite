@@ -98,6 +98,9 @@ input[type=checkbox]{width:19px;height:19px;accent-color:#0864ff}
 .line .middle{margin-left:auto;width:24%}.line .middle+.right{margin-left:0;width:38%}
 .line span{overflow-wrap:anywhere}.table{padding-block:8px}.table .mini{padding:0 0 9px;border-bottom:1px solid var(--line)}
 .table .line{min-height:61px}
+.table:has(>.show-more){padding-bottom:0}
+.table>.show-more{display:flex;align-items:center;justify-content:center;gap:7px;width:100%;min-height:48px;color:#fff;font-size:14px;font-weight:600;outline-offset:-3px}
+.show-more .icon{color:var(--blue)}
 .badge{font-size:12px;color:var(--green);background:#0b3c34;padding:4px 10px;border-radius:6px}
 .coin,.avatar,.level{width:36px;height:36px;border-radius:50%;display:grid;place-items:center;flex:none;font-weight:700;background:#ffa315;color:white;font-size:22px}
 .avatar{background:#203d62;color:var(--blue);font-size:18px}
