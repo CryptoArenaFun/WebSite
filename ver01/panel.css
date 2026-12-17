@@ -84,6 +84,9 @@ hr{border:0;border-top:1px solid var(--line);margin:12px 0}
 .inset{font-size:13px;overflow-wrap:anywhere}
 .select{display:flex;align-items:center;justify-content:space-between;gap:5px;font-size:13px;flex:auto}
 .select .icon svg,.arrow svg,.link svg{width:15px;height:15px;color:var(--sub)}
+.round-filters{display:grid;grid-template-columns:minmax(0,1fr) minmax(118px,max-content);grid-auto-rows:1fr;gap:inherit}
+.round-filters h2{align-self:center}
+.round-filters .select{white-space:nowrap}
 .select.short{min-height:31px;padding:4px 9px;flex:none;font-size:12px;background:#1a2936}
 input:not([type=checkbox]){width:100%;font-size:16px;padding:9px}
 input::placeholder{font-size:13px;color:var(--sub)}
