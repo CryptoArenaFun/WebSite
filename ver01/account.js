@@ -4,6 +4,7 @@ import {feedback,pager,sheetMotion} from './gestures.js'
 import {makeSample,example,slot,anchor,sum,time} from './sample.js'
 
 const paths = {
+  calendarCheck:'M7 2v4M17 2v4M3 9h18M5 4h14q2 0 2 2v13q0 2-2 2H5q-2 0-2-2V6q0-2 2-2M9 15l2 2 4-5',
   clock:'M21 12a9 9 0 1 1-18 0 9 9 0 1 1 18 0M12 6v6l4 2',
   history:'M3 11a9 9 0 1 1 2.4 7M3 5v6h6M12 7v5l3 2',
   star:'m12 3 2.8 5.8 6.4 1-4.6 4.5 1.1 6.3-5.7-3-5.7 3 1.1-6.3-4.6-4.5 6.4-1z',
@@ -44,7 +45,7 @@ const split=(...items)=>`<div class="split ${items.length===3?'triple':''}">${it
 const empty=(title,desc,action='')=>card(`<div class="empty"><h3>${title}</h3><p>${desc}</p>${action}</div>`)
 const grid=(l,r,top='',bottom='')=>`<div class="grid">${top}${stack(l)}${stack(r)}${bottom}</div>`
 const pages={home:'Overview',rounds:'My Rounds',round:'Round Details',refs:'Referrals',list:'My Referrals',person:'Referral Details',ledger:'Earnings History',claim:'Claim Rewards',xp:'XP & Level'}
-const tabs={home:'Overview',rounds:'My Rounds',refs:'Referrals',xp:'XP'}
+const tabs={home:'Overview',rounds:'Rounds',refs:'Referrals',xp:'XP'}
 const group={round:'rounds',list:'refs',person:'refs',ledger:'refs',claim:'home'}
 const options={period:['All time','Today','Last 7 days','Last 30 days','Custom dates'],status:['All statuses','Won','Lost','Tied','Queued','Live','Settling','Claimable','Paid','Refunded'],filter:['Confirmed','Active','Inactive','Pending','New this week','100+ rounds','No earnings'],order:['Highest earnings','Most rounds','Newest first','Last active','Wallet ID'],fee:['All statuses','Claimable','Paid','Pending'],activity:['All activity','Rounds','Invites','Zero XP']}
 const fresh=()=>Object.fromEntries(Object.entries(options).map(([k,v])=>[k,v[0]]))
@@ -404,11 +405,13 @@ export function mount({logo,css,openWallet,qr,shouldDismiss,afterTap=(_,show)=>s
   const getRound=()=>rounds.find(r=>r.id===id)
   function chart(r){
     const quote=(label,value)=>'<div>'+tag(label)+'<b>'+priceText(value)+'</b></div>'
+    const rising=r.close>r.open
+    const open=quote('Open',r.open),close=quote('Close',r.close)
     const y=v=>r.high===r.low?36:6+60*(r.high-v)/(r.high-r.low)
     const top=Math.min(y(r.open),y(r.close)),height=Math.max(1.5,Math.abs(y(r.open)-y(r.close)))
     return '<div class="candle"><svg viewBox="0 0 42 72" width="42" height="72" aria-label="15 minute candle" role="img" class="'+(r.close<r.open?'red':r.close>r.open?'green':'sub')+'">'+
       '<path d="M21 '+y(r.high)+'V'+y(r.low)+'" stroke="currentColor" stroke-width="2"/><rect x="10" width="22" y="'+top+'" height="'+height+'" fill="currentColor" rx="1"/></svg>'+
-      '<div>'+quote('Open',r.open)+quote('Close',r.close)+quote('High',r.high)+quote('Low',r.low)+'</div></div>'
+      '<div>'+quote('High',r.high)+(rising?close:open)+quote('Low',r.low)+(rising?open:close)+'</div></div>'
   }
   function detail(){
     const r=getRound()
@@ -421,7 +424,7 @@ export function mount({logo,css,openWallet,qr,shouldDismiss,afterTap=(_,show)=>s
     const badge=tag(waiting?r.status:delta===0?'Tie':delta>0?'↗ UP':'↘ DOWN',!waiting&&delta<0?'badge bearish':'badge')
     const change=tag('Price change')+' '+tag((delta>0?'+':delta<0?'-':'')+'$'+num(Math.abs(delta)),delta<0?'red':'green')
     const prices=card(roundHeader(badge)+
-      '<div class="round-date">'+icon('clock')+date(r.t)+' · '+period(r.t)+' UTC</div>'+
+      '<div class="round-date">'+icon(waiting?'clock':'calendarCheck')+date(r.t)+' · '+period(r.t)+' UTC</div>'+
       inside(waiting?split([open,'Open'],second):chart(r))+
       (waiting?timing:'<div class="price-change"><span>'+change+'</span>'+act('binance','Verify on Binance '+arrow)+'</div>'),'round-prices')
     const pred=card(heading('Your Prediction',tag(r.status,r.status==='Lost'?'red':waiting?'gold':'badge'))+row('Your pick',pickSide(r))+row('Entry amount',usd(r.entry))+
