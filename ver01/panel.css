@@ -229,3 +229,32 @@ h2{font-size:19px}h3{font-size:17px}.link,.btn{font-size:14px}
 @media(prefers-reduced-motion:reduce){
   button[data-pressed],a[data-pressed]{filter:brightness(1.25);transition:none}
 }
+
+/* Current round summary */
+[data-live]{container-type:inline-size}
+[data-live] .badge{display:inline-block;white-space:nowrap}
+.live-stats,.live-time{color:var(--sub);font-size:clamp(11px,3.55cqi,12px);border-top:1px solid var(--line);margin-top:12px;padding-top:12px}
+.live-stats{display:grid;grid-template-columns:1.12fr .86fr 1.12fr;text-align:center;align-items:start}
+.live-stats>div+div{border-left:1px solid var(--line)}
+.live-stats b{display:block;color:#f2f5fa;font-size:clamp(13px,4.55cqi,16px);margin-top:3px;letter-spacing:-.25px}
+.live-stats small{font-size:inherit;font-weight:500;letter-spacing:normal;margin-top:0}
+.live-time{display:flex;align-items:center;justify-content:center;gap:6px;padding-top:9px}
+.live-time .icon{width:16px;height:16px}
+@container(max-width:315px){
+  [data-live] .align{gap:6px}
+  [data-live] .coin{width:30px;height:30px;font-size:19px}
+  [data-live] h3{font-size:14px}
+  [data-live] .row small{font-size:10px}
+  [data-live] .badge{font-size:11px;padding:4px 6px}
+  .live-stats b{font-size:12px}
+}
+@media(max-width:370px){.tabs button[data-a="rounds"]{letter-spacing:-.3px;font-size:12px}}
+@media(min-width:960px) and (max-width:1060px){
+  .rounds .card[data-live]{padding-inline:12px}
+}
+@container(max-width:260px){
+  [data-live] .row{gap:4px}
+  [data-live] .badge{font-size:10px;padding-inline:4px}
+  .live-stats{grid-template-columns:1.2fr .72fr 1.08fr}
+  .live-stats b{font-size:11.5px}
+}
