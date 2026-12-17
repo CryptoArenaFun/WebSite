@@ -41,7 +41,7 @@ const row=(l,r,a='')=>{
 const line=(a,l,r,sl='',sr='',m='')=>act(a,`<span><b>${l}</b>${small(sl)}</span>${m}<span class="right">${r}${small(sr)}</span>${arrow}`,'line')
 const split=(...items)=>`<div class="split ${items.length===3?'triple':''}">${items.map(([v,k])=>`<div><b>${v}</b>${small(k)}</div>`).join('')}</div>`
 const empty=(title,desc,action='')=>card(`<div class="empty"><h3>${title}</h3><p>${desc}</p>${action}</div>`)
-const grid=(l,r,top='')=>`<div class="grid">${top}${stack(l)}${stack(r)}</div>`
+const grid=(l,r,top='',bottom='')=>`<div class="grid">${top}${stack(l)}${stack(r)}${bottom}</div>`
 const pages={home:'Overview',rounds:'My Rounds',round:'Round Details',refs:'Referrals',list:'My Referrals',person:'Referral Details',ledger:'Earnings History',claim:'Claim Rewards',xp:'XP & Level'}
 const tabs={home:'Overview',rounds:'Rounds',refs:'Referrals',xp:'XP'}
 const group={round:'rounds',list:'refs',person:'refs',ledger:'refs',claim:'home'}
@@ -312,7 +312,7 @@ export function mount({logo,css,openWallet,qr,shouldDismiss,afterTap=(_,show)=>s
       '</div>'+controls(btn('refresh',!demo&&funds==='error'?'Retry':'Refresh')+
         (demo?btn('guest','Exit preview','exit-preview'):btn('disconnect','Disconnect','disconnect-wallet')))+
       '</div>'
-    const rewards=demo&&book.ready?'<div class="wallet-rewards">'+row('Claimable Balance'+amount(num(total()/100)+' '+tag('USDT','unit')),btn('claim',total()?'View rewards':'History','primary compact'))+'</div>':''
+    const rewards=demo&&book.ready?'<div class="wallet-rewards">'+row('Claimable Balance'+amount(num(total()/100)+' '+tag('USDT','unit')),btn('claim',total()?'Claim':'History','primary compact'))+'</div>':''
     return card(info+balances+rewards,'wallet-info')
   }
   async function disconnectWallet(){
@@ -338,9 +338,8 @@ export function mount({logo,css,openWallet,qr,shouldDismiss,afterTap=(_,show)=>s
     const perf=card(heading('Round Performance',act('myRounds','View all '+arrow))+row('<b>'+played+' rounds</b>',played?num(rate)+'% win rate':'—')+`<div class="bar win"><i style="width:${rate}%"></i></div>`+row(tag('● '+winnings+' won','green'),tag(losses+' lost ●','red'))+small('Wins and losses only'))
     return grid(summary+perf,card(act('refs',`<span class="align"><span class="bigicon blue">${icon('people')}</span><span><h3>My Referrals</h3>${small('3,500 total · 1,200 active in 30 days')}</span></span>${arrow}`,'row full'))+
       card(act('xp',row(`<span class="align">${levels}<span><h3>Level ${rank}</h3>${small(remaining)}</span></span>`,tag(num(points,0)+' XP','blue')+arrow)+'<div class="bar"><i style="width:'+progress+'%"></i></div>','full'))+
-      card(heading('Rewards')+claimable().map(x=>row(x.title,usd(x.value),x.action)).join('')+'<hr>'+primary('claim',total()?'Claim rewards':'Claim history')+small('Sample only · No transfers'))+
       (address?'':btn('connect','Connect wallet','full'))+act('privacy','Privacy & local data','link full'),
-      '<div class="wide stack">'+walletInfo()+playButton()+'</div>')
+      '<div class="wide stack">'+walletInfo()+'</div>','<div class="wide">'+playButton()+'</div>')
   }
   const coin='<span class="align"><span class="coin">₿</span><span><h3>BTC/USDT</h3>'+small('Binance Spot · 15m')+'</span></span>'
   const output='<div class="feed" id="results"></div>'
@@ -491,7 +490,8 @@ export function mount({logo,css,openWallet,qr,shouldDismiss,afterTap=(_,show)=>s
     const items=claimable()
     return grid(card('Available to claim'+amount(usd(total()))+small('Only confirmed amounts are included.'))+
       (items.length?heading('Claim breakdown',tag(items.length+' sources'))+card(items.map(x=>line(x.action,x.title,usd(x.value),x.desc)).join(''))+btn('select','Choose amounts','full'):empty('All caught up','No rewards are currently available.')),
-      (items.length?card(row('To wallet',short(example))+row('Est. network fee',gas)+'<hr>'+row('You receive',cash(total())))+'<p class="center">Practice only · Simulated BNB fee</p>'+primary('all','Continue to review'):'')+act('log','Claim history','link full'))
+      (items.length?card(row('To wallet',short(example))+row('Est. network fee',gas)+'<hr>'+row('You receive',cash(total())))+primary('all','Review Claim'):'')+act('log','Claim history','link full'),
+      '',items.length?'<p class="wide center">Practice only · Simulated BNB fee</p>':'')
   }
   function level(){
     return grid(heading('XP History',pick('activity',f.activity,true))+output,
@@ -533,7 +533,7 @@ export function mount({logo,css,openWallet,qr,shouldDismiss,afterTap=(_,show)=>s
   function review(){
     const items=claimable().filter(x=>selected.has(x.k))
     if(!items.length)return sheet('Choose rewards','<p>Select at least one amount.</p>'+btn('select','Choose amounts'))
-    sheet('Claim summary',items.map(x=>row(x.title,usd(x.value))).join('')+'<hr>'+row('Sample address',short(example))+row('Network','BNB Smart Chain')+row('You receive',cash(sum(items,'value')))+row('Simulated gas',gas)+inside('Simulation only. This updates practice funds in this tab. No signature or transfer will be requested.')+primary('sign','Simulate claim')+btn('select','Change amounts')+act('gas','Insufficient BNB example'))
+    sheet('Claim summary',items.map(x=>row(x.title,usd(x.value))).join('')+'<hr>'+row('Sample address',short(example))+row('Network','BNB Smart Chain')+row('You receive',cash(sum(items,'value')))+row('Simulated gas',gas)+primary('sign','Claim')+btn('select','Change amounts')+act('gas','Insufficient BNB example'))
   }
   function finish(){
     sheet('Processing sample','<p>Waiting for simulated confirmation…</p>')

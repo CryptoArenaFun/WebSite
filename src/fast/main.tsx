@@ -183,7 +183,7 @@ export function App() {
         <div className="amount-label"><label htmlFor="amount">Amount</label><span>{book ? 'Practice' : 'Available'}: {availableText} USDT</span></div>
         <div className="amount-control" data-open={percentOpen}>
         <div className="amount-input" ref={amountField} onClick={() => {if(queued)return;openAmountPicker();if (document.activeElement !== amountInput.current) amountInput.current?.focus({preventScroll:true});}}>
-          <input ref={amountInput} id="amount" autoComplete="off" inputMode="decimal" type="number" min="0.01" max={!queued && (book || known) ? availableBalance : undefined} step="0.01" value={queued ? stake.toFixed(2) : amount} readOnly={!!queued} onFocus={queued ? undefined : openAmountPicker} onChange={e => setAmount(e.target.value)} aria-invalid={!valid} aria-controls="amount-percent-picker" aria-expanded={percentOpen}/>
+          <input ref={amountInput} id="amount" autoComplete="off" inputMode="decimal" type="number" min="0.01" max={!queued && (book || known) ? availableBalance : undefined} step="0.01" value={queued ? stake.toFixed(2) : amount} disabled={!!queued} onFocus={queued ? undefined : openAmountPicker} onChange={e => setAmount(e.target.value)} aria-invalid={!valid} aria-controls="amount-percent-picker" aria-expanded={percentOpen}/>
           <span className="amount-currency">USDT</span>
         </div>
         <div className="percent-disclosure" data-open={percentOpen} inert={!percentOpen} aria-hidden={!percentOpen}>
