@@ -34,11 +34,11 @@ test('ver01 separates real wallets from preview funds and account history',async
     open:false,showModal(){this.open=true},close(){this.open=false},
     querySelector(s){return s==='button'?{focus(){}}:this.innerHTML.includes('data-a="refresh"')}
   }
-  let click,predict,connections=0
+  let change,click,predict,connections=0
   const host={
     dataset:{},
     attachShadow(){return this},
-    addEventListener(type,fn){if(type==='click')click=fn},
+    addEventListener(type,fn){if(type==='click')click=fn;if(type==='change')change=fn},
     querySelector(s){return s==='main'?main:s==='dialog'?dialog:s==='#results'&&main.innerHTML.includes('id="results"')?results:null}
   }
   const globals={
@@ -174,10 +174,32 @@ test('ver01 separates real wallets from preview funds and account history',async
   press('round:128456')
   checkDock()
   assert.match(main.innerHTML,/Back to Claim Rewards/)
+  assert.match(main.innerHTML,/>View Payout</)
+  press('single:128456')
+  const checked=()=>[...dialog.innerHTML.matchAll(/checked value="(\d+)"/g)].map(m=>Number(m[1]))
+  const toggle=(value,checked)=>change({target:{type:'checkbox',dataset:{},value,checked}})
+  assert.match(dialog.innerHTML,/Round payout #128456/)
+  press('editSelection')
+  assert.deepEqual(checked(),[128456])
+  toggle(2,true)
+  press('review')
+  assert.match(dialog.innerHTML,/Round payout #128456.*Referral rewards/)
+  press('editSelection')
+  assert.deepEqual(checked(),[128456,2])
+  toggle(2,false)
+  toggle(128456,false)
+  press('review')
+  press('editSelection')
+  assert.deepEqual(checked(),[])
+  press('close')
   press('back')
   press('back')
   assert.equal(window.scrollY,247)
   press('claim')
+  press('select')
+  assert.ok(checked().length>1)
+  assert.equal(checked().length,dialog.innerHTML.match(/type="checkbox"/g).length)
+  press('close')
   press('all')
   assert.match(dialog.innerHTML,/Claim summary.*data-a="sign">Claim<\/button>/)
   assert.doesNotMatch(dialog.innerHTML,/Simulation only|Simulate claim/)

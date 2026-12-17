@@ -267,7 +267,7 @@ export function mount({logo,css,openWallet,qr,shouldDismiss,afterTap=(_,show)=>s
     const sidebar=`<aside><h2>My Account</h2>${Object.entries(pages).filter(([k])=>isSample()||tabs[k]).map(([k,v])=>act(k,v+(page===k?'':arrow),k===page?'on':'')).join('')}<hr><footer>BNB Smart Chain${small(isSample()?'Sample wallet':address?'Wallet connected':'Disconnected')}${act(isSample()?'connect':'sample',isSample()?address?'Show my wallet':'Connect wallet':'View sample')}</footer></aside>`
     const sub=!tabs[page]
     const returnAction=sub?'back':'arena'
-    const returnLabel='Back to '+(sub&&routes.previous()?.mode!=='arena'?pages[previous().page]:'Arena')
+    const returnLabel='Back to '+(sub&&routes.previous()?.mode!=='arena'?(previous().page==='rounds'?'Rounds':pages[previous().page]):'Arena')
     const dock='<div class="return-dock">'+act(returnAction,icon('back')+returnLabel,'return-link')+'</div>'
     const body=sub?'<div class="detail-view"><div>'+surface()+'</div></div>':surface()
     document.title=pages[page]+' · CryptoArena'
@@ -438,7 +438,7 @@ export function mount({logo,css,openWallet,qr,shouldDismiss,afterTap=(_,show)=>s
       row(r.status==='Tied'?'Refund':'Payout incl. entry',waiting?'Pending':usd(r.entry+r.pl))+'<hr>'+row('Round profit/loss',waiting?'—':cash(r.pl,true))+
       row(tag('Practice USDT'),won?act('math','How it’s calculated '+arrow):tag(r.claim||'')))
     const records=card(heading('Blockchain Records',tag('Preview'))+row('Entry transaction','Entry record','entry')+row('Round settlement',waiting?'Pending':'Settlement record','settle')+small('Simulated records · No blockchain transfers'))
-    const status=due?card(row(won?'Claimable payout':'Refund due',cash(r.entry+r.pl))+'<hr>'+primary('single:'+r.id,won?'View payout':'View refund')):
+    const status=due?card(row(won?'Claimable payout':'Refund due',cash(r.entry+r.pl))+'<hr>'+primary('single:'+r.id,won?'View Payout':'View Refund')):
       card(heading(r.claim||r.status)+'<p>'+(waiting?'Waiting for the completed Binance candle. Your entry is reserved.':r.status==='Lost'?'The entry amount is included in rounds profit/loss.':'Credited to the practice balance.')+'</p>'+(waiting?btn('retryMarket','Refresh'):act('log','Claim history')))
     return grid(prices+pred,records+status,heading('Round #'+id,tag(r.manual?'Practice entry':'Example pick')))
   }
@@ -509,7 +509,7 @@ export function mount({logo,css,openWallet,qr,shouldDismiss,afterTap=(_,show)=>s
   function claim(){
     const items=claimable()
     return grid(card('Available to claim'+amount(usd(total()))+small('Only confirmed amounts are included.'))+
-      (items.length?heading('Claim breakdown',tag(items.length+' sources'))+card(items.map(x=>line(x.action,x.title,usd(x.value),x.desc)).join(''))+btn('select','Choose amounts','full'):empty('All caught up','No rewards are currently available.')),
+      (items.length?heading('Claim breakdown',tag(items.length+' sources'))+card(items.map(x=>line(x.action,x.title,usd(x.value),x.desc)).join(''))+btn('select','Choose Amounts','full'):empty('All caught up','No rewards are currently available.')),
       (items.length?card(row('To wallet',short(example))+row('Est. network fee',gas)+'<hr>'+row('You receive',cash(total())))+primary('all','Review Claim'):'')+act('log','Claim history','link full'),
       '',items.length?'<p class="wide center">Practice only · Simulated BNB fee</p>':'')
   }
@@ -550,10 +550,15 @@ export function mount({logo,css,openWallet,qr,shouldDismiss,afterTap=(_,show)=>s
       card(items.slice(0,count).map((item,i)=>((page==='rounds'&&(!i||day(item.t)!==day(items[i-1].t)))?'<div class="mini">'+date(item.t)+'</div>':'')+draw(item)).join(''),'table')+
       (count<items.length?btn('more','Show more '+icon('down'),'full'):''):empty('No matches','Try another search or filter.',act('clear','Clear filters')))
   }
+  const payoutLabel=x=>x.action.startsWith('round:')?x.title+' #'+x.k:x.title
+  function chooseAmounts(){
+    const choices=claimable().map(x=>`<label class="row"><input type="checkbox" ${selected.has(x.k)?'checked ':''}value="${x.k}"><span>${payoutLabel(x)}</span><b>${usd(x.value)}</b></label>`)
+    return sheet('Choose Amounts',choices.join('')+primary('review','Continue with Selection'))
+  }
   function review(){
     const items=claimable().filter(x=>selected.has(x.k))
-    if(!items.length)return sheet('Choose rewards','<p>Select at least one amount.</p>'+btn('select','Choose amounts'))
-    sheet('Claim summary',items.map(x=>row(x.title,usd(x.value))).join('')+'<hr>'+row('Sample address',short(example))+row('Network','BNB Smart Chain')+row('You receive',cash(sum(items,'value')))+row('Simulated gas',gas)+primary('sign','Claim')+btn('select','Change amounts')+act('gas','Insufficient BNB example'))
+    if(!items.length)return sheet('Choose rewards','<p>Select at least one amount.</p>'+btn('editSelection','Choose Amounts'))
+    sheet('Claim summary',items.map(x=>row(payoutLabel(x),usd(x.value))).join('')+'<hr>'+row('Sample address',short(example))+row('Network','BNB Smart Chain')+row('You receive',cash(sum(items,'value')))+row('Simulated gas',gas)+primary('sign','Claim')+btn('editSelection','Change Amounts')+act('gas','Insufficient BNB example'))
   }
   function finish(){
     sheet('Processing sample','<p>Waiting for simulated confirmation…</p>')
@@ -718,8 +723,8 @@ export function mount({logo,css,openWallet,qr,shouldDismiss,afterTap=(_,show)=>s
       case 'single':case 'all':case 'select':
         selected.clear()
         for(const x of claimable())if(key!=='single'||x.k===Number(arg))selected.add(x.k)
-        if(key!=='select')return review()
-        return sheet('Choose amounts',claimable().map(x=>`<label class="row"><input type="checkbox" checked value="${x.k}"><span>${x.title}</span><b>${usd(x.value)}</b></label>`).join('')+primary('review','Continue with selection'))
+        return key==='select'?chooseAmounts():review()
+      case 'editSelection':return chooseAmounts()
       case 'review':return review()
       case 'gas':return sheet('Insufficient BNB',inside('Example · The wallet needs enough BNB for network fees. Nothing was submitted.')+btn('review','Back to summary'))
       case 'sign':return sheet('Simulated approval',tag('Choose a preview outcome. No wallet request will be sent.')+primary('success','Approve sample')+btn('rejected','Reject')+act('failed','Simulate a failed transaction'))
