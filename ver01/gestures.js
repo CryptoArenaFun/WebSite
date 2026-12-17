@@ -178,7 +178,7 @@ export function pager(main,dialog,keys,preview,commit,suppress,back,previous){
   function reset(){
     drag=null
     if(!run)return
-    const {view,current,other,bar,index,animations,game,refresh}=run
+    const {view,current,other,bar,animations,game,refresh}=run
     run=null
     for(const a of animations)a.cancel()
     if(game){
@@ -190,7 +190,7 @@ export function pager(main,dialog,keys,preview,commit,suppress,back,previous){
     other?.remove()
     view.classList.remove('moving')
     current.style.transform=''
-    if(bar)bar.style.transform=pan(index*100)
+    if(bar)bar.style.transform=''
     if(refresh)queueMicrotask(()=>{if(current.isConnected)refresh()})
   }
   function start(detail=false){
@@ -204,9 +204,16 @@ export function pager(main,dialog,keys,preview,commit,suppress,back,previous){
     const view=whole?main:local
     const index=detail?0:Number(local.dataset.index)
     const bar=detail||whole?null:main.querySelector('.tab-line')
-    run={view,current:view.firstElementChild,whole,game,y:prior?.y||0,detail,bar,index,width:view.offsetWidth,animations:[]}
+    // Cache intrinsic tab widths once per gesture, outside pointermove rendering.
+    const sizes=bar?Array.from(bar.closest('.tabs').querySelectorAll('button'),b=>[b.offsetLeft,b.offsetWidth]):null
+    run={view,current:view.firstElementChild,whole,game,y:prior?.y||0,detail,bar,sizes,index,width:view.offsetWidth,animations:[]}
     view.classList.add('moving')
     return true
+  }
+  function underline(r,progress){
+    const [left,width]=r.sizes[r.index]
+    const [end,size]=r.sizes[r.target]||r.sizes[r.index]
+    return `translateX(${(end-left)*progress}px) scaleX(${1+(size/width-1)*progress})`
   }
   function draw(delta,target){
     const r=run,dir=Math.sign(target-r.index)
@@ -235,7 +242,7 @@ export function pager(main,dialog,keys,preview,commit,suppress,back,previous){
     r.current.style.transform=pan(r.offset)
     if(r.other)r.other.style.transform=pan(r.offset+dir*100)
     if(r.game)r.game.style.transform=r.other.style.transform
-    if(r.bar)r.bar.style.transform=pan(r.index*100-(target-r.index)*dir*r.offset)
+    if(r.bar)r.bar.style.transform=underline(r,progress)
   }
   function settle(change,after){
     const r=run
@@ -259,14 +266,14 @@ export function pager(main,dialog,keys,preview,commit,suppress,back,previous){
     const duration=Math.round(145+Math.abs(offset-r.offset)*1.25)
     function play(node,to){
       const from=node.style.transform
-      node.style.transform=pan(to)
+      node.style.transform=node===r.bar?underline(r,to):pan(to)
       const fx=node.animate({transform:[from,node.style.transform]},{duration,easing:ease})
       r.animations.push(fx)
       return fx
     }
     if(r.other)play(r.other,offset+100*r.dir)
     if(r.game)play(r.game,offset+100*r.dir)
-    if(r.bar)play(r.bar,100*(change?r.target:r.index))
+    if(r.bar)play(r.bar,change?1:0)
     play(r.current,offset).onfinish=done
   }
   main.addEventListener('pointerdown',e=>{
