@@ -442,7 +442,7 @@ export function mount({logo,css,openWallet,qr,shouldDismiss,afterTap=(_,show)=>s
       row(tag('Practice USDT'),won?act('math','How it’s calculated '+arrow):tag(r.claim||'')))
     const records=heading('Blockchain Records',tag('Preview'))+row('Entry transaction','Entry record','entry')+
       row('Round settlement',waiting?'Pending':'Settlement record','settle')+small('Simulated records · No blockchain transfers')
-    const pending='<p>Waiting for the completed Binance candle. Your entry is reserved.</p>'+btn('retryMarket','Refresh')
+    const pending='<p>Waiting for the completed Binance candle. Your entry is reserved.</p>'
     if(active)return grid(prices+pred,card(records+'<hr>'+pending))
     const status=due?card(row(won?'Claimable payout':'Refund due',cash(r.entry+r.pl))+'<hr>'+primary('single:'+r.id,won?'View Payout':'View Refund')):
       card(heading(r.claim||r.status)+(waiting?pending:'<p>'+(r.status==='Lost'?'The entry amount is included in rounds profit/loss.':'Credited to the practice balance.')+'</p>'+act('log','Claim history')))
