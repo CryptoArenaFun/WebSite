@@ -151,7 +151,12 @@ export function mount({logo,css,openWallet,qr,shouldDismiss,afterTap=(_,show)=>s
     const n={'Today':1,'Last 7 days':7,'Last 30 days':30}[f.period]
     return !n||day(x.t)>=day((book.now()||anchor)-(n-1)*86400000)
   }
-  const dates=(short=false)=>pick('period',f.period==='Custom dates'?f.from.slice(5)+' – '+f.to.slice(5):f.period==='All time'&&page!=='home'?'All dates':f.period,short)
+  const roundLabel=value=>({'All time':'All Dates','All statuses':'All Statuses','Last 7 days':'Last 7 Days','Last 30 days':'Last 30 Days','Custom dates':'Custom Dates'})[value]||value
+  function dates(short=false){
+    const label=f.period==='All time'&&page==='ledger'?'All dates':f.period
+    const range=f.period==='Custom dates'?f.from.slice(5)+' – '+f.to.slice(5):null
+    return pick('period',range||(page==='rounds'?roundLabel(label):label),short)
+  }
   const search=label=>`<input type="search" autocomplete="off" aria-label="${label}" placeholder="${label}" maxlength="80" value="${esc(q)}">`
   const query=()=>q.toLowerCase().trim().replace(/^#/,'')
   function snapshot(){
@@ -314,7 +319,7 @@ export function mount({logo,css,openWallet,qr,shouldDismiss,afterTap=(_,show)=>s
       '</div>'+controls(btn('refresh',!demo&&funds==='error'?'Retry':'Refresh')+
         (demo?btn('guest','Exit preview','exit-preview'):btn('disconnect','Disconnect','disconnect-wallet')))+
       '</div>'
-    const rewards=demo&&book.ready?'<div class="wallet-rewards">'+row('Claimable Balance'+amount(num(total()/100)+' '+tag('USDT','unit')),btn('claim',total()?'Claim':'History','primary compact'))+'</div>':''
+    const rewards=demo&&book.ready?'<div class="wallet-rewards">'+row('Claimable Balance'+amount(num(total()/100)+' '+tag('USDT','unit')),btn('claim',total()?'View Payouts':'History','primary compact'))+'</div>':''
     return card(info+balances+rewards,'wallet-info')
   }
   async function disconnectWallet(){
@@ -392,7 +397,9 @@ export function mount({logo,css,openWallet,qr,shouldDismiss,afterTap=(_,show)=>s
     })
   }
   function roundList(){
-    return grid(heading('My Round History',dates(true))+controls(search('Search round ID')+pick('status',f.status))+output,
+    const filters='<div class="round-filters"><h2>My Round History</h2>'+dates()+
+      search('Search round ID')+pick('status',roundLabel(f.status))+'</div>'
+    return grid(filters+output,
       liveCard()+(book.error?card('<p>Binance unavailable. Settlement is pending.</p>'+btn('retryMarket','Retry')):'')+
       playButton()+btn('claim','Claim rewards','full'))
       .replace('<div class="grid">','<div class="grid rounds">')
@@ -645,7 +652,7 @@ export function mount({logo,css,openWallet,qr,shouldDismiss,afterTap=(_,show)=>s
       case 'clear':q='';limit=0;f=fresh();scoped=null;return render()
       case 'myRounds':case 'myFees':return nav(key==='myRounds'?'rounds':'ledger',null,{period:f.period,from:f.from,to:f.to})
       case 'pick':return sheet(({period:'Date range · UTC',status:'Round status',activity:'XP activity',order:'Sort wallets',filter:'Wallet filters',fee:'Reward status'})[arg],
-        options[arg].map((s,i)=>act('set:'+arg+':'+i,row(s,f[arg]===s?'✓':''),'full '+(f[arg]===s?'blue':''))).join(''))
+        options[arg].map((s,i)=>act('set:'+arg+':'+i,row(page==='rounds'?roundLabel(s):s,f[arg]===s?'✓':''),'full '+(f[arg]===s?'blue':''))).join(''))
       case 'set':{
         const choice=options[arg][val]
         if(choice==='Custom dates')return sheet('Custom dates · UTC',
