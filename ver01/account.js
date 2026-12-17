@@ -251,7 +251,7 @@ export function mount({logo,css,openWallet,qr,shouldDismiss,afterTap=(_,show)=>s
     const sub=!tabs[page]
     const mainTitle=sub?'<h1>'+pages[page]+'</h1>':
       '<h1 class="mobile">My Account</h1><h1 class="desktop">'+pages[page]+'</h1>'
-    const title=`<div class="title">${mainTitle}${sub?tag('Preview','fine'):tag(isSample()?'Preview · Binance Spot':'BNB Smart Chain','desktop sub')}</div>`
+    const title=`<div class="title">${mainTitle}${sub?tag(page==='round'?'#'+id:'Preview','fine'):tag(isSample()?'Preview · Binance Spot':'BNB Smart Chain','desktop sub')}</div>`
     const index=tabKeys.indexOf(page)
     const menu=sub?'':`<nav class="tabs" aria-label="Account">${Object.entries(tabs).map(([k,v])=>act(k,v+(page===k?'<span class="tab-line"></span>':''),page===k?'tab-button on':'tab-button')).join('')}</nav>`
     const body=sub?content():`<div class="tab-area">${menu}<div class="pager" data-index="${index}"><div>${content()}</div></div></div>`
@@ -434,13 +434,19 @@ export function mount({logo,css,openWallet,qr,shouldDismiss,afterTap=(_,show)=>s
       '<div class="round-date">'+icon(waiting?'clock':'calendarCheck')+date(r.t)+' · '+period(r.t)+' UTC</div>'+
       inside(waiting?split([open,'Open'],second):chart(r))+
       (waiting?timing:'<div class="price-change"><span>'+change+'</span>'+act('binance','Verify on Binance '+arrow)+'</div>'),'round-prices')
-    const pred=card(heading('Your Prediction',tag(r.status,r.status==='Lost'?'red':waiting?'gold':'badge'))+row('Your pick',pickSide(r))+row('Entry amount',usd(r.entry))+
+    const active=queued||live
+    const direction=r.side==='Up'?'↗︎ Up':'↘︎ Down'
+    const pick=active?tag(direction,r.side==='Up'?'green':'red'):direction
+    const pred=card(heading('Your Prediction',tag(r.status,r.status==='Lost'?'red':waiting?'gold':'badge'))+row('Your pick',pick)+row('Entry amount',usd(r.entry))+
       row(r.status==='Tied'?'Refund':'Payout incl. entry',waiting?'Pending':usd(r.entry+r.pl))+'<hr>'+row('Round profit/loss',waiting?'—':cash(r.pl,true))+
       row(tag('Practice USDT'),won?act('math','How it’s calculated '+arrow):tag(r.claim||'')))
-    const records=card(heading('Blockchain Records',tag('Preview'))+row('Entry transaction','Entry record','entry')+row('Round settlement',waiting?'Pending':'Settlement record','settle')+small('Simulated records · No blockchain transfers'))
+    const records=heading('Blockchain Records',tag('Preview'))+row('Entry transaction','Entry record','entry')+
+      row('Round settlement',waiting?'Pending':'Settlement record','settle')+small('Simulated records · No blockchain transfers')
+    const pending='<p>Waiting for the completed Binance candle. Your entry is reserved.</p>'+btn('retryMarket','Refresh')
+    if(active)return grid(prices+pred,card(records+'<hr>'+pending))
     const status=due?card(row(won?'Claimable payout':'Refund due',cash(r.entry+r.pl))+'<hr>'+primary('single:'+r.id,won?'View Payout':'View Refund')):
-      card(heading(r.claim||r.status)+'<p>'+(waiting?'Waiting for the completed Binance candle. Your entry is reserved.':r.status==='Lost'?'The entry amount is included in rounds profit/loss.':'Credited to the practice balance.')+'</p>'+(waiting?btn('retryMarket','Refresh'):act('log','Claim history')))
-    return grid(prices+pred,records+status,heading('Round #'+id,tag(r.manual?'Practice entry':'Example pick')))
+      card(heading(r.claim||r.status)+(waiting?pending:'<p>'+(r.status==='Lost'?'The entry amount is included in rounds profit/loss.':'Credited to the practice balance.')+'</p>'+act('log','Claim history')))
+    return grid(prices+pred,card(records)+status)
   }
   function proof(which){
     const r=getRound(),entry=which==='entry', no=r.claim==='No debit'
