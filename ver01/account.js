@@ -4,6 +4,7 @@ import {feedback,pager,sheetMotion} from './gestures.js'
 import {makeSample,example,slot,anchor,sum,time} from './sample.js'
 
 const paths = {
+  clock:'M21 12a9 9 0 1 1-18 0 9 9 0 1 1 18 0M12 6v6l4 2',
   history:'M3 11a9 9 0 1 1 2.4 7M3 5v6h6M12 7v5l3 2',
   star:'m12 3 2.8 5.8 6.4 1-4.6 4.5 1.1 6.3-5.7-3-5.7 3 1.1-6.3-4.6-4.5 6.4-1z',
   back:'M15 5l-7 7 7 7',right:'M9 5l7 7-7 7',down:'M5 9l7 7 7-7',
@@ -43,7 +44,7 @@ const split=(...items)=>`<div class="split ${items.length===3?'triple':''}">${it
 const empty=(title,desc,action='')=>card(`<div class="empty"><h3>${title}</h3><p>${desc}</p>${action}</div>`)
 const grid=(l,r,top='',bottom='')=>`<div class="grid">${top}${stack(l)}${stack(r)}${bottom}</div>`
 const pages={home:'Overview',rounds:'My Rounds',round:'Round Details',refs:'Referrals',list:'My Referrals',person:'Referral Details',ledger:'Earnings History',claim:'Claim Rewards',xp:'XP & Level'}
-const tabs={home:'Overview',rounds:'Rounds',refs:'Referrals',xp:'XP'}
+const tabs={home:'Overview',rounds:'My Rounds',refs:'Referrals',xp:'XP'}
 const group={round:'rounds',list:'refs',person:'refs',ledger:'refs',claim:'home'}
 const options={period:['All time','Today','Last 7 days','Last 30 days','Custom dates'],status:['All statuses','Won','Lost','Tied','Queued','Live','Settling','Claimable','Paid','Refunded'],filter:['Confirmed','Active','Inactive','Pending','New this week','100+ rounds','No earnings'],order:['Highest earnings','Most rounds','Newest first','Last active','Wallet ID'],fee:['All statuses','Claimable','Paid','Pending'],activity:['All activity','Rounds','Invites','Zero XP']}
 const fresh=()=>Object.fromEntries(Object.entries(options).map(([k,v])=>[k,v[0]]))
@@ -284,7 +285,7 @@ export function mount({logo,css,openWallet,qr,shouldDismiss,afterTap=(_,show)=>s
     const intro=(symbol,title,description)=>'<div class="section-intro"><span class="section-icon">'+icon(symbol)+'</span><div><h2>'+title+'</h2>'+small(description)+'</div></div>'
     if(page==='rounds')return stack(liveCard()+
       card(intro('history','Round Performance','BTC/USDT · 15 min · Binance Spot')+'<hr>'+metrics('Rounds','Wins','Win rate'))+
-      card(heading('Round History',unavailable)+'<p>Personal round history is not connected yet. The sample shows entries, results and settlements.</p><hr>'+
+      card(heading('My Round History',unavailable)+'<p>Personal round history is not connected yet. The sample shows entries, results and settlements.</p><hr>'+
         row('How to verify a round','','roundGuide'))+sample)
     if(page==='refs')return stack(
       card(intro('people','Invite Friends','Personal invite links are not available yet.')+'<hr>'+
@@ -352,12 +353,16 @@ export function mount({logo,css,openWallet,qr,shouldDismiss,afterTap=(_,show)=>s
   const priceText=value=>value?'$'+num(value):'—'
   function liveCard(){
     const current=roundId(book.now()),t=time(current)
-    const head=row(coin,tag('● Current round','badge'))
     const entry=isSample()&&book.entryAt(t)
-    const body=Number.isFinite(t)?head+
-      row('#'+current+' · '+period(t)+' UTC',timerAt(t+slot))+
-      '<hr>'+row(entry?pickSide(entry)+' '+usd(entry.entry):isSample()?(book.ready?'Not entered':'Checking…'):'Price to beat',
-        (isSample()?'Beat ':'')+'<b data-open="'+t+'">'+priceText(entry?.open||book.liveOpen(t))+'</b>'+(entry?' '+arrow:'')):
+    const position=entry?pickSide(entry)+arrow+small(usd(entry.entry)):
+      !isSample()?'—':book.ready?'Not entered':'Checking…'
+    const body=Number.isFinite(t)?
+      row(coin,tag('● Current round','badge')+small('#'+current))+
+      '<div class="live-stats">'+
+        '<div>Price to beat<b data-open="'+t+'">'+priceText(entry?.open||book.liveOpen(t))+'</b></div>'+
+        '<div>Ends in'+timerAt(t+slot)+'</div>'+
+        '<div>Your entry<b>'+position+'</b></div>'+
+      '</div><div class="live-time">'+icon('clock')+period(t)+' UTC</div>':
       row(coin,tag('Syncing…'))
     return '<section class="card" data-live="'+t+'">'+(entry?act('round:'+current,body,'full'):body)+'</section>'
   }
@@ -384,7 +389,7 @@ export function mount({logo,css,openWallet,qr,shouldDismiss,afterTap=(_,show)=>s
     })
   }
   function roundList(){
-    return grid(heading('Round History',dates(true))+controls(search('Search round ID')+pick('status',f.status))+output,
+    return grid(heading('My Round History',dates(true))+controls(search('Search round ID')+pick('status',f.status))+output,
       liveCard()+(book.error?card('<p>Binance unavailable. Settlement is pending.</p>'+btn('retryMarket','Retry')):'')+
       playButton()+btn('claim','Claim rewards','full'))
       .replace('<div class="grid">','<div class="grid rounds">')
@@ -506,7 +511,7 @@ export function mount({logo,css,openWallet,qr,shouldDismiss,afterTap=(_,show)=>s
     const term=query()
     if(page==='rounds'){
       items=rounds.filter(r=>matches(r)&&(f.status==='All statuses'||[r.status,r.claim].includes(f.status))&&String(r.id).includes(term))
-      draw=roundLine;label='Rounds · UTC'
+      draw=roundLine;label='My Rounds · UTC'
     }else if(page==='list'){
       items=people.filter(p=>{
         if(term&&!who(p).includes(term))return false
