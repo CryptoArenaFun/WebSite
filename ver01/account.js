@@ -553,8 +553,8 @@ export function mount({logo,css,openWallet,qr,shouldDismiss,afterTap=(_,show)=>s
     }
     const count=Math.min(items.length,batch+limit)
     out.innerHTML=summary+(items.length?row(tag(label),tag(num(count,0)+' of '+num(items.length,0)))+
-      card(items.slice(0,count).map((item,i)=>((page==='rounds'&&(!i||day(item.t)!==day(items[i-1].t)))?'<div class="mini">'+date(item.t)+'</div>':'')+draw(item)).join(''),'table')+
-      (count<items.length?btn('more','Show more '+icon('down'),'full'):''):empty('No matches','Try another search or filter.',act('clear','Clear filters')))
+      card(items.slice(0,count).map((item,i)=>((page==='rounds'&&(!i||day(item.t)!==day(items[i-1].t)))?'<div class="mini">'+date(item.t)+'</div>':'')+draw(item)).join('')+
+        (count<items.length?act('more','Show More '+icon('down'),'show-more'):''),'table'):empty('No matches','Try another search or filter.',act('clear','Clear filters')))
   }
   const payoutLabel=x=>x.action.startsWith('round:')?x.title+' #'+x.k:x.title
   function chooseAmounts(){
