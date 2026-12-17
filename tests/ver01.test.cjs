@@ -179,7 +179,8 @@ test('ver01 separates real wallets from preview funds and account history',async
     assert.doesNotMatch(main.innerHTML,/Example pick|Practice entry|<h2>Round #/)
     assert.ok(main.innerHTML.includes('<span>Your pick</span><span>'+pick+'</span>'))
     assert.equal(main.innerHTML.match(/<section class="card/g).length,cards)
-    if(cards===3)assert.match(main.innerHTML,/Blockchain Records(?:(?!<\/section>)[\s\S])*Waiting for the completed Binance candle.*data-a="retryMarket">Refresh/)
+    if(cards===3)assert.match(main.innerHTML,/Blockchain Records(?:(?!<\/section>)[\s\S])*Waiting for the completed Binance candle\. Your entry is reserved\./)
+    assert.doesNotMatch(main.innerHTML,/data-a="retryMarket"|>Refresh</)
   }
   checkDetail(128456,'↗︎ Up',4)
   assert.match(main.innerHTML,/>View Payout</)
@@ -304,7 +305,7 @@ test('ver01 separates real wallets from preview funds and account history',async
   const end=anchor+2*slot
   await demo.book.tick(end,end)
   checkDetail(128458,'↘︎ Down',4)
-  assert.match(main.innerHTML,/Awaiting close/)
+  assert.match(main.innerHTML,/Awaiting close.*Waiting for the completed Binance candle/)
   await demo.book.tick(end+5000,end+5000)
   checkDetail(128458,'↘︎ Down',4)
   assert.match(main.innerHTML,/Lost.*Claim history/)
