@@ -597,6 +597,45 @@ test('press feedback starts at activation and cancelled scrolls and swipes stay 
   assert.equal(waves,1)
 })
 
+test('tab swipes keep a 12px gutter through reversal, cancellation and commit',async t=>{
+  const {pager}=await import('../ver01/gestures.js')
+  const listeners={}
+  const listen=(name,fn)=>listeners[name]=fn
+  const before=Object.getOwnPropertyDescriptor(globalThis,'window')
+  Object.defineProperty(globalThis,'window',{configurable:true,value:{
+    scrollY:0,addEventListener:listen,matchMedia:()=>({matches:true})
+  }})
+  t.after(()=>{if(before)Object.defineProperty(globalThis,'window',before);else delete globalThis.window})
+  const current={style:{}}
+  const view={firstElementChild:current,offsetWidth:360,dataset:{index:'1'},
+    classList:{add(){},remove(){}},append(node){this.other=node}}
+  const main={addEventListener:listen,querySelector:s=>s==='.tab-line'?null:view}
+  const commits=[]
+  pager(main,{},['home','rounds','refs'],()=>({style:{},remove(){this.removed=true}}),
+    key=>commits.push(key),()=>{})
+  const e={isPrimary:true,button:0,pointerId:1,clientX:180,clientY:100,
+    target:{closest:s=>s==='.tab-area'},timeStamp:0}
+  listeners.pointerdown(e)
+  listeners.pointermove({...e,clientX:0,timeStamp:150})
+  const right=view.other
+  assert.equal(current.style.transform,'translate3d(calc(-50% - 6px),0,0)')
+  assert.equal(right.style.transform,'translate3d(calc(50% + 6px),0,0)')
+  listeners.pointermove({...e,clientX:360,timeStamp:300})
+  assert.ok(right.removed)
+  assert.equal(current.style.transform,'translate3d(calc(50% + 6px),0,0)')
+  assert.equal(view.other.style.transform,'translate3d(calc(-50% - 6px),0,0)')
+  listeners.pointercancel({...e,timeStamp:320})
+  assert.equal(current.style.transform,'')
+  assert.ok(view.other.removed)
+  assert.deepEqual(commits,[])
+  listeners.pointerdown(e)
+  listeners.pointermove({...e,clientX:0,timeStamp:150})
+  listeners.pointerup({...e,clientX:0,timeStamp:160})
+  assert.deepEqual(commits,['refs'])
+  assert.equal(view.other.style.transform,'translate3d(0%,0,0)')
+  assert.equal(current.style.transform,'')
+})
+
 test('a completed back swipe holds the destination until browser history arrives',async t=>{
   const {pager}=await import('../ver01/gestures.js')
   const listeners={}
@@ -624,7 +663,7 @@ test('a completed back swipe holds the destination until browser history arrives
   assert.equal(requested,1)
   assert.equal(dest.style.top,'-80px')
   assert.equal(dest.style.transform,'translate3d(0%,0,0)')
-  assert.equal(current.style.transform,'translate3d(100%,0,0)')
+  assert.equal(current.style.transform,'translate3d(calc(100% + 12px),0,0)')
   assert.ok(!dest.removed)
   slides.reset()
   assert.equal(dest.removed,true)
