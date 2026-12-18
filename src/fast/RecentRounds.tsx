@@ -90,7 +90,7 @@ function Archive({rows,open,more,error,loading,finished,saved,retry}:ArchiveProp
   useEffect(()=>{
     if(height>0 && !finished && !error && !loading && rows.length*rowHeight<=offset+height+rowHeight)more();
   },[finished,error,loading,rows.length,offset,height,more]);
-  return <div ref={viewport} className="rr-list" data-count={rows.length} tabIndex={0} aria-label="Round history" aria-busy={loading}>
+  return <div ref={viewport} className="rr-list" data-count={rows.length} tabIndex={0} aria-label="Round History" aria-busy={loading}>
     <div aria-hidden="true" style={{height:above}}/>
     {rows.slice(first,last).map(r=><Tile key={r.t} r={r} dated open={open}/>)}
     <div aria-hidden="true" style={{height:below}}/>
