@@ -6,6 +6,11 @@ import {feedback,pager,sheetMotion} from '../ver01/gestures.js'
 import {makeSample,example,slot,anchor,sum,time} from '../ver01/sample.js'
 
 const paths = {
+  overview:'M3 3h7v7H3zM14 3h7v7h-7zM3 14h7v7H3zM14 14h7v7h-7z',
+  shield:'M12 2l9 3v6q0 7-9 11Q3 18 3 11V5z',
+  copy:'M8 8h13v13H8zM15 5V3H3v12h2',
+  qr:'M3 3h7v7H3zM14 3h7v7h-7zM3 14h7v7H3zM14 14h3v3h-3zM21 14v4M17 21h4',
+  search:'M18 10a8 8 0 1 1-16 0 8 8 0 1 1 16 0M16 16l6 6',
   calendarCheck:'M7 2v4M17 2v4M3 9h18M5 4h14q2 0 2 2v13q0 2-2 2H5q-2 0-2-2V6q0-2 2-2M9 15l2 2 4-5',
   clock:'M21 12a9 9 0 1 1-18 0 9 9 0 1 1 18 0M12 6v6l4 2',
   history:'M3 11a9 9 0 1 1 2.4 7M3 5v6h6M12 7v5l3 2',
@@ -123,6 +128,18 @@ export function mount({logo,css,openWallet,qr,shouldDismiss,afterTap=(_,show)=>s
   }
   const routes=navigation(window,capture,display)
   const tabKeys=Object.keys(tabs)
+  // Rebuild only across the existing layout boundary. Keep route, filters and list state.
+  const desktop=window.matchMedia('(min-width: 960px)')
+  const resizeAccount=()=>{if(!inArena)render()}
+  if(desktop.addEventListener)desktop.addEventListener('change',resizeAccount)
+  else desktop.addListener(resizeAccount)
+  function desktopMenu(){
+    const icons={home:'overview',rounds:'history',refs:'people',xp:'star'}
+    const active=group[page]||page
+    const links=tabKeys.map(key=>act(key,icon(icons[key])+tabs[key],key===active?'on':'')).join('')
+    return '<aside class="account-nav"><div><div><h2>My Account</h2><nav aria-label="Account">'+links+
+      '</nav></div></div><footer>'+act('privacy',icon('shield')+'Privacy & local data')+'</footer></aside>'
+  }
   const suppress=feedback(root)
   const slides=suppress&&pager(main,dialog,tabKeys,previewTab,nav,suppress,back,previous)
   const input=suppress&&listInput(main,(expected,key,button)=>{
@@ -234,7 +251,7 @@ export function mount({logo,css,openWallet,qr,shouldDismiss,afterTap=(_,show)=>s
     return `<div class="top"><header><button class="brand" data-a="arena"><img alt="" src="${logo}"><span>Crypto<b>Arena</b></span></button>
       ${inArena?'':act(returnAction,returnLabel,'chip desktop')}
       <button class="chip bell ${isSample()&&!read&&prefs.some(Boolean)?'unread':''}" aria-label="Notifications" data-a="alerts">${icon('bell')}</button>
-      ${act(walletAction,mark+'<span class="wallet-label">'+label+'</span>'+(address&&!isSample()?icon('down'):''),'chip wallet-chip')}</header></div>`
+      ${act(walletAction,mark+'<span class="wallet-label">'+label+'</span>'+((address&&!isSample())||(!inArena&&desktop.matches&&isSample())?icon('down'):''),'chip wallet-chip')}</header></div>`
   }
   function content(){
     if(isSample())ensureSample()
@@ -269,10 +286,11 @@ export function mount({logo,css,openWallet,qr,shouldDismiss,afterTap=(_,show)=>s
       restore(prev)
     }
   }
+  const pageTitle=()=>desktop.matches&&tabs[page]?tabs[page]:pages[page]
   function surface(){
     const sub=!tabs[page]
     const mainTitle=sub?'<h1>'+pages[page]+'</h1>':
-      '<h1 class="mobile">My Account</h1><h1 class="desktop">'+pages[page]+'</h1>'
+      '<h1 class="mobile">My Account</h1><h1 class="desktop">'+pageTitle()+'</h1>'
     const title=`<div class="title">${mainTitle}${sub?tag(page==='round'?'#'+id:'Preview','fine'):tag(isSample()?'Preview · Binance Spot':'BNB Smart Chain','desktop sub')}</div>`
     const index=tabKeys.indexOf(page)
     const menu=sub?'':`<nav class="tabs" aria-label="Account">${Object.entries(tabs).map(([k,v])=>act(k,v+(page===k?'<span class="tab-line"></span>':''),page===k?'tab-button on':'tab-button')).join('')}</nav>`
@@ -286,14 +304,15 @@ export function mount({logo,css,openWallet,qr,shouldDismiss,afterTap=(_,show)=>s
       main.innerHTML=top()
       return
     }
-    const sidebar=`<aside><h2>My Account</h2>${Object.entries(pages).filter(([k])=>isSample()||tabs[k]).map(([k,v])=>act(k,v+(page===k?'':arrow),k===page?'on':'')).join('')}<hr><footer>BNB Smart Chain${small(isSample()?'Sample wallet':address?'Wallet connected':'Disconnected')}${act(isSample()?'connect':'sample',isSample()?address?'Show my wallet':'Connect wallet':'View sample')}</footer></aside>`
+    const sidebar=desktop.matches?desktopMenu():`<aside><h2>My Account</h2>${Object.entries(pages).filter(([k])=>isSample()||tabs[k]).map(([k,v])=>act(k,v+(page===k?'':arrow),k===page?'on':'')).join('')}<hr><footer>BNB Smart Chain${small(isSample()?'Sample wallet':address?'Wallet connected':'Disconnected')}${act(isSample()?'connect':'sample',isSample()?address?'Show my wallet':'Connect wallet':'View sample')}</footer></aside>`
     const sub=!tabs[page]
     const returnAction=sub?'back':'arena'
     const returnLabel='Back to '+(sub&&routes.previous()?.mode!=='arena'?(previous().page==='rounds'?'Rounds':pages[previous().page]):'Arena')
     const dock='<div class="return-dock">'+act(returnAction,icon('back')+returnLabel,'return-link')+'</div>'
     const body=sub?'<div class="detail-view"><div>'+surface()+'</div></div>':surface()
-    document.title=pages[page]+' · CryptoArena'
+    document.title=pageTitle()+' · CryptoArena'
     main.innerHTML='<div class="page-body">'+top(returnAction,returnLabel)+`<div class="layout">${sidebar}<div>${body}</div></div></div>`+dock
+    if(desktop.matches)main.querySelector('aside .on')?.setAttribute('aria-current','page')
     main.querySelector?.('.tabs .on')?.setAttribute('aria-current','page')
     fill()
     if(page==='rounds'||page==='round')updateLive()
@@ -313,7 +332,7 @@ export function mount({logo,css,openWallet,qr,shouldDismiss,afterTap=(_,show)=>s
     const intro=(symbol,title,description)=>'<div class="section-intro"><span class="section-icon">'+icon(symbol)+'</span><div><h2>'+title+'</h2>'+small(description)+'</div></div>'
     if(page==='rounds')return stack(liveCard()+
       card(intro('history','Round Performance','BTC/USDT · 15 min · Binance Spot')+'<hr>'+metrics('Rounds','Wins','Win rate'))+
-      card(heading('My Round History',unavailable)+'<p>Personal round history is not connected yet. The sample shows entries, results and settlements.</p><hr>'+
+      card(heading(desktop.matches?'Round History':'My Round History',unavailable)+'<p>Personal round history is not connected yet. The sample shows entries, results and settlements.</p><hr>'+
         row('How to verify a round','','roundGuide'))+sample)
     if(page==='refs')return stack(
       card(intro('people','Invite Friends','Personal invite links are not available yet.')+'<hr>'+
@@ -329,11 +348,12 @@ export function mount({logo,css,openWallet,qr,shouldDismiss,afterTap=(_,show)=>s
     const demo=isSample()
     const provider=demo?'Sample wallet':esc(session?.name||'Connected')
     const status=demo?'Preview':funds==='error'?'Balance unavailable':funds?'Read-only':'Loading balances…'
+    const compact=desktop.matches&&demo
     const info='<div class="wallet-identity">'+
-      row('<h3>Wallet Balance</h3>',tag(status,demo?'gold fine':funds==='error'?'red fine':'fine'))+
-      small(provider+' · BNB Smart Chain'+(demo?' · '+me:''))+
-      '<div class="wallet-address"><span class="address" dir="ltr">'+esc(wallet())+'</span>'+
-      act('copy:me','Copy address','link copy-wallet')+'</div></div>'
+      row('<h3>Wallet Balance</h3>',compact?'':tag(status,demo?'gold fine':funds==='error'?'red fine':'fine'))+
+      small(provider+' · BNB Smart Chain'+(demo&&!compact?' · '+me:''))+
+      '<div class="wallet-address"><span class="address" dir="ltr">'+esc(compact?short(wallet()):wallet())+'</span>'+
+      (compact?'<button class="copy-wallet" data-a="copy:me" aria-label="Copy address">'+icon('copy')+'</button>':act('copy:me','Copy address','link copy-wallet'))+'</div></div>'
     const balances='<div class="wallet-actions">'+
       '<div class="wallet-balances" aria-live="polite">'+
         '<div>USDT<b>'+balance()+'</b></div>'+
@@ -363,8 +383,16 @@ export function mount({logo,css,openWallet,qr,shouldDismiss,afterTap=(_,show)=>s
     const items=rounds.filter(matches), winnings=items.filter(r=>r.status==='Won').length, losses=items.filter(r=>r.status==='Lost').length
     const played=winnings+losses, rate=played?winnings*100/played:0
     const pl=sum(items,'pl'), earned=sum(fees.filter(x=>matches(x)&&x.status!=='Pending'),'value')
-    const summary=card(heading('Earnings Summary',dates(true))+row('Rounds Profit/Loss',cash(pl,true),'myRounds')+row('Referral Earnings',cash(earned,true),'myFees')+'<hr>'+row('<h3>Total Profit/Loss</h3>',cash(pl+earned,true))+small('Rounds + referrals · Before network fees')+(f.period==='All time'?'':small('UTC · Wallet and claims show current totals')))
-    const perf=card(heading('Round Performance',act('myRounds','View all '+arrow))+row('<b>'+played+' rounds</b>',played?num(rate)+'% win rate':'—')+`<div class="bar win"><i style="width:${rate}%"></i></div>`+row(tag('● '+winnings+' won','green'),tag(losses+' lost ●','red'))+small('Wins and losses only'))
+    const wide=desktop.matches
+    const summary=card(heading('Earnings Summary',dates(true))+row('Rounds Profit/Loss',cash(pl,true),'myRounds')+row('Referral Earnings',cash(earned,true),'myFees')+'<hr>'+row('<h3>Total Profit/Loss</h3>',cash(pl+earned,true))+small(wide?'Before network fees':'Rounds + referrals · Before network fees')+(f.period==='All time'?'':small('UTC · Wallet and claims show current totals')))
+    const perf=card(heading('Round Performance',act('myRounds',(wide?'View All ':'View all ')+arrow))+row('<b>'+played+' rounds</b>',played?num(rate)+'% win rate':'—')+`<div class="bar win"><i style="width:${rate}%"></i></div>`+row(tag('● '+winnings+' won','green'),tag(losses+' lost ●','red'))+small('Wins and losses only'))
+    if(wide){
+      const referrals=act('refs',heading('<span class="align blue">'+icon('people')+'<span>My Referrals</span></span>',arrow)+
+        split(['3,500','Total referrals'],['1,200','Active in 30 days']),'card account-shortcut')
+      const level=act('xp',row('<span class="align">'+levels+'<span><b>Level '+rank+'</b>'+small(remaining)+'</span></span>',
+        tag(num(points,0)+' XP','blue'))+'<div class="bar"><i style="width:'+progress+'%"></i></div>','card account-shortcut')
+      return '<div class="account-overview">'+walletInfo()+summary+perf+referrals+level+'</div>'
+    }
     return grid(summary+perf,card(act('refs',`<span class="align"><span class="bigicon blue">${icon('people')}</span><span><h3>My Referrals</h3>${small('3,500 total · 1,200 active in 30 days')}</span></span>${arrow}`,'row full'))+
       card(act('xp',row(`<span class="align">${levels}<span><h3>Level ${rank}</h3>${small(remaining)}</span></span>`,tag(num(points,0)+' XP','blue')+arrow)+'<div class="bar"><i style="width:'+progress+'%"></i></div>','full'))+
       (address?'':btn('connect','Connect wallet','full'))+act('privacy','Privacy & local data','link full'),
@@ -419,6 +447,13 @@ export function mount({logo,css,openWallet,qr,shouldDismiss,afterTap=(_,show)=>s
     })
   }
   function roundList(){
+    if(desktop.matches){
+      const controls='<div class="history-tools"><h2>Round History</h2><div>'+icon('search')+
+        search('Search round ID')+'</div>'+dates()+pick('status',roundLabel(f.status))+'</div>'
+      const current=card(liveCard()+stack(playButton()+btn('claim','View Payouts','full')),'current-strip')
+      const error=book.error?card('<p>Binance unavailable. Settlement is pending.</p>'+btn('retryMarket','Retry')):''
+      return '<div class="account-rounds">'+current+error+card(controls+output,'history-panel')+'</div>'
+    }
     const filters='<div class="round-filters"><h2>My Round History</h2>'+dates()+
       search('Search round ID')+pick('status',roundLabel(f.status))+'</div>'
     return grid(filters+output,
@@ -428,6 +463,13 @@ export function mount({logo,css,openWallet,qr,shouldDismiss,afterTap=(_,show)=>s
   }
   function roundLine(r){
     const status=r.status==='Queued'?'Next · Entered':r.status==='Live'?'Live · Entered':r.status
+    if(desktop.matches){
+      const profit=r.close!=null?tag((r.pl>0?'+':'')+num(r.pl/100),r.pl>0?'green':r.pl<0?'red':''):
+        r.status==='Settling'?'—':timerAt(r.status==='Queued'?r.t:r.t+slot)
+      return act('round:'+r.id,'<b>#'+r.id+'</b>'+tag(period(r.t),'')+
+        '<b>'+(r.side==='Up'?'↑ ':'↓ ')+r.side+'</b>'+tag(num(r.entry/100),'')+
+        '<b>'+profit+'</b>'+tag(status+(r.claim?' · '+r.claim:''),'sub')+arrow,'line history-row')
+    }
     return line('round:'+r.id,'#'+r.id,r.close!=null?cash(r.pl,true):r.status==='Settling'?'—':timerAt(r.status==='Queued'?r.t:r.t+slot),
       period(r.t),status+(r.claim?' · '+r.claim:''),'<span class="middle">'+r.side+small(usd(r.entry))+'</span>')
   }
@@ -506,13 +548,21 @@ export function mount({logo,css,openWallet,qr,shouldDismiss,afterTap=(_,show)=>s
   }
   function refs(){
     const paid=sum(fees.filter(x=>x.status==='Paid'),'value'),pending=sum(fees.filter(x=>x.status==='Pending'),'value')
-    const inviteCard=card(heading('<span class="align"><span class="blue">'+icon('people')+'</span>Invite friends</span>',act('guide','How it works '+arrow))+
+    const inviteCard=desktop.matches?'':card(heading('<span class="align"><span class="blue">'+icon('people')+'</span>Invite friends</span>',act('guide','How it works '+arrow))+
       inside('<span class="address">'+invite.slice(8)+'</span>')+'<div class="actions space">'+btn('copy:link','Copy link','primary')+btn('share','Share & QR')+'</div>')
-    const directory=card(heading('My Referrals',act('list','View list '+arrow))+
+    const wide=desktop.matches
+    const directory=card(heading('My Referrals',act('list',(wide?'View List ':'View list ')+arrow))+
       inside(act('guide',split(['10,000','Link visits'],[tag('64','gold'),'Pending'],['3,500','Confirmed']),'full'))+
       '<hr>'+row('Confirmed wallets',tag('Last 30 days'))+'<div class="bar"><i style="width:34.29%;background:#00b781"></i></div>'+
-      row(act('filter:Active','<i class="dot"></i>1,200 active'),act('filter:Inactive','<i class="dot off"></i>2,300 inactive'))+act('filter:Pending','64 pending wallets '+arrow))
-    const earnings=card(heading('Referral Earnings',tag('All time'))+row(amount('85.00 USDT','green'),tag('Confirmed','green'))+'<hr>'+row('Paid to wallet',usd(paid),'paid')+row('Available to claim',usd(8500-paid),'available')+'<hr>'+row('Pending · excluded',tag(usd(pending),'gold'),'pending')+'<hr>'+btn('ledger','View earnings History '+arrow,'full'))
+      row(act('filter:Active','<i class="dot"></i>1,200 active'),act('filter:Inactive','<i class="dot off"></i>2,300 inactive'))+act('filter:Pending','64 pending wallets '+arrow,wide?'btn full':'link'))
+    const earnings=card(heading('Referral Earnings',tag('All time'))+row(amount('85.00 USDT','green'),tag('Confirmed','green'))+'<hr>'+row('Paid to wallet',usd(paid),'paid')+row('Available to claim',usd(8500-paid),'available')+'<hr>'+row('Pending · excluded',tag(usd(pending),'gold'),'pending')+'<hr>'+btn('ledger',(wide?'View Earnings History ':'View earnings History ')+arrow,'full'))
+    if(wide){
+      const link=card(heading('<span class="align">'+tag(icon('people'),'blue')+'Invite Friends</span>',act('guide','How it works '+arrow))+
+        '<div class="invite-actions">'+inside('<span class="address">'+invite.slice(8)+'</span>')+
+        btn('copy:link',icon('copy')+'Copy Link','primary')+btn('share',icon('qr')+'Share & QR')+'</div>'+
+        row(tag('Sample link · No real referral will be registered.'),act('consent','Preview invitation flow '+arrow)),'invite-panel')
+      return '<div class="account-referrals">'+link+directory+earnings+'</div>'
+    }
     return grid(inviteCard+directory,earnings+btn('consent','Preview invitation flow','full')+small('Sample link · No real referral will be registered.'))
   }
   const who=p=>[p.id,p.address,alias(p)].join(' ').toLowerCase()
@@ -547,10 +597,11 @@ export function mount({logo,css,openWallet,qr,shouldDismiss,afterTap=(_,show)=>s
         '<div class="bar"><i style="width:'+progress+'%"></i></div><div class="mini"><span>'+num(rank*1000,0)+'</span><span>'+num((rank+1)*1000,0)+'</span></div>'+row(remaining,tag(progress+'%','blue'),'levels'))+
       '<p class="center">XP tracks your level and has no cash value.</p>').replace('class="grid"','class="grid rounds"')
   }
+  const batchSize=()=>page==='list'?25:page==='rounds'&&desktop.matches?7:10
   function fill(scope=root){
     const out=scope.querySelector('#results')
     if(!out)return
-    let items,draw,summary='',label='',batch=page==='list'?25:10
+    let items,draw,summary='',label='',batch=batchSize()
     const term=query()
     if(page==='rounds'){
       items=rounds.filter(r=>matches(r)&&(f.status==='All statuses'||[r.status,r.claim].includes(f.status))&&String(r.id).includes(term))
@@ -569,6 +620,15 @@ export function mount({logo,css,openWallet,qr,shouldDismiss,afterTap=(_,show)=>s
       label='Activities'
     }
     const count=Math.min(items.length,batch+limit)
+    if(desktop.matches&&page==='rounds'&&items.length){
+      const columns='<div class="history-row history-labels">'+
+        ['Round ID','Time (UTC)','Selection','Entry (USDT)','P/L (USDT)','Status'].map(label=>tag(label,'')).join('')+'</div>'
+      out.innerHTML=items.slice(0,count).map((item,i)=>{
+        const start=!i||day(item.t)!==day(items[i-1].t)
+        return (start?'<div class="history-date">'+date(item.t)+'</div>'+columns:'')+draw(item)
+      }).join('')+(count<items.length?act('more','Show More '+icon('down'),'show-more'):'')
+      return
+    }
     out.innerHTML=summary+(items.length?row(tag(label),tag(num(count,0)+' of '+num(items.length,0)))+
       card(items.slice(0,count).map((item,i)=>((page==='rounds'&&(!i||day(item.t)!==day(items[i-1].t)))?'<div class="mini">'+date(item.t)+'</div>':'')+draw(item)).join('')+
         (count<items.length?act('more','Show More '+icon('down'),'show-more'):''),'table'):empty('No matches','Try another search or filter.',act('clear','Clear filters')))
@@ -610,6 +670,10 @@ export function mount({logo,css,openWallet,qr,shouldDismiss,afterTap=(_,show)=>s
   ]
   function displayWallet(){
     if(!isSample()&&!address)return openWallet()
+    if(desktop.matches){
+      const changeMode=isSample()?btn('connect',address?'Show my wallet':'Connect wallet','full'):btn('sample','View sample','full')
+      return sheet('Wallet',()=>'<div class="desktop-wallet">'+walletInfo()+'</div>'+changeMode)
+    }
     const focusCard=()=>{
       window.scrollTo(0,0)
       const el=find('.wallet-info')
@@ -676,7 +740,7 @@ export function mount({logo,css,openWallet,qr,shouldDismiss,afterTap=(_,show)=>s
       case 'arena':return arena()
       case 'account':return address?switchMode('wallet'):openWallet()
       case 'close':return close()
-      case 'more':limit+=page==='list'?25:10;return fill()
+      case 'more':limit+=batchSize();return fill()
       case 'clear':q='';limit=0;f=fresh();scoped=null;return render()
       case 'myRounds':case 'myFees':return nav(key==='myRounds'?'rounds':'ledger',null,{period:f.period,from:f.from,to:f.to})
       case 'pick':return sheet(({period:'Date range · UTC',status:'Round status',activity:'XP activity',order:'Sort wallets',filter:'Wallet filters',fee:'Reward status'})[arg],

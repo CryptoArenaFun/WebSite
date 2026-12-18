@@ -1,0 +1,176 @@
+/* Only the account panel creates .page-body. The Arena has its own toolbar. */
+@media (min-width:960px) {
+  .page-body {
+    --pad:clamp(20px,2.4vw,37px);
+    --space:clamp(16px,1.7vw,26px);
+    --text:clamp(14px,1.38vw,21px);
+    --line:#364858;
+    --green:#21e6a3;
+    --red:#ff6975;
+    --blue:#79c3ff;
+    --panel:#162430;
+  }
+  .page-body .top{background:var(--bg);border-bottom:1px solid var(--line)}
+  .page-body header,.page-body .layout{max-width:1536px;padding-inline:var(--pad)}
+  .page-body header{font-size:var(--text);grid-template-columns:1fr auto 3.2em 9.6em;height:clamp(68px,5.55vw,85px);gap:1em}
+  .page-body header .brand{font-size:1.55em;gap:.32em;letter-spacing:-.04em;margin-left:.35em}
+  .page-body header .brand img{width:2.68em}
+  .page-body header .chip{font-size:.98em;height:2.55em;font-weight:580;border-radius:.5em}
+  .page-body header .chip svg{width:1.12em;height:1.12em}
+  .page-body .layout{grid-template-columns:21.25% minmax(0,1fr);gap:var(--pad);padding-block:var(--pad)}
+  .page-body .title{font-size:var(--text);min-height:0;padding:0 0 1.26em}
+  .page-body .title h1{font-size:2.12em;font-weight:790;line-height:1;letter-spacing:-.035em}
+  .page-body .title .sub{font-size:.98em}
+  .page-body .pager>div>.stack,.page-body .detail-view>div>.stack{max-width:none}
+  .page-body .pager>div>.stack>[data-a=privacy]{display:none}
+  /* The border follows the full content height. Keep links reachable even on long lists. */
+  .account-nav {
+    display:flex;flex-direction:column;justify-content:space-between;align-self:stretch;
+    position:static;height:auto;padding:.6em;gap:1em;font-size:var(--text);border-radius:.65em
+  }
+  .account-nav>div{flex:1}
+  .account-nav>div>div{position:sticky;top:12px;background:var(--panel);z-index:1}
+  .account-nav h2{margin:.28em .46em .83em;font-size:1.36em;letter-spacing:-.025em}
+  .account-nav nav{display:grid;gap:.22em}
+  .account-nav button{justify-content:flex-start;gap:1.05em;padding:.6em .8em;min-height:2.75em;margin:0;font-weight:560}
+  .account-nav .icon svg{width:1.48em;height:1.48em;color:#bfccda}
+  .account-nav .on .icon svg{color:inherit}
+  .account-nav footer{margin:0 .6em;border-top:1px solid #536574;padding:.18em 0 0}
+  .account-nav footer button{font-size:.91em;font-weight:450;color:var(--blue);gap:.5em;padding-inline:.18em}
+  .account-nav footer .icon svg{width:1.28em;height:1.28em;color:inherit}
+  .account-overview,.account-referrals,.account-rounds {
+    display:grid;gap:var(--space);font-size:var(--text);line-height:1.3;
+    grid-template-columns:repeat(2,minmax(0,1fr))
+  }
+  .account-rounds{grid-template-columns:100%}
+  :is(.account-overview,.account-rounds,.account-referrals) {
+    & .card{padding:1.2em;border-radius:.65em}
+    & h2,& h3{font-size:1.34em;line-height:1.2;letter-spacing:-.03em}
+    & .heading{margin-bottom:1em}
+    & .heading .link{font-size:.92em;white-space:nowrap}
+    & .link,& .sub,& small{font-size:.9em}
+    & .link svg,& .arrow svg,& .select svg{width:1em;height:1em}
+    & .btn{font-size:1em;border-radius:.45em;font-weight:590;min-height:max(42px,2.35em);padding:.4em .72em}
+    & .btn svg{width:1.25em;height:1.25em}
+    & .bar{height:.66em;margin:.9em 0}
+    & .row{min-height:1.55em}
+    & .row+.row{margin-top:.65em}
+    & hr{margin:.68em 0}
+    & .amount{font-size:1.85em}
+    & .split b{font-size:1.6em;letter-spacing:-.03em}
+    & .split>div{padding-inline:.95em}
+    & .split>div:first-child{padding-left:0}
+    & .split>div:last-child{padding-right:0}
+    & .select{font-size:.9em}
+  }
+  /* Overview */
+  .account-overview .wallet-info{grid-column:1/-1;grid-template-columns:34% 1fr;gap:.8em 1.3em;padding: .8em 1.28em}
+  .account-overview .wallet-identity small{margin:.32em 0 .45em}
+  .account-overview .wallet-address{padding:.32em .8em}
+  .account-overview .wallet-address .address{font:570 1.06em/1.28 'Inter Variable',sans-serif}
+  .account-overview .wallet-actions{display:flex;align-items:center;padding-left:1.4em;gap:1em}
+  .account-overview .wallet-actions .btn{flex:auto;white-space:nowrap;color:inherit;font-size:.92em;min-height:2.45em}
+  .account-overview .wallet-balances{flex:1;margin:0;font-size:.88em;grid-template-columns:1.14fr 1fr}
+  .account-overview .wallet-balances b{font-size:1.62em;letter-spacing:-.03em}
+  .account-overview .wallet-rewards{margin:0;padding-top:.7em}
+  .account-overview .wallet-rewards .row{justify-content:space-between;font-size:1.06em;font-weight:630}
+  .account-overview .wallet-rewards .btn{font-size:.94em;padding-inline:1.8em}
+  .account-overview .wallet-rewards .amount{margin:0;font-size:1.62em}
+  .account-overview .unit{font-size:.64em}
+  .account-overview .copy-wallet{font-size:1em}
+  .account-overview .copy-wallet svg{width:1.2em;height:1.2em;color:var(--sub)}
+  .account-overview>section:not(.wallet-info){padding-block:.83em}
+  .account-overview>section:not(.wallet-info) .heading{margin-bottom:.82em}
+  .account-overview>section:not(.wallet-info) .row+.row{margin-top:.46em}
+  .account-overview>section:not(.wallet-info) .arrow{display:none}
+  .account-overview>section:not(.wallet-info) .heading .arrow{display:inline-flex}
+  .account-overview>section:not(.wallet-info) hr{margin:.5em 0}
+  .account-overview>.account-shortcut{padding-block:1.15em}
+  .account-overview>.card>.row h3{font-size:1.08em}
+  .account-overview>.card>small{margin-top:.78em;font-size:.86em}
+  .account-overview .select.short{min-height:2em}
+  .account-overview .bar.win{background:#ff586b;margin-block:1.3em 1em}
+  .account-overview .bar.win i{background:var(--green)}
+  .account-overview .account-shortcut{display:flex;flex-direction:column;justify-content:space-between;gap:1.25em}
+  .account-shortcut>*{width:100%}
+  .account-shortcut .heading,.account-shortcut .bar,.account-shortcut .split{margin:0}
+  .account-shortcut .heading .align>span:last-child{color:#f2f5fa}
+  .account-shortcut .heading svg{width:1.3em;height:1.3em}
+  .account-shortcut .split{text-align:left;grid-template-columns:.94fr 1.06fr}
+  .account-shortcut .level{font-size:inherit;width:2.25em;height:2.55em}
+  .account-shortcut .align{gap:.65em}
+  .account-shortcut .align b{font-size:1.38em;font-weight:700}
+  .account-shortcut .row>span:last-child{align-self:flex-start;white-space:nowrap;font-weight:600}
+  .account-shortcut .bar{margin-bottom:.85em}
+  /* Rounds */
+  .account-rounds .current-strip{display:grid;grid-template-columns:1fr 25.5%;align-items:center;gap:1.2em;padding:.85em}
+  .current-strip .card[data-live]{padding:0 1.1em 0 0;border:none;border-right:1px solid var(--line);border-radius:0}
+  .current-strip [data-live]:not(:has(>button)),.current-strip [data-live]>button{
+    display:grid;grid-template-columns:42% 58%;align-items:center;row-gap:.7em
+  }
+  .current-strip .round-head{grid-row:1/3;grid-template-columns:auto auto 1fr;row-gap:.42em;column-gap:.6em;align-items:center}
+  .current-strip .coin{width:1.5em;height:1.5em;font-size:1.9em;transform:rotate(12deg)}
+  .current-strip .round-head h3,.current-strip .round-head small:first-of-type{grid-column:2/-1;line-height:1.2}
+  .current-strip .round-head .badge{grid-column:2;grid-row:3;padding:0;background:none;font-size:.84em}
+  .current-strip .round-head small+small{grid-column:3;grid-row:3;text-align:left;white-space:nowrap;font-size:.84em}
+  .current-strip .live-stats,.current-strip .live-time{margin:0;padding:0;border:0;font-size:.88em}
+  .current-strip .live-stats{grid-template-columns:1.23fr .79fr 1fr}
+  .current-strip .live-stats>div{border-left:1px solid var(--line);white-space:nowrap}
+  .current-strip .live-stats b{font-size:1.25em}
+  .current-strip .live-stats small{font-size:.77em}
+  .current-strip .live-time{grid-column:2}
+  .current-strip .stack{gap:.55em}
+  .current-strip .stack .btn{font-size:.96em;padding:.3em;white-space:nowrap}
+  .account-rounds .history-panel{padding:.88em .98em 0}
+  .history-tools{display:grid;align-items:center;grid-template-columns:1fr 1.28fr .55fr .55fr;gap:1em;margin-bottom:.6em}
+  .history-tools>div{position:relative}
+  .history-tools>div .icon{position:absolute;left:.7em;top:50%;transform:translateY(-50%);pointer-events:none}
+  .history-tools>div svg{width:1.1em;height:1.1em}
+  .history-tools input[type=search],.history-tools .select{font-size:.89em;height:2.48em;border-radius:.5em;padding:.4em .72em;white-space:nowrap}
+  .history-tools input[type=search]{padding-left:2.65em}
+  .history-tools input::placeholder{font-size:1em}
+  .history-panel .feed{gap:0}
+  .history-date{padding:.34em 0 .6em;font-size:.9em;color:var(--sub)}
+  .history-row{display:grid;grid-template-columns:1fr 1.12fr .96fr 1fr .99fr 1.3fr 1em;align-items:center;gap:.35em;min-height:2.5em;padding:.46em .62em;font-size:.94em;border-top:1px solid var(--line);border-bottom:0}
+  .history-row .sub{font-size:.95em}
+  .history-row .icon{width:1em;height:1em}
+  .history-labels{font-size:.94em;color:#c5d2de}
+  .history-panel .show-more{display:flex;align-items:center;justify-content:center;gap:.5em;min-height:3em;font-weight:650;border-top:1px solid var(--line)}
+  /* Referrals */
+  .account-referrals .invite-panel{grid-column:1/-1}
+  .invite-panel h2 svg{width:1.28em;height:1.28em}
+  .invite-actions{display:grid;grid-template-columns:2.5fr 1fr 1fr;gap:.8em;margin-bottom:.66em}
+  .invite-actions .inset{display:flex;align-items:center;padding:.5em .9em;font-size:1em;min-height:2.65em}
+  .invite-actions .address{font:560 1.04em/1.22 'Inter Variable',sans-serif;letter-spacing:.01em}
+  .account-referrals>.card:not(.invite-panel){display:flex;flex-direction:column;min-height:21em}
+  .account-referrals hr{margin:.92em 0}
+  .account-referrals .inset{font-size:1em;padding:.76em .9em}
+  .account-referrals .split small{white-space:nowrap}
+  .account-referrals .row .link{font-size:.96em;color:inherit;font-weight:450}
+  .account-referrals .dot{width:.68em;height:.68em;margin-right:.55em;vertical-align:baseline}
+  .account-referrals>.card>.btn{flex:none;margin-top:auto;min-height:2.6em}
+  .account-referrals>.card:has(.split) hr{visibility:hidden;margin:.6em 0}
+  .account-referrals>.card:has(.split) hr+.row{font-weight:600}
+  .account-referrals>.card:not(.invite-panel)>.row:has(.link){margin-bottom:1em}
+  .invite-panel .row .link{color:var(--blue)}
+  .invite-panel .invite-actions .inset{padding-block:.52em}
+  .account-referrals>.card>.row[data-a]{white-space:nowrap}
+  .account-referrals [data-a=available]{border-top:1px solid var(--line);padding-top:.74em}
+  .account-referrals [data-a=pending]+hr{visibility:hidden;margin:.66em 0}
+  .desktop-wallet .wallet-info{grid-template-columns:1fr;gap:14px}
+  .desktop-wallet .wallet-actions{border:none;padding:0}
+  .desktop-wallet .wallet-rewards .row{justify-content:space-between;gap:8px;flex-wrap:wrap}
+  .desktop-wallet .wallet-rewards .row>span:first-child{flex-wrap:wrap;gap:4px 12px}
+  @media (max-width:1199px){
+    .account-overview .wallet-actions{gap:.65em;padding-left:1em}
+    .account-overview .wallet-actions .btn{padding-inline:.55em}
+    .account-overview .wallet-actions .controls{gap:.38em}
+    .account-overview .wallet-balances>div+div{padding-left:.6em}
+    .account-overview .wallet-balances b{font-size:1.45em}
+    .current-strip .round-head{column-gap:.42em}
+    .current-strip .round-head .badge,.current-strip .round-head small:last-of-type{font-size:.8em}
+    .current-strip .stack .btn{font-size:.92em}
+    .history-tools{gap:.55em;grid-template-columns:1fr 1.2fr 8.2em 8.2em}
+    .account-referrals .split>div{padding-inline:.54em}
+  }
+}
