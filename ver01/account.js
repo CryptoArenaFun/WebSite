@@ -772,7 +772,7 @@ export function mount({logo,css,openWallet,qr,shouldDismiss,afterTap=(_,show)=>s
     const a=b.dataset.a
     const key=a.split(':')[0]
     if((key==='close'&&!window.matchMedia?.('(prefers-reduced-motion: reduce)').matches)||
-      ['copy','device','native','connect','disconnect','account','practiceConfirm','refresh','retryMarket'].includes(key))
+      ['copy','device','native','connect','account','practiceConfirm','retryMarket'].includes(key))
       return action(a,b)
     const wasOpen=dialog.open
     afterTap(b,()=>{if(dialog.open===wasOpen)action(a,b)})
