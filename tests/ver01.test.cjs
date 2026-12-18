@@ -183,7 +183,7 @@ test('ver01 separates real wallets from preview funds and account history',async
   assert.doesNotMatch(main.innerHTML,/View rewards|<h2>Rewards|Round payout|Referral rewards/)
   window.scrollY=247
   press('claim')
-  assert.match(main.innerHTML,/data-a="all">Review Claim<.*Claim history.*Practice only · Simulated BNB fee/)
+  assert.match(main.innerHTML,/data-a="all">Review Claim<.*Claim History.*Practice only · Simulated BNB fee/)
   checkDock()
   assert.match(main.innerHTML,/Back to Overview/)
   press('round:128456')
@@ -325,7 +325,7 @@ test('ver01 separates real wallets from preview funds and account history',async
   assert.match(main.innerHTML,/Awaiting close.*Waiting for the completed Binance candle/)
   await demo.book.tick(end+5000,end+5000)
   checkDetail(128458,'↘︎ Down',4)
-  assert.match(main.innerHTML,/Lost.*Claim history/)
+  assert.match(main.innerHTML,/Lost.*Claim History/)
   press('back')
   press('round:128459')
   checkDetail(128459,'<span class="green">↗︎ Up</span>',3)
