@@ -20,7 +20,7 @@ import '../../test/preview.css';
 import './fast.css';
 
 const interval = 900;
-const accountPreview = import.meta.env.MODE === 'ver01';
+const accountPreview = (import.meta.env.MODE === 'ver01' || import.meta.env.MODE === 'ver02');
 const haptics = new URLSearchParams(location.search).get('haptics')==='1';
 const usd = new Intl.NumberFormat('en-US',{style:'currency',currency:'USD'});
 const ticks = new Intl.NumberFormat('en-US',{minimumFractionDigits:2,maximumFractionDigits:2});
@@ -165,7 +165,7 @@ export function App() {
   const payoutMultiplier = payout === undefined ? undefined : payout / stake;
   useEffect(()=>{if(!dialog)overlayHistory.current?.close('info');},[dialog]);
   useEffect(() => { if (!dialog) return; const key = (event:KeyboardEvent) => { if(event.key === 'Escape')setDialog(null); }; document.addEventListener('keydown',key); return () => document.removeEventListener('keydown',key); },[dialog]);
-  return <main className="shell" data-version={__FAST_HOME__ ? 'home' : 'test6'}>
+  return <main className="shell" data-version={__FAST_HOME__ ? 'home' : import.meta.env.MODE === 'ver02' ? 'ver02' : 'test6'}>
     <header className="header">
       <a className="brand" href="/"><Icon name="CryptoArenaLogo"/><span>Crypto<b>Arena</b></span></a>
       <button className="notifications" aria-label="Notifications" onClick={() => openInfo('notifications')}><Icon name="Notifications"/></button>

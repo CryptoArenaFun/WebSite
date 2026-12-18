@@ -9,7 +9,7 @@ import '../home/recent-rounds.css';
 type Candle = { t: number; o: number; h: number; l: number; c: number };
 const period = 900000;
 const fmt = new Intl.NumberFormat('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
-const accountPreview=import.meta.env.MODE==='ver01';
+const accountPreview=(import.meta.env.MODE==='ver01' || import.meta.env.MODE==='ver02');
 const timeZone=accountPreview?'UTC':undefined;
 const hours = new Intl.DateTimeFormat('en-GB',{timeZone,hour:'2-digit',minute:'2-digit'});
 const dates = new Intl.DateTimeFormat(undefined,{timeZone,month:'short',day:'numeric',year:'numeric'});
@@ -69,7 +69,7 @@ function Archive({rows,open,more,error,loading,finished,saved,retry}:ArchiveProp
     el.scrollTop=saved.current;
     const update=()=>{frame=0;setOffset(el.scrollTop);setHeight(el.clientHeight);};
     const observe=new ResizeObserver(()=>{
-      if(import.meta.env.MODE==='ver01'){
+      if(accountPreview){
         // The right edge includes a gutter only on non-overlay scrollbars.
         const edge=el.offsetWidth-el.clientWidth-el.clientLeft;
         el.parentElement?.style.setProperty('--list-edge',edge+'px');
@@ -205,7 +205,7 @@ export const RecentRounds=memo(function RecentRounds({start}:{start?:number}){
   const refunded=selected?.c===selected?.o;
   const book=usePractice();
   const pick=selected && book?.position(selected.t);
-  const participated=import.meta.env.MODE==='ver01' ? !!pick : kind===0||kind===1;
+  const participated=accountPreview ? !!pick : kind===0||kind===1;
   const side=pick?.side??(kind===0?'Up':'Down');
   const result=selected?direction(selected):'';
   const won=side===result;
@@ -217,7 +217,7 @@ export const RecentRounds=memo(function RecentRounds({start}:{start?:number}){
       {(archive||selected) && <div className="rr-inner">
         <div className="rr-grip"><span className="rr-handle"/></div>
         <section className="panel rr-sheet-card">
-          <header><h2>{selected?'Round result':'Recent rounds'}</h2><button aria-label="Close" onClick={dismiss}>{import.meta.env.MODE === 'ver01' ? 'Close' : '×'}</button></header>
+          <header><h2>{selected?'Round result':'Recent rounds'}</h2><button aria-label="Close" onClick={dismiss}>{accountPreview ? 'Close' : '×'}</button></header>
           {selected?<div className="rr-scroll" ref={stage}>
       <small>BTC/USDT · {new Date(selected.t).toLocaleDateString(undefined,{timeZone})} · {range(selected.t)}{timeZone?' UTC':''}</small>
       <h3 data-tone={refunded?'neutral':result}>{outcome(selected)} <small>{((selected.c-selected.o)/selected.o*100).toFixed(2)}%</small></h3>
