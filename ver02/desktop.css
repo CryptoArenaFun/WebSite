@@ -1,9 +1,9 @@
 /* Only the account panel creates .page-body. The Arena has its own toolbar. */
 @media (min-width:960px) {
   .page-body {
-    --pad:clamp(20px,2.4vw,37px);
-    --space:clamp(16px,1.7vw,26px);
-    --text:clamp(14px,1.38vw,21px);
+    --pad:clamp(16px,min(2.4vw,3dvh),37px);
+    --space:clamp(12px,min(1.7vw,2.2dvh),26px);
+    --text:clamp(14px,min(1.38vw,1.95dvh),21px);
     --line:#364858;
     --green:#21e6a3;
     --red:#ff6975;
@@ -12,24 +12,48 @@
   }
   .page-body .top{background:var(--bg);border-bottom:1px solid var(--line)}
   .page-body header,.page-body .layout{max-width:1536px;padding-inline:var(--pad)}
-  .page-body header{font-size:var(--text);grid-template-columns:1fr auto 3.2em 9.6em;height:clamp(68px,5.55vw,85px);gap:1em}
+  .page-body header{font-size:var(--text);grid-template-columns:1fr auto 3.2em 9.6em;height:clamp(62px,min(5.55vw,9dvh),85px);gap:1em}
   .page-body header .brand{font-size:1.55em;gap:.32em;letter-spacing:-.04em;margin-left:.35em}
   .page-body header .brand img{width:2.68em}
   .page-body header .chip{font-size:.98em;height:2.55em;font-weight:580;border-radius:.5em}
   .page-body header .chip svg{width:1.12em;height:1.12em}
-  .page-body .layout{grid-template-columns:21.25% minmax(0,1fr);gap:var(--pad);padding-block:var(--pad)}
+  .page-body .layout{margin-block:0;min-height:0;width:100%;grid-template-rows:minmax(0,1fr);grid-template-columns:21.25% minmax(0,1fr);gap:var(--pad);padding-block:var(--pad)}
   .page-body .title{font-size:var(--text);min-height:0;padding:0 0 1.26em}
   .page-body .title h1{font-size:2.12em;font-weight:790;line-height:1;letter-spacing:-.035em}
   .page-body .title .sub{font-size:.98em}
   .page-body .pager>div>.stack,.page-body .detail-view>div>.stack{max-width:none}
   .page-body .pager>div>.stack>[data-a=privacy]{display:none}
-  /* The border follows the full content height. Keep links reachable even on long lists. */
+  /* Reserve the same work area for every view, including short and empty lists. */
+  .page-body{height:100dvh;display:grid;grid-template-rows:auto minmax(0,1fr)}
+  .page-body :is(.layout>div,.detail-view>div){
+    display:grid;grid-template-rows:auto minmax(0,1fr);height:100%;min-height:0
+  }
+  .page-body .detail-view{grid-row:1/-1;min-height:0}
+  .page-body :is(.tab-area,.pager,.pager>div){height:100%;min-height:0}
+  .page-body :is(.pager>div,.detail-view>div>:last-child,.account-nav,#results){
+    overflow:auto;scrollbar-width:thin;scrollbar-color:#50687e transparent
+  }
+  .account-overview,.account-referrals{min-height:100%}
+  .account-overview{grid-template-rows:auto 1fr 1fr}
+  .account-referrals{grid-template-rows:auto 1fr}
+
+  /* Keep controls outside the scrolling rows. Allow room for one row even at high zoom. */
+  .account-rounds,.page-body .grid.rounds,.page-body .stack:has(>#results){height:100%}
+  .page-body .grid.rounds{grid-template-rows:minmax(0,1fr)}
+  .page-body .stack:has(>#results),.account-rounds .history-panel{
+    display:flex;flex-direction:column
+  }
+  .account-rounds>*,.page-body .stack:has(>#results)>*,.history-tools{flex:none}
+  .account-rounds .history-panel,.page-body .stack>#results,.page-body .history-panel>#results{
+    flex:1 0 7rem;min-height:7rem
+  }
+  .page-body #results{scrollbar-gutter:stable;grid-auto-rows:max-content;overflow-anchor:none}
+  .account-rounds .history-panel{min-height:12rem}
   .account-nav {
     display:flex;flex-direction:column;justify-content:space-between;align-self:stretch;
-    position:static;height:auto;padding:.6em;gap:1em;font-size:var(--text);border-radius:.65em
+    position:static;height:auto;min-height:0;padding:.6em;gap:1em;font-size:var(--text);border-radius:.65em
   }
   .account-nav>div{flex:1}
-  .account-nav>div>div{position:sticky;top:12px;background:var(--panel);z-index:1}
   .account-nav h2{margin:.28em .46em .83em;font-size:1.36em;letter-spacing:-.025em}
   .account-nav nav{display:grid;gap:.22em}
   .account-nav button{justify-content:flex-start;gap:1.05em;padding:.6em .8em;min-height:2.75em;margin:0;font-weight:560}
@@ -42,7 +66,7 @@
     display:grid;gap:var(--space);font-size:var(--text);line-height:1.3;
     grid-template-columns:repeat(2,minmax(0,1fr))
   }
-  .account-rounds{grid-template-columns:100%}
+  .account-rounds{display:flex;flex-direction:column}
   :is(.account-overview,.account-rounds,.account-referrals) {
     & .card{padding:1.2em;border-radius:.65em}
     & h2,& h3{font-size:1.34em;line-height:1.2;letter-spacing:-.03em}
