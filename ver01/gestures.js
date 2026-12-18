@@ -1,7 +1,12 @@
 const quiet=()=>window.matchMedia?.('(prefers-reduced-motion: reduce)').matches||document.documentElement.hasAttribute?.('data-still')
 const ease='cubic-bezier(.2,.8,.25,1)'
 const slide=y=>'translate3d(0,'+y+'px,0)'
-const pan=x=>'translate3d('+x+'%,0,0)'
+// Both panes travel one width plus the gutter. Keep gesture thresholds in viewport units.
+const swipeGap=12
+const pan=(x,paired=true)=>{
+  const distance=paired&&x?'calc('+x+'% '+(x<0?'-':'+')+' '+(Math.abs(x)*swipeGap/100)+'px)':x+'%'
+  return 'translate3d('+distance+',0,0)'
+}
 const ignored='input,textarea,select,a,[contenteditable],.address'
 
 export function swipeIntent(x,y){
@@ -239,7 +244,7 @@ export function pager(main,dialog,keys,preview,commit,suppress,back,previous){
     }
     const progress=Math.min(1,Math.abs(delta)/r.width)
     r.offset=-dir*(r.other?progress:progress*.13)*100
-    r.current.style.transform=pan(r.offset)
+    r.current.style.transform=pan(r.offset,!!r.other)
     if(r.other)r.other.style.transform=pan(r.offset+dir*100)
     if(r.game)r.game.style.transform=r.other.style.transform
     if(r.bar)r.bar.style.transform=underline(r,progress)
@@ -266,7 +271,7 @@ export function pager(main,dialog,keys,preview,commit,suppress,back,previous){
     const duration=Math.round(145+Math.abs(offset-r.offset)*1.25)
     function play(node,to){
       const from=node.style.transform
-      node.style.transform=node===r.bar?underline(r,to):pan(to)
+      node.style.transform=node===r.bar?underline(r,to):pan(to,!!r.other)
       const fx=node.animate({transform:[from,node.style.transform]},{duration,easing:ease})
       r.animations.push(fx)
       return fx
