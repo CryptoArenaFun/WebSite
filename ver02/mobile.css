@@ -1,0 +1,15 @@
+@media (width < 960px) {
+  .rounds { --round-picker-width:118px }
+  .round-filters {
+    grid-template-columns:minmax(0,1fr) var(--round-picker-width);
+    grid-template-rows:auto 42px
+  }
+  .round-filters h2 { grid-column:1/-1;margin-block:5px 2px }
+  .round-filters .select,.round-date-picker .select {
+    width:var(--round-picker-width);height:42px;flex:none;white-space:nowrap
+  }
+  .card .round-date-picker {
+    margin-top:1px;padding-bottom:9px;border-bottom:1px solid var(--line)
+  }
+  .round-date-picker.custom-range .select { padding-inline:6px;gap:2px;font-size:12px }
+}
