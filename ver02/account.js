@@ -201,8 +201,15 @@ export function mount({logo,css,openWallet,qr,shouldDismiss,afterTap=(_,show)=>s
   function restore(state){
     ;({page,id,user,f,q,limit,scoped}=state)
   }
+  const panelScrollArea=()=>find('.pager>div,.detail-view>div>:last-child')
   function capture(){
-    return inArena||(!address&&!isSample())?{mode:'arena',y:window.scrollY||0}:{...snapshot(),mode}
+    if(inArena||(!address&&!isSample()))return {mode:'arena',y:window.scrollY||0}
+    const state={...snapshot(),mode}
+    if(desktop.matches){
+      state.panelY=panelScrollArea()?.scrollTop
+      state.listY=find('#results')?.scrollTop
+    }
+    return state
   }
   function display(state){
     if(dialog.open){step++;finishClose(false)}
@@ -219,6 +226,10 @@ export function mount({logo,css,openWallet,qr,shouldDismiss,afterTap=(_,show)=>s
     }
     if(!inArena)book.activate(mode==='sample')
     render()
+    if(!inArena&&desktop.matches){
+      if(state.panelY)panelScrollArea()?.scrollTo(0,state.panelY)
+      if(state.listY)find('#results')?.scrollTo(0,state.listY)
+    }
     window.scrollTo(0,state.y||0)
     input?.arrived(inArena?'arena':page)
   }
@@ -858,7 +869,7 @@ export function mount({logo,css,openWallet,qr,shouldDismiss,afterTap=(_,show)=>s
     const wasOpen=dialog.open
     afterTap(b,()=>{if(dialog.open===wasOpen)action(a,b)})
   })
-  root.addEventListener('input',e=>{if(e.target.type==='search'){q=e.target.value;limit=0;fill()}})
+  root.addEventListener('input',e=>{if(e.target.type==='search'){q=e.target.value;limit=0;fill();if(desktop.matches)find('#results')?.scrollTo(0,0)}})
   root.addEventListener('change',e=>{
     if(e.target.type!=='checkbox')return
     const {pref}=e.target.dataset
