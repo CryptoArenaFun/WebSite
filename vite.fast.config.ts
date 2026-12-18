@@ -9,15 +9,21 @@ const icons = Object.fromEntries(['BitcoinBadge','CryptoArenaLogo','Notification
   [name,'data:image/svg+xml;base64,'+readFileSync(name==='CryptoArenaLogo' ? 'src/fast/CryptoArena-CA-Compact.svg' : 'public/test4-assets/img'+name+'.svg').toString('base64')]));
 export default defineConfig(({mode}) => {
   const home = mode === 'home';
-  const account = mode === 'ver01';
-  const base = home ? '/' : account ? '/ver01/' : '/test6/';
+  const optimized = mode === 'ver02';
+  const account = mode === 'ver01' || optimized;
+  const base = home ? '/' : account ? '/'+mode+'/' : '/test6/';
   // Restrict the wallet session, return URLs and cache namespace to the preview.
   const accountScope: Plugin = {
     name: 'account-scope',
     enforce: 'pre',
     transform(code, id) {
+      // The practice ledger is shared, but never resume another preview's session.
+      if (optimized && id.endsWith('/ver01/navigation.js'))
+        return code.replaceAll('caVer01', 'caVer02');
+      if (optimized && id.endsWith('/ver01/market.js'))
+        return code.replaceAll('ca.ver01.', 'ca.ver02.');
       if (/\/test\/(WalletButton\.tsx|native\.ts|relay\.ts|directory\.ts|return\.ts)$/.test(id))
-        return code.replaceAll('/test6/', base).replaceAll('cryptoarena.test6.', 'cryptoarena.ver01.').replaceAll('cryptoarena-test6','cryptoarena-ver01');
+        return code.replaceAll('/test6/', base).replaceAll('cryptoarena.test6.', 'cryptoarena.'+mode+'.').replaceAll('cryptoarena-test6','cryptoarena-'+mode);
     }
   };
   const out = 'dist'+base;
@@ -41,6 +47,17 @@ export default defineConfig(({mode}) => {
       order:'pre',
       handler: html => {
         const page = html.replace('BOOT_LOGO',icons.CryptoArenaLogo);
+        if (optimized) return page.replace('CryptoArena — a new arena for crypto price predictions.',
+          'Preview 15-minute BTC/USDT predictions on CryptoArena with live Binance Spot prices and practice funds.')
+          .replace('</title>', `</title>
+<link rel="preconnect" href="https://data-api.binance.vision" crossorigin>
+<link rel="canonical" href="https://cryptoarena.fun/ver02/">
+<meta property="og:type" content="website">
+<meta property="og:title" content="CryptoArena — BTC/USDT Prediction Preview">
+<meta property="og:description" content="Explore 15-minute rounds with Binance Spot prices and practice funds.">
+<meta property="og:url" content="https://cryptoarena.fun/ver02/">
+<meta property="og:image" content="https://cryptoarena.fun/ver02/${appIcons[1].url}">
+<meta name="twitter:card" content="summary">`);
         return home ? page.replace('<meta name="robots" content="noindex,nofollow">','')
           .replace('CryptoArena — Predict</title>', 'CryptoArena — Crypto Predictions</title>') : page;
       },
@@ -72,12 +89,15 @@ export default defineConfig(({mode}) => {
       const sw=readFileSync('src/fast/worker.js','utf8')
         .replace('SHELL_FILES',JSON.stringify(shellFiles))
         .replace('CACHE_VERSION',version.digest('hex').slice(0,16));
-      writeFileSync(out+'sw.js',account ? sw.replaceAll('ca-test6-shell-', 'ca-ver01-shell-') : sw);
+      writeFileSync(out+'sw.js',account ? sw.replaceAll('ca-test6-shell-', 'ca-'+mode+'-shell-') : sw);
     }
   };
   return {
     root:'src/fast',base,publicDir:home ? false : 'public',plugins:[react(),shell,account && accountScope],
-    resolve:account ? {alias:{'../../test/WalletButton':resolve('ver01/Wallet.jsx')}} : undefined,
+    resolve:account ? {alias:{
+      '../../test/WalletButton':resolve(mode+'/Wallet.jsx'),
+      ...(optimized ? {'../home/chart-motion':resolve('ver02/windowPoints.ts')} : {})
+    }} : undefined,
     define:{__FAST_HOME__:JSON.stringify(home),__TAP_PREVIEW__:'true',__FAST_PREVIEW__:'true',__FAST_WALLET_ICON__:JSON.stringify(icons.WalletIcon),
       __INLINE_ICONS__:JSON.stringify(icons)},
     build:{outDir:'../../'+out,emptyOutDir:false,target:'es2022'}

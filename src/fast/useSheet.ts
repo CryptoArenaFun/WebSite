@@ -2,7 +2,7 @@ import {useCallback, useLayoutEffect, useRef} from 'react';
 import {quiet} from '../theme/motion';
 import {shouldDismiss} from './geometry';
 
-const springSheets=import.meta.env.MODE==='ver01';
+const springSheets=(import.meta.env.MODE==='ver01' || import.meta.env.MODE==='ver02');
 
 // Animate only the dialog. Its native backdrop never travels with the sheet.
 export function useSheet() {

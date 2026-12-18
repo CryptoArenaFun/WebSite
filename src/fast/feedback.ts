@@ -5,7 +5,7 @@ import { quiet } from '../theme/motion';
 // Native sharing, clipboard and wallet requests must stay in the original click.
 const pending = new WeakSet<HTMLButtonElement>();
 export function afterTap(button:HTMLButtonElement, show:()=>void) {
-  if (!button.hasAttribute('data-pressed') || import.meta.env.MODE !== 'ver01') return show();
+  if (!button.hasAttribute('data-pressed') || (import.meta.env.MODE !== 'ver01' && import.meta.env.MODE !== 'ver02')) return show();
   if (pending.has(button)) return;
   pending.add(button);
   window.setTimeout(()=>{
@@ -17,7 +17,7 @@ export function afterTap(button:HTMLButtonElement, show:()=>void) {
 
 export function startFeedback() {
   const presses = new WeakMap<HTMLButtonElement,HTMLElement>();
-  const tapOnly = import.meta.env.MODE === 'ver01';
+  const tapOnly = (import.meta.env.MODE === 'ver01' || import.meta.env.MODE === 'ver02');
   function press(e: MouseEvent) {
     if ((!tapOnly && quiet()) || (tapOnly ? !e.detail && !(e as PointerEvent).pointerType : !(e as PointerEvent).isPrimary) || e.button !== 0 || !(e.target instanceof Element)) return;
     const button = e.target.closest<HTMLButtonElement>('button:enabled');
@@ -84,6 +84,19 @@ export function warmup() {
     void import('../../test/relay').catch(()=>{});
     void import('qrcode').catch(()=>{});
   };
+  if (import.meta.env.MODE === 'ver02') {
+    // Listen across the account shadow root, including keyboard activation.
+    // The wallet picker still imports on demand if warming is skipped.
+    const intent = (event: Event) => {
+      if (!event.composedPath().some(node => node instanceof Element &&
+          node.matches('button[data-a="native"],button[data-a="connect"],.header .connect'))) return;
+      for (const type of events) document.removeEventListener(type, intent, true);
+      preload();
+    };
+    const events = ['pointerover', 'pointerdown', 'focusin', 'click'];
+    for (const type of events) document.addEventListener(type, intent, {capture:true, passive:true});
+    return;
+  }
   window.setTimeout(()=>{
     if (window.requestIdleCallback) window.requestIdleCallback(preload);
     else preload();
