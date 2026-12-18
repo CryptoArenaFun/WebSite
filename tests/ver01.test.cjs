@@ -58,7 +58,11 @@ test('ver01 separates real wallets from preview funds and account history',async
     assert.ok(body.includes('data-a="'+a+'"'),a)
     click({target:{closest:()=>({dataset:{a}})}})
   }
-  const app=mountView()
+  let finishWalletTap
+  const app=mountView((button,run)=>{
+    if(!['refresh','disconnect'].includes(button.dataset.a))return run()
+    finishWalletTap=run
+  })
   const checkDock=()=>{
     assert.doesNotMatch(main.innerHTML,/class="link mobile" data-a="arena"|class="back" data-a="back"/)
     const header=main.innerHTML.match(/class="chip desktop" data-a="(back|arena)">(Back to [^<]+)/)
@@ -103,6 +107,9 @@ test('ver01 separates real wallets from preview funds and account history',async
   assert.match(main.innerHTML,/Copy address/)
   assert.match(main.innerHTML,/20\.00/)
   press('refresh')
+  assert.equal(refreshes,0)
+  finishWalletTap()
+  finishWalletTap=undefined
   assert.equal(refreshes,1)
   update('error')
   assert.match(main.innerHTML,/Balance unavailable/)
@@ -235,6 +242,8 @@ test('ver01 separates real wallets from preview funds and account history',async
   checkArena()
   press('account')
   press('disconnect')
+  assert.equal(disconnects,0)
+  finishWalletTap()
   assert.equal(disconnects,1)
   assert.equal(dialog.open,false)
   assert.equal(connections,1)
