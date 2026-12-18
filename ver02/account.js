@@ -457,10 +457,13 @@ export function mount({logo,css,openWallet,qr,shouldDismiss,afterTap=(_,show)=>s
       if(price.isConnected&&time(roundId(book.now()))===t)paint()
     })
   }
+  function historyTools(title,placeholder,filters){
+    return '<div class="history-tools"><h2>'+title+'</h2><div>'+icon('search')+
+      search(placeholder)+'</div>'+filters+'</div>'
+  }
   function roundList(){
     if(desktop.matches){
-      const controls='<div class="history-tools"><h2>Round History</h2><div>'+icon('search')+
-        search('Search round ID')+'</div>'+dates()+pick('status',roundLabel(f.status))+'</div>'
+      const controls=historyTools('Round History','Search round ID',dates()+pick('status',roundLabel(f.status)))
       const current=card(liveCard()+stack(playButton()+btn('claim','View Payouts','full')),'current-strip')
       const error=book.error?card('<p>Binance unavailable. Settlement is pending.</p>'+btn('retryMarket','Retry')):''
       return '<div class="account-rounds">'+current+error+card(controls+output,'history-panel')+'</div>'
@@ -577,9 +580,21 @@ export function mount({logo,css,openWallet,qr,shouldDismiss,afterTap=(_,show)=>s
     return grid(inviteCard+directory,earnings+btn('consent','Preview invitation flow','full')+small('Sample link · No real referral will be registered.'))
   }
   const who=p=>[p.id,p.address,alias(p)].join(' ').toLowerCase()
+  // Keep the toolbars and counts stationary while only the result rows scroll.
+  const resultCount='<span class="result-count sub" aria-live="polite"></span>'
   function list(){
-    return stack(search('Wallet, ID or nickname')+controls(pick('filter',f.filter)+pick('order',f.order))+
-      row(tag('<i class="dot"></i> Active in 30 days'),act('filter:Pending','64 pending '+arrow))+output+'<p class="center">Aliases are private to this device.</p>')
+    const placeholder='Wallet, ID or nickname'
+    const filters=pick('filter',f.filter)+pick('order',f.order)
+    const active=tag('<i class="dot"></i> Active in 30 days')
+    const pending=act('filter:Pending','64 pending '+arrow)
+    const note='<p class="center">Aliases are private to this device.</p>'
+    if(desktop.matches)return stack(historyTools('Wallets',placeholder,filters)+
+      row('<span class="align">'+active+pending+'</span>',resultCount)+output+note)
+    return stack(search(placeholder)+controls(filters)+row(active,pending)+output+note)
+  }
+  function groupedRows(title,rows,actions,table=false){
+    if(desktop.matches)return card(title+'<div class="group-items">'+rows+'</div>'+actions,'grouped-rows')
+    return title+card(rows,table?'table':'')+actions
   }
   const feeLine=x=>line('feeInfo:'+fees.indexOf(x),'#'+x.id+' · '+name(people[x.i]),x.status==='Pending'?tag(usd(x.value),'gold'):cash(x.value,true),date(x.t)+' · '+clock(x.t),x.status)
   function person(){
@@ -589,21 +604,38 @@ export function mount({logo,css,openWallet,qr,shouldDismiss,afterTap=(_,show)=>s
       '<hr><div class="address">'+esc(p.address)+'</div>'+act('copy:person','Copy wallet address'))
     const stats=card(split([p.count,'Eligible rounds'],[cash(p.earned),'Your earnings'])+'<hr>'+row('Commissionable volume',usd(p.earned*100))+row('View referral record','','registration'))
     const personal=fees.filter(x=>x.i===user)
-    return grid(profile+stats,heading('Recent commissions',tag('UTC'))+(personal.length?card(personal.slice(0,5).map(feeLine).join(''),'table')+btn('ledger:'+user,'All earnings from '+name(p),'full'):empty('No rewards yet',pending?'Waiting for the first eligible round.':'No commission for this wallet in the sample.'))+small('Sample rewards use 1% of commissionable volume.'))
+    const title=heading('Recent commissions',tag('UTC'))
+    const note=small('Sample rewards use 1% of commissionable volume.')
+    const noRewards=empty('No rewards yet',pending?'Waiting for the first eligible round.':'No commission for this wallet in the sample.')
+    const recent=personal.length?groupedRows(title,personal.slice(0,5).map(feeLine).join(''),
+      btn('ledger:'+user,'All earnings from '+name(p),'full'),true):
+      desktop.matches?card(title+noRewards,'grouped-rows'):title+noRewards
+    return grid(profile+stats,recent+note)
   }
   function ledger(){
     const scope=scoped===null?'':row(name(people[scoped]),act('ledger','Clear wallet'))
-    return stack(scope+controls(dates()+pick('fee',f.fee))+search('Wallet, alias or round ID')+output)
+    const filters=dates()+pick('fee',f.fee)
+    const placeholder='Wallet, alias or round ID'
+    if(desktop.matches)return stack(historyTools('Rewards',placeholder,filters)+scope+
+      '<div class="reward-totals"></div>'+row(tag('Round &amp; wallet · UTC'),resultCount)+output)
+    return stack(scope+controls(filters)+search(placeholder)+output)
   }
   function claim(){
     const items=claimable()
+    const review=row('To wallet',short(example))+row('Est. network fee',gas)+'<hr>'+row('You receive',cash(total()))
+    const submit=primary('all','Review Claim')
+    const history=act('log','Claim History','link full')
+    const payout=desktop.matches&&items.length?card(review+submit+history,'claim-review'):
+      (items.length?card(review)+submit:'')+history
     return grid(card('Available to claim'+amount(usd(total()))+small('Only confirmed amounts are included.'))+
-      (items.length?heading('Claim breakdown',tag(items.length+' sources'))+card(items.map(x=>line(x.action,x.title,usd(x.value),x.desc)).join(''))+btn('select','Choose Amounts','full'):empty('All caught up','No rewards are currently available.')),
-      (items.length?card(row('To wallet',short(example))+row('Est. network fee',gas)+'<hr>'+row('You receive',cash(total())))+primary('all','Review Claim'):'')+act('log','Claim History','link full'),
+      (items.length?groupedRows(heading('Claim breakdown',tag(items.length+' sources')),
+        items.map(x=>line(x.action,x.title,usd(x.value),x.desc)).join(''),btn('select','Choose Amounts','full')):empty('All caught up','No rewards are currently available.')),
+      payout,
       '',items.length?'<p class="wide center">Practice only · Simulated BNB fee</p>':'')
   }
   function level(){
-    return grid(heading('XP History',pick('activity',f.activity,true))+output,
+    const history=heading('XP History',pick('activity',f.activity,true))
+    return grid(history+(desktop.matches?row(tag('Activities'),resultCount):'')+output,
       card(row('<span class="align">'+levels+'<span><h2>Level '+rank+'</h2>'+tag(num(points,0)+' XP','blue')+'</span></span>',btn('rules','XP rules','compact'))+
         '<div class="bar"><i style="width:'+progress+'%"></i></div><div class="mini"><span>'+num(rank*1000,0)+'</span><span>'+num((rank+1)*1000,0)+'</span></div>'+row(remaining,tag(progress+'%','blue'),'levels'))+
       '<p class="center">XP tracks your level and has no cash value.</p>').replace('class="grid"','class="grid rounds"')
@@ -623,7 +655,12 @@ export function mount({logo,css,openWallet,qr,shouldDismiss,afterTap=(_,show)=>s
       label='Wallets'
     }else if(page==='ledger'){
       items=fees.filter(x=>(scoped===null||scoped===x.i)&&matches(x)&&(f.fee==='All statuses'||x.status===f.fee)&&(who(people[x.i])+' '+x.id).includes(term))
-      summary=card('Confirmed earnings'+amount(usd(sum(items.filter(x=>x.status!=='Pending'),'value')),'green')+'<hr>'+row('Pending · excluded',tag(usd(sum(items.filter(x=>x.status==='Pending'),'value')),'gold')))
+      const confirmed=usd(sum(items.filter(x=>x.status!=='Pending'),'value'))
+      const pending=usd(sum(items.filter(x=>x.status==='Pending'),'value'))
+      if(desktop.matches){
+        scope.querySelector('.reward-totals').innerHTML=row('Confirmed earnings',tag(confirmed,'green'))+
+          row('Pending · excluded',tag(pending,'gold'))
+      }else summary=card('Confirmed earnings'+amount(confirmed,'green')+'<hr>'+row('Pending · excluded',tag(pending,'gold')))
       draw=feeLine;label='Rewards · UTC'
     }else{
       items=xp.filter(x=>f.activity==='All activity'||(f.activity==='Rounds'?x.round:f.activity==='Invites'?x.person!=null:!x.value))
@@ -640,7 +677,10 @@ export function mount({logo,css,openWallet,qr,shouldDismiss,afterTap=(_,show)=>s
       }).join('')+(count<items.length?act('more','Show More '+icon('down'),'show-more'):'')
       return
     }
-    out.innerHTML=summary+(items.length?row(tag(label),tag(num(count,0)+' of '+num(items.length,0)))+
+    const tally=num(count,0)+' of '+num(items.length,0)
+    const countLabel=desktop.matches&&scope.querySelector('.result-count')
+    if(countLabel)countLabel.textContent=tally
+    out.innerHTML=summary+(items.length?(countLabel?'':row(tag(label),tag(tally)))+
       card(items.slice(0,count).map((item,i)=>((page==='rounds'&&(!i||day(item.t)!==day(items[i-1].t)))?'<div class="mini">'+date(item.t)+'</div>':'')+draw(item)).join('')+
         (count<items.length?act('more','Show More '+icon('down'),'show-more'):''),'table'):empty('No matches','Try another search or filter.',act('clear','Clear filters')))
   }
