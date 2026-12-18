@@ -1,3 +1,4 @@
+import {listInput} from './listInput.js'
 import {directoryRows} from './directory.js'
 import {createPractice,candleURL,fetchCandles,roundId,pool} from '../ver01/market.js'
 import {navigation} from '../ver01/navigation.js'
@@ -124,6 +125,9 @@ export function mount({logo,css,openWallet,qr,shouldDismiss,afterTap=(_,show)=>s
   const tabKeys=Object.keys(tabs)
   const suppress=feedback(root)
   const slides=suppress&&pager(main,dialog,tabKeys,previewTab,nav,suppress,back,previous)
+  const input=suppress&&listInput(main,(expected,key,button)=>{
+    if(!inArena&&!dialog.open&&page===expected)action(key,button)
+  })
   const motion=suppress&&sheetMotion(dialog,shouldDismiss,suppress,()=>step++,finishClose)
   let overflow='',refreshSheet
   function finishClose(sync=true){
@@ -199,6 +203,7 @@ export function mount({logo,css,openWallet,qr,shouldDismiss,afterTap=(_,show)=>s
     if(!inArena)book.activate(mode==='sample')
     render()
     window.scrollTo(0,state.y||0)
+    input?.arrived(inArena?'arena':page)
   }
   function previous(){
     const prev=routes.previous()
@@ -246,6 +251,7 @@ export function mount({logo,css,openWallet,qr,shouldDismiss,afterTap=(_,show)=>s
     const next=goingBack?previous():{...prev,page:target,f:fresh(),q:'',limit:0,y:0}
     const el=document.createElement('div')
     el.className='neighbour'
+    el.dataset.page=next.page
     el.setAttribute('aria-hidden','true')
     el.setAttribute('inert','')
     try{
@@ -831,7 +837,8 @@ export function mount({logo,css,openWallet,qr,shouldDismiss,afterTap=(_,show)=>s
     if(people)recalculate()
     if(dialog.open)refreshSheet?.()
     if(isSample()||inArena){
-      if(!slides?.defer(render))render()
+      const update=()=>{if(!slides?.defer(render))render()}
+      if(!input?.defer(update))update()
     }
   })
   const params=new URLSearchParams(location.search)

@@ -1,3 +1,4 @@
+const stableTaps=import.meta.env?.MODE==='ver02'
 const quiet=()=>window.matchMedia?.('(prefers-reduced-motion: reduce)').matches||document.documentElement.hasAttribute?.('data-still')
 const ease='cubic-bezier(.2,.8,.25,1)'
 const slide=y=>'translate3d(0,'+y+'px,0)'
@@ -33,6 +34,16 @@ export function feedback(root){
     suppress=false
     const button=control(e)
     track=button?{id:e.pointerId,x:e.clientX,y:e.clientY,button}:null
+    if(stableTaps&&track){
+      // A queued scroll notification may describe restoration before this
+      // press. Only movement of this button's ancestors can cancel it.
+      track.scroll=new Map()
+      for(let node=button.parentElement;node;node=node.parentElement){
+        if(node.matches('.sheet-content,.rr-list,.rr-scroll,.wa-list'))
+          track.scroll.set(node,[node.scrollLeft,node.scrollTop])
+      }
+      track.scroll.set(document,[window.scrollX,window.scrollY])
+    }
   },{capture:true,passive:true})
   function check(e){
     if(track?.id===e.pointerId&&swipeIntent(e.clientX-track.x,e.clientY-track.y)!=='pending')cancel()
@@ -52,8 +63,21 @@ export function feedback(root){
   },true)
   window.addEventListener('pointercancel',e=>{if(track?.id===e.pointerId)cancel()},true)
   window.addEventListener('blur',()=>{if(track)cancel()})
-  window.addEventListener('scroll',()=>{if(track&&!track.released)cancel()},true)
-  if(root.host)root.addEventListener('scroll',()=>{if(track&&!track.released)cancel()},true)
+  if(stableTaps){
+    const scrolled=e=>{
+      if(!track||track.released)return
+      const origin=track.scroll.get(e.target)
+      if(!origin)return
+      const x=e.target===document?window.scrollX:e.target.scrollLeft
+      const y=e.target===document?window.scrollY:e.target.scrollTop
+      if(x!==origin[0]||y!==origin[1])cancel()
+    }
+    window.addEventListener('scroll',scrolled,true)
+    if(root.host)root.addEventListener('scroll',scrolled,true)
+  }else{
+    window.addEventListener('scroll',()=>{if(track&&!track.released)cancel()},true)
+    if(root.host)root.addEventListener('scroll',()=>{if(track&&!track.released)cancel()},true)
+  }
   root.addEventListener('click',e=>{
     if(!e.detail&&!e.pointerType)return
     const button=control(e)
@@ -251,6 +275,7 @@ export function pager(main,dialog,keys,preview,commit,suppress,back,previous){
   }
   function settle(change,after){
     const r=run
+    if(stableTaps && change && r.other)r.other.dataset.arriving=''
     const done=()=>{
       if(run!==r)return
       if(change&&r.detail){
