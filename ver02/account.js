@@ -54,7 +54,7 @@ const row=(l,r,a='')=>{
 }
 const line=(a,l,r,sl='',sr='',m='')=>act(a,`<span><b>${l}</b>${small(sl)}</span>${m}<span class="right">${r}${small(sr)}</span>${arrow}`,'line')
 const split=(...items)=>`<div class="split ${items.length===3?'triple':''}">${items.map(([v,k])=>`<div><b>${v}</b>${small(k)}</div>`).join('')}</div>`
-const empty=(title,desc,action='')=>card(`<div class="empty"><h3>${title}</h3><p>${desc}</p>${action}</div>`)
+const empty=(title,desc,action='',header='')=>card(header+`<div class="empty"><h3>${title}</h3><p>${desc}</p>${action}</div>`)
 const grid=(l,r,top='',bottom='')=>`<div class="grid">${top}${stack(l)}${stack(r)}${bottom}</div>`
 const pages={home:'Overview',rounds:'My Rounds',round:'Round Details',refs:'Referrals',list:'My Referrals',person:'Referral Details',ledger:'Earnings History',claim:'Claim Rewards',xp:'XP & Level'}
 const tabs={home:'Overview',rounds:'Rounds',refs:'Referrals',xp:'XP'}
@@ -468,12 +468,17 @@ export function mount({logo,css,openWallet,qr,shouldDismiss,afterTap=(_,show)=>s
       const error=book.error?card('<p>Binance unavailable. Settlement is pending.</p>'+btn('retryMarket','Retry')):''
       return '<div class="account-rounds">'+current+error+card(controls+output,'history-panel')+'</div>'
     }
-    const filters='<div class="round-filters"><h2>My Round History</h2>'+dates()+
+    const filters='<div class="round-filters"><h2>My Round History</h2>'+
       search('Search round ID')+pick('status',roundLabel(f.status))+'</div>'
     return grid(filters+output,
       liveCard()+(book.error?card('<p>Binance unavailable. Settlement is pending.</p>'+btn('retryMarket','Retry')):'')+
       playButton()+btn('claim','Claim rewards','full'))
       .replace('<div class="grid">','<div class="grid rounds">')
+  }
+  // One date filter for the whole mobile list, even when no rounds match.
+  function roundDateHeader(label){
+    const custom=f.period==='Custom dates'?' custom-range':''
+    return '<div class="mini round-date-picker'+custom+'"><span>'+label+'</span>'+dates()+'</div>'
   }
   function roundLine(r){
     const status=r.status==='Queued'?'Next · Entered':r.status==='Live'?'Live · Entered':r.status
@@ -680,9 +685,20 @@ export function mount({logo,css,openWallet,qr,shouldDismiss,afterTap=(_,show)=>s
     const tally=num(count,0)+' of '+num(items.length,0)
     const countLabel=desktop.matches&&scope.querySelector('.result-count')
     if(countLabel)countLabel.textContent=tally
-    out.innerHTML=summary+(items.length?(countLabel?'':row(tag(label),tag(tally)))+
-      card(items.slice(0,count).map((item,i)=>((page==='rounds'&&(!i||day(item.t)!==day(items[i-1].t)))?'<div class="mini">'+date(item.t)+'</div>':'')+draw(item)).join('')+
-        (count<items.length?act('more','Show More '+icon('down'),'show-more'):''),'table'):empty('No matches','Try another search or filter.',act('clear','Clear filters')))
+    const mobileRounds=page==='rounds'&&!desktop.matches
+    if(!items.length){
+      out.innerHTML=summary+empty('No matches','Try another search or filter.',act('clear','Clear filters'),
+        mobileRounds?roundDateHeader(label):'')
+      return
+    }
+    const rows=items.slice(0,count).map((item,i)=>{
+      if(!mobileRounds)return draw(item)
+      if(!i)return roundDateHeader(date(item.t))+draw(item)
+      const divider=day(item.t)!==day(items[i-1].t)?'<div class="mini">'+date(item.t)+'</div>':''
+      return divider+draw(item)
+    }).join('')
+    const more=count<items.length?act('more','Show More '+icon('down'),'show-more'):''
+    out.innerHTML=summary+(countLabel?'':row(tag(label),tag(tally)))+card(rows+more,'table')
   }
   const payoutLabel=x=>x.action.startsWith('round:')?x.title+' #'+x.k:x.title
   function chooseAmounts(){
