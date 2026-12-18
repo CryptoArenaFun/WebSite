@@ -4,6 +4,7 @@
     --pad:clamp(16px,min(2.4vw,3dvh),37px);
     --space:clamp(12px,min(1.7vw,2.2dvh),26px);
     --text:clamp(14px,min(1.38vw,1.95dvh),21px);
+    --live-action:max(42px,2.256 * var(--text));
     --line:#364858;
     --green:#21e6a3;
     --red:#ff6975;
@@ -17,13 +18,18 @@
   .page-body header .brand img{width:2.68em}
   .page-body header .chip{font-size:.98em;height:2.55em;font-weight:580;border-radius:.5em}
   .page-body header .chip svg{width:1.12em;height:1.12em}
-  .page-body .layout{margin-block:0;min-height:0;width:100%;grid-template-rows:minmax(0,1fr);grid-template-columns:21.25% minmax(0,1fr);gap:var(--pad);padding-block:var(--pad)}
+  .page-body .layout{
+    margin-block:0;min-height:0;width:100%;gap:var(--pad);padding-block:var(--pad);
+    grid-template-rows:minmax(0,1fr);grid-template-columns:21.25% minmax(0,1fr);
+    /* Budget the title, seven history rows and controls at the panel type scale.
+       The two live actions retain their minimum hit size on narrow desktops. */
+    max-height:calc(35.6 * var(--text) + 2 * (var(--live-action) + var(--pad)))
+  }
   .page-body .title{font-size:var(--text);min-height:0;padding:0 0 1.26em}
   .page-body .title h1{font-size:2.12em;font-weight:790;line-height:1;letter-spacing:-.035em}
   .page-body .title .sub{font-size:.98em}
   .page-body .pager>div>.stack,.page-body .detail-view>div>.stack{max-width:none}
   .page-body .pager>div>.stack>[data-a=privacy]{display:none}
-  /* Reserve the same work area for every view, including short and empty lists. */
   .page-body{height:100dvh;display:grid;grid-template-rows:auto minmax(0,1fr)}
   .page-body :is(.layout>div,.detail-view>div){
     display:grid;grid-template-rows:auto minmax(0,1fr);height:100%;min-height:0
@@ -34,7 +40,7 @@
     overflow:auto;scrollbar-width:thin;scrollbar-color:#50687e transparent
   }
   .account-overview,.account-referrals{min-height:100%}
-  .account-overview{grid-template-rows:auto 1fr 1fr}
+  .account-overview{grid-template-rows:auto minmax(max-content,1.5fr) minmax(max-content,1fr)}
   .account-referrals{grid-template-rows:auto 1fr}
 
   /* Keep controls outside the scrolling rows. Allow room for one row even at high zoom. */
@@ -55,8 +61,8 @@
   }
   .account-nav>div{flex:1}
   .account-nav h2{margin:.28em .46em .83em;font-size:1.36em;letter-spacing:-.025em}
-  .account-nav nav{display:grid;gap:.22em}
-  .account-nav button{justify-content:flex-start;gap:1.05em;padding:.6em .8em;min-height:2.75em;margin:0;font-weight:560}
+  .account-nav nav{display:grid;gap:.4em}
+  .account-nav button{justify-content:flex-start;gap:1.05em;padding:.6em .8em;min-height:3em;margin:0;font-weight:560}
   .account-nav .icon svg{width:1.48em;height:1.48em;color:#bfccda}
   .account-nav .on .icon svg{color:inherit}
   .account-nav footer{margin:0 .6em;border-top:1px solid #536574;padding:.18em 0 0}
@@ -103,7 +109,7 @@
   .account-overview .unit{font-size:.64em}
   .account-overview .copy-wallet{font-size:1em}
   .account-overview .copy-wallet svg{width:1.2em;height:1.2em;color:var(--sub)}
-  .account-overview>section:not(.wallet-info){padding-block:.83em}
+  .account-overview>section:not(.wallet-info){padding-block:.96em;align-content:center}
   .account-overview>section:not(.wallet-info) .heading{margin-bottom:.82em}
   .account-overview>section:not(.wallet-info) .row+.row{margin-top:.46em}
   .account-overview>section:not(.wallet-info) .arrow{display:none}
@@ -144,7 +150,7 @@
   .current-strip .live-stats small{font-size:.77em}
   .current-strip .live-time{grid-column:2}
   .current-strip .stack{gap:.55em}
-  .current-strip .stack .btn{font-size:.96em;padding:.3em;white-space:nowrap}
+  .current-strip .stack .btn{min-height:var(--live-action);font-size:.96em;padding:.3em;white-space:nowrap}
   .account-rounds .history-panel{padding:.88em .98em 0}
   .history-tools{display:grid;align-items:center;grid-template-columns:1fr 1.28fr .55fr .55fr;gap:1em;margin-bottom:.6em}
   .history-tools>div{position:relative}
