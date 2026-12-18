@@ -107,6 +107,23 @@ export function useSheet() {
     },{passive:false,signal});
     for(const type of ['touchend','touchcancel'])el.addEventListener(type,e=>end(type==='touchcancel',e.timeStamp),{signal});
     el.addEventListener('pointerdown',e=>{
+      // Pin the exact frame at press time, even in a restored, scrolled list.
+      // pause() alone can advance to the next frame before taking effect.
+      if(import.meta.env.MODE==='ver02' && motion && !closing && e.isPrimary && e.button===0 &&
+          e.target instanceof Element && e.target.closest('.rr-list button')){
+        const fx=motion, at=fx.currentTime;
+        fx.pause();
+        fx.currentTime=at;
+        const resume=()=>{
+          window.removeEventListener('pointerup',resume,true);
+          window.removeEventListener('pointercancel',resume,true);
+          window.removeEventListener('blur',resume);
+          if(motion===fx)fx.play();
+        };
+        window.addEventListener('pointerup',resume,{capture:true,signal});
+        window.addEventListener('pointercancel',resume,{capture:true,signal});
+        window.addEventListener('blur',resume,{signal});
+      }
       if(e.pointerType!=='touch'&&e.isPrimary&&e.button===0)begin(e.target,e.clientX,e.clientY,e.timeStamp,e.pointerId);
     },{signal});
     window.addEventListener('pointermove',e=>{if(pull?.id===e.pointerId)move(e.clientX,e.clientY,e.timeStamp,e);},{signal});

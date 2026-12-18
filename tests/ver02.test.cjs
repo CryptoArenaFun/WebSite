@@ -44,3 +44,48 @@ test('ver02 directory filters and sort orders preserve all wallet IDs, ties and 
   }
   assert.equal(people[0].i,0)
 })
+
+test('ver02 only delivers a completed tap to the matching incoming list row',async t=>{
+  const {listInput}=await import('../ver02/listInput.js')
+  const listeners={}
+  const listen=(name,fn)=>(listeners[name]??=[]).push(fn)
+  const before=Object.getOwnPropertyDescriptor(globalThis,'window')
+  Object.defineProperty(globalThis,'window',{configurable:true,value:{addEventListener:listen}})
+  t.after(()=>{if(before)Object.defineProperty(globalThis,'window',before);else delete globalThis.window})
+  const button={dataset:{a:'round:128458'},textContent:'#128458',closest:()=>null,
+    getBoundingClientRect:()=>({left:0,top:10,right:220,bottom:70}),getClientRects:()=>[{}]}
+  const pane={dataset:{page:'rounds'},querySelectorAll:()=>[button]}
+  const main={addEventListener:listen,querySelector:()=>pane,querySelectorAll:()=>[button],closest:()=>null}
+  const fire=(name,params={})=>{
+    const e={button:0,target:main,isPrimary:true,pointerId:5,clientX:24,clientY:38,detail:1,...params}
+    for(const fn of listeners[name]||[])fn(e)
+  }
+  const actions=[]
+  const input=listInput(main,(page,key)=>actions.push([page,key]))
+  const tap=()=>{fire('pointerdown');fire('pointerup');fire('click')}
+  // No pointerdown on the destination for the swipe itself.
+  fire('pointerup');fire('click');input.arrived('rounds')
+  for(const cancel of ['pointermove','pointercancel','wheel','blur']){
+    fire('pointerdown');fire(cancel,{clientX:52});fire('pointerup');fire('click');input.arrived('rounds')
+  }
+  tap();input.arrived('refs')
+  tap();button.textContent='changed';input.arrived('rounds')
+  button.dataset.a='practiceConfirm';tap();input.arrived('rounds')
+  assert.deepEqual(actions,[])
+  button.dataset.a='round:128458'
+  tap()
+  assert.equal(actions.length,0)
+  input.arrived('rounds');input.arrived('rounds')
+  assert.deepEqual(actions,[['rounds','round:128458']])
+  fire('pointerdown');input.arrived('rounds');fire('pointerup');fire('click')
+  assert.equal(actions.length,2)
+  let renders=0
+  button.isConnected=true
+  fire('pointerdown',{target:{closest:()=>button}})
+  assert.equal(input.defer(()=>renders++),true)
+  assert.equal(input.defer(()=>renders++),true)
+  assert.equal(renders,0)
+  fire('pointercancel')
+  assert.equal(renders,1)
+  assert.equal(input.defer(()=>renders++),false)
+})
