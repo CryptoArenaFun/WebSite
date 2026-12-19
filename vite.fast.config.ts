@@ -9,19 +9,21 @@ const icons = Object.fromEntries(['BitcoinBadge','CryptoArenaLogo','Notification
   [name,'data:image/svg+xml;base64,'+readFileSync(name==='CryptoArenaLogo' ? 'src/fast/CryptoArena-CA-Compact.svg' : 'public/test4-assets/img'+name+'.svg').toString('base64')]));
 export default defineConfig(({mode}) => {
   const home = mode === 'home';
-  const optimized = mode === 'ver02';
+  const ui = home ? 'ver02' : mode;
+  const optimized = ui === 'ver02';
   const account = mode === 'ver01' || optimized;
   const base = home ? '/' : account ? '/'+mode+'/' : '/test6/';
-  // Restrict the wallet session, return URLs and cache namespace to the preview.
+  // Keep each deployment's wallet, navigation and practice state isolated.
   const accountScope: Plugin = {
     name: 'account-scope',
     enforce: 'pre',
     transform(code, id) {
-      // The practice ledger is shared, but never resume another preview's session.
+      if (home && id.endsWith('/ver02/account.js'))
+        return code.replace('cryptoarena.fun/ver02/', 'cryptoarena.fun/').replace('ca.ver02.sample', 'ca.home.sample');
       if (optimized && id.endsWith('/ver01/navigation.js'))
-        return code.replaceAll('caVer01', 'caVer02');
+        return code.replaceAll('caVer01', home ? 'caHome' : 'caVer02');
       if (optimized && id.endsWith('/ver01/market.js'))
-        return code.replaceAll('ca.ver01.', 'ca.ver02.');
+        return code.replaceAll('ca.ver01.', 'ca.'+mode+'.');
       if (/\/test\/(WalletButton\.tsx|native\.ts|relay\.ts|directory\.ts|return\.ts)$/.test(id))
         return code.replaceAll('/test6/', base).replaceAll('cryptoarena.test6.', 'cryptoarena.'+mode+'.').replaceAll('cryptoarena-test6','cryptoarena-'+mode);
     }
@@ -46,20 +48,21 @@ export default defineConfig(({mode}) => {
     transformIndexHtml: {
       order:'pre',
       handler: html => {
-        const page = html.replace('BOOT_LOGO',icons.CryptoArenaLogo);
+        let page = html.replace('BOOT_LOGO',icons.CryptoArenaLogo);
+        if (home) page = page.replace('<meta name="robots" content="noindex,nofollow">','')
+          .replace('CryptoArena — Predict</title>', 'CryptoArena — Crypto Predictions</title>');
         if (optimized) return page.replace('CryptoArena — a new arena for crypto price predictions.',
           'Preview 15-minute BTC/USDT predictions on CryptoArena with live Binance Spot prices and practice funds.')
           .replace('</title>', `</title>
 <link rel="preconnect" href="https://data-api.binance.vision" crossorigin>
-<link rel="canonical" href="https://cryptoarena.fun/ver02/">
+<link rel="canonical" href="https://cryptoarena.fun${base}">
 <meta property="og:type" content="website">
 <meta property="og:title" content="CryptoArena — BTC/USDT Prediction Preview">
 <meta property="og:description" content="Explore 15-minute rounds with Binance Spot prices and practice funds.">
-<meta property="og:url" content="https://cryptoarena.fun/ver02/">
-<meta property="og:image" content="https://cryptoarena.fun/ver02/${appIcons[1].url}">
+<meta property="og:url" content="https://cryptoarena.fun${base}">
+<meta property="og:image" content="https://cryptoarena.fun${base}${appIcons[1].url}">
 <meta name="twitter:card" content="summary">`);
-        return home ? page.replace('<meta name="robots" content="noindex,nofollow">','')
-          .replace('CryptoArena — Predict</title>', 'CryptoArena — Crypto Predictions</title>') : page;
+        return page;
       },
     },
     generateBundle() {
@@ -95,10 +98,11 @@ export default defineConfig(({mode}) => {
   return {
     root:'src/fast',base,publicDir:home ? false : 'public',plugins:[react(),shell,account && accountScope],
     resolve:account ? {alias:{
-      '../../test/WalletButton':resolve(mode+'/Wallet.jsx'),
+      '../../test/WalletButton':resolve(ui+'/Wallet.jsx'),
       ...(optimized ? {'../home/chart-motion':resolve('ver02/windowPoints.ts')} : {})
     }} : undefined,
-    define:{__FAST_HOME__:JSON.stringify(home),__TAP_PREVIEW__:'true',__FAST_PREVIEW__:'true',__FAST_WALLET_ICON__:JSON.stringify(icons.WalletIcon),
+    // Use the same interaction and sheet behavior as the selected UI.
+    define:{'import.meta.env.MODE':JSON.stringify(ui),__FAST_HOME__:JSON.stringify(home),__TAP_PREVIEW__:'true',__FAST_PREVIEW__:'true',__FAST_WALLET_ICON__:JSON.stringify(icons.WalletIcon),
       __INLINE_ICONS__:JSON.stringify(icons)},
     build:{outDir:'../../'+out,emptyOutDir:false,target:'es2022'}
   };
