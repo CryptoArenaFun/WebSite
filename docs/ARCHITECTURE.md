@@ -1,23 +1,57 @@
-# Architecture
+# Frontend architecture
 
-## Scope
-This repository is the **public frontend preview** for CryptoArena.fun. It is not a deployed prediction-market protocol. All market prices are placeholders and the direction buttons are disabled.
+[Handbook](README.md) · [Build and recovery](DEPLOYMENT.md) · [Decision 0002](DECISIONS/0002-root-interface.md)
 
-## Components
-- React 19 and TypeScript: UI and type checking.
-- Vite: local development and static production build (`dist/`).
-- Cloudflare Workers Static Assets: host the compiled site via `wrangler.jsonc`.
-- GitHub Actions: lint and production build on PRs and main pushes.
+## Runtime ownership
 
-## Trust boundaries
-Browser inputs, wallet responses, market data, and oracle reports are untrusted. No secret, settlement authority, private key or payout calculation should reside in the browser. Real-money features require separately reviewed smart contracts, oracle design, threat model, independent testing and jurisdictional legal review before enablement.
+```mermaid
+flowchart TD
+  V["Vite home mode"] --> A["React Arena"]
+  V --> B["ver02 wallet adapter"]
+  A --> C["Exchange clock and chart"]
+  B --> D["Account panel in shadow DOM"]
+  B --> E["Wallet session"]
+  E --> F["BNB Chain balance reads"]
+  D --> G["Practice book"]
+  C --> G
+  G --> H["15-minute Spot candles"]
+  G --> A
+  D --> I["History and local preferences"]
+```
 
-## Planned modules (not implemented)
-- Wallet connection and chain/network validation
-- On-chain round state and verifiable resolution
-- Indexing and event synchronization
-- Read-only price display with timestamp/staleness indicator
-- Transaction state handling and error recovery
+| Boundary | Code | Responsibility |
+| --- | --- | --- |
+| Build | [Fast config](../vite.fast.config.ts) | Maps deployment mode to UI, base URL, aliases, public metadata, assets and worker cache. |
+| Arena | [main.tsx](../src/fast/main.tsx) · [chart](../src/fast/live-chart.ts) · [recent rounds](../src/fast/RecentRounds.tsx) | React 19 renders the market, amount controls and recent candles. Counters subscribe to time independently of the page. |
+| Integration | [Wallet.jsx](../ver02/Wallet.jsx) · [practice bridge](../src/fast/practice.ts) · [overlay bridge](../src/fast/overlayHistory.ts) | Mounts the account once, forwards address and formatted balances, and installs the practice book and history adapter. |
+| Account | [account.js](../ver02/account.js) · [directory](../ver02/directory.js) · [list input](../ver02/listInput.js) | Imperative rendering in an open shadow root. Owns routes, dialogs, delegated actions, filtering and sample state. |
+| Shared behavior | [market](../ver01/market.js) · [fixtures](../ver01/sample.js) · [gestures](../ver01/gestures.js) · [navigation](../ver01/navigation.js) | Practice calculations, clock synchronization, fixtures, motion and browser history. The directory name predates the root release. |
+| Wallet | [Picker](../test/WalletButton.tsx) · [providers](../test/providers.ts) · [relay](../test/relay.ts) · [balance](../test/balance.ts) | Connection lifecycle and public reads. The root imports these modules from the wallet experiment. |
+| Hosting | [Wrangler](../wrangler.jsonc) · [worker](../src/fast/worker.js) | Cloudflare serves static output. The browser service worker manages the local shell. These are separate responsibilities. |
 
-## Design principles
-Keep the frontend stateless where practical; isolate blockchain adapters from presentation; use deterministic tests for financial math; never trust UI-only limits; do not expose real-money actions until all dependencies are production-ready.
+## Build map
+
+[package.json](../package.json) runs TypeScript and several Vite builds into a shared `dist/`. The initial [multi-entry build](../vite.config.ts) writes historical routes and an intermediate index. The later fast build in **home** mode supplies the final root index. Running the first build alone produces a different site.
+
+| URL | Development command | Effective UI | Output |
+| --- | --- | --- | --- |
+| `/` | `npm run dev` | ver02, home scope | `dist/index.html` |
+| `/ver02/` | `npm run dev:ver02` | ver02, preview scope | `dist/ver02/` |
+| `/ver01/` | `npm run dev:ver01` | ver01 | `dist/ver01/` |
+| `/test6/` | `npm run dev:test6` | Earlier fast preview | `dist/test6/` |
+
+The [wallet build](../vite.wallet.config.ts) targets `/test/` and `/test2/`. The [theme build](../vite.theme.config.ts) targets `/theme/`. The other test and motion studies are [historical references](archive/README.md).
+
+## State isolation
+
+| Domain | Home | ver02 | Lifetime |
+| --- | --- | --- | --- |
+| Practice ledger | `ca.home.practice.v1` | `ca.ver02.practice.v1` | Session storage for this tab, with in-memory fallback |
+| Aliases and preferences | `ca.home.sample` | `ca.ver02.sample` | Local storage when available |
+| Route marker | `caHome` | `caVer02` | Browser history plus an in-memory trail |
+| Pairing key | `cryptoarena.home.wc` | `cryptoarena.ver02.wc` | Wallet session handling |
+| Shell cache prefix | `ca-home-shell-` | `ca-ver02-shell-` | Versioned browser cache |
+
+The `account-scope` plugin rewrites source literals for each destination. Renaming a key or moving an imported module can silently break these transforms. Inspect the built outputs as well as the source. These namespaces prevent accidental crossover during normal use and share one web origin.
+
+The sample query flag is `?preview=1`. Page, mode, parent and sample IDs can enter history state. Filters, search text and dialog callbacks remain in memory. The UI can fall back to local navigation when browser history writes fail.

@@ -1,5 +1,8 @@
 # CryptoArena Chart Lab — Engineering Documentation v42
 
+> **Historical record** · [Current guidance](LIVE_MARKET_DATA.md) · [Archive index](archive/README.md)
+> This document describes an earlier build or incident. Verify present behavior and configuration before using its instructions.
+
 **Scope:** standalone BTC/USDT experiment at `public/test1/index.html`, URL https://cryptoarena.fun/test1/. Do not alter the main website.
 
 ## Architecture

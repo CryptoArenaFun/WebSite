@@ -1,5 +1,8 @@
 # CryptoArena.fun — Cloudflare deployment incident & recovery runbook
 
+> **Historical record** · [Current guidance](DEPLOYMENT.md) · [Archive index](archive/README.md)
+> This document describes an earlier build or incident. Verify present behavior and configuration before using its instructions.
+
 **Incident date:** 2026-10-30  
 **Status:** Root cause confirmed, conflicting route removed, user reported site appears fixed.  
 **Scope:** `https://cryptoarena.fun/test1/` showed **Chart Lab V64** even though GitHub and Cloudflare deployments contained **V68**.

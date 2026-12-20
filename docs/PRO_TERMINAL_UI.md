@@ -1,5 +1,8 @@
 # CryptoArena professional terminal — UI v2
 
+> **Historical record** · [Current guidance](design/interface.md) · [Archive index](archive/README.md)
+> This document describes an earlier build or incident. Verify present behavior and configuration before using its instructions.
+
 ## Intent
 Implement the approved high-density dark terminal layout with mobile-specific composition, recognizable cryptocurrency icons, interactive TradingView Lightweight Charts, live market trades and verified-only protocol placeholders.
 

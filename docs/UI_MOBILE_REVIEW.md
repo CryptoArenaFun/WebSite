@@ -1,5 +1,8 @@
 # Mobile Arena UI review
 
+> **Historical record** · [Current guidance](design/interface.md) · [Archive index](archive/README.md)
+> This document describes an earlier build or incident. Verify present behavior and configuration before using its instructions.
+
 ## Reported defects
 - Cryptocurrency selectors clipped and compressed on narrow phones.
 - Excessively tall header pushed the live chart below the fold.
