@@ -1,5 +1,8 @@
 # CryptoArena.fun — Cloudflare Deployment & V64/V68 Incident Runbook
 
+> **Historical record** · [Current guidance](DEPLOYMENT.md) · [Archive index](archive/README.md)
+> This document describes an earlier build or incident. Verify present behavior and configuration before using its instructions.
+
 Last updated: 2026-10-30. Repository: `CryptoArenaFun/WebSite`, branch `main`.
 
 ## Incident: GitHub and Builds at V68, website still showed V64

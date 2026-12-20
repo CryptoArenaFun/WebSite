@@ -1,5 +1,8 @@
 # Wallet connection preview
 
+> **Historical record** · [Current guidance](engineering/wallet.md) · [Archive index](archive/README.md)
+> This document describes an earlier build or incident. Verify present behavior and configuration before using its instructions.
+
 The main build runs unchanged. A second Vite build writes only to `dist/test/`. The page in `test/main.tsx` is a test-only snapshot of the arena using shared chart modules. Keep wallet imports out of the home entry point. Run `npm run check` and `npm run preview`, then open `/test/`. Use the production origin for WalletConnect testing.
 
 - WalletConnect Sign Client creates a fresh pairing after Connect Wallet. It requests the required eip155:56 namespace with no signing or transaction methods. Discovery uses WalletGuide. Native links carry only the pairing URI. The QR code is generated locally. A pairing link contains session material and should never appear in logs or screenshots.

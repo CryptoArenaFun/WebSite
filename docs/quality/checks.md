@@ -1,0 +1,37 @@
+# Verification matrix
+
+[Handbook](../README.md) · [Interface contract](../design/interface.md) · [Release procedure](../DEPLOYMENT.md)
+
+## Repeatable checks
+
+From the repository root, install from the lockfile with `npm ci`. Run `npm run check`. Use `npm run preview` to inspect the built site. Development mode alone does not exercise all output transforms.
+
+| Command | Coverage | Limit |
+| --- | --- | --- |
+| `npm run lint` | ESLint rules in [eslint.config.js](../../eslint.config.js) | Warnings can remain on a passing run. |
+| `npm test` | Node tests under [tests](../../tests), including clocks, gestures, practice settlement, account navigation, list input and wallet handling | Browser mocks and fixtures cannot prove physical wallet return. |
+| `npm run build` | TypeScript project build and all Vite targets | A successful build alone cannot verify the served route. |
+| `node qa/ver02.mjs` | [Preview assertions](../../qa/ver02.mjs) for both versions, manifests, scripts, assets, worker, storage, URLs and cache header | Does not exercise the final root page. Run after the full build. |
+
+**Baseline result · 20 December 2026**  
+Source [dbd8cab](https://github.com/CryptoArenaFun/WebSite/commit/dbd8cabf24916cbe3e14effe418b01aa1a3fe133) passed the complete check locally with Node 24.24.0, npm 11.21.3 and lockfile dependencies installed offline with lifecycle scripts disabled. All 91 tests passed. ESLint reported two existing `react-hooks/exhaustive-deps` warnings for `dismiss` in [src/home/RecentRounds.tsx](../../src/home/RecentRounds.tsx) and [test5/RecentRounds.tsx](../../test5/RecentRounds.tsx). The documentation change leaves both sources untouched.
+
+Root output inspection also confirmed indexable HTML, canonical URL, manifest scope, home cache prefix, home storage markers, app pairing prefix and root referral URL. These are local build results. The manual scenarios below are a test plan, with no new device certification implied.
+
+## Manual acceptance
+
+| ID | Setup and action | Pass condition |
+| --- | --- | --- |
+| UI-01 | Compare 390 × 844 and 1440 × 900 with specs 01, 07, 08 and 18. Check 320, 959 and 960 px widths. | No clipped actions or horizontal document scroll. Account navigation switches once. Header controls stay aligned. |
+| UI-02 | Open Rounds. Filter by status and custom dates, then search a nonexistent ID. | One mobile date selector in the list. Both selectors measure 118 × 42. The desktop toolbar stays intact. |
+| UI-03 | Expand history and referral lists. Enter details, use Back and immediately tap another row during a refresh. | The list retains its place. Only the intended row opens once. Desktop sidebar and panel stay aligned. |
+| UI-04 | Swipe partway, cancel, then commit a swipe. Repeat using reduced motion, vertical scrolling, keyboard controls and Close. | No overlapping panes or accidental selection. Focus and Back return to the expected view. |
+| MKT-01 | Compare the current chart to recent rounds, lose network, restore it, then cross a quarter-hour boundary. | Provisional data cannot finalize a result. The next valid closed candle matches its UTC interval. |
+| PR-01 | Open `/?practice=1`. Review, cancel, then confirm a valid entry. Repeat near the cutoff. | Cancellation reserves zero. Confirmation locks the stake once. A late or duplicate entry fails. |
+| PR-02 | Open `/?practice=1&pool=awaiting` and attempt an entry. | The pool check stops the entry. No practice funds are reserved. |
+| PR-03 | Inspect win, loss and tie details and compare the Binance candle. Complete one available claim. | The OHLC ordering follows spec. A refund returns principal. Reopening claims cannot pay the same item twice. |
+| ACC-01 | Filter Overview, directory and earnings. Save an alias. Inspect XP activity, then reload. | Earnings exclude pending rewards. Search finds the alias when local storage is enabled. XP and commission stay distinct. |
+| WAL-01 | Test injected wallet, QR, mobile app, rejection, wrong chain, stale response and disconnect. | Match the [wallet matrix](../engineering/wallet.md). Never use a real payment to verify the sample. |
+| ISO-01 | Visit `/`, `/ver01/` and `/ver02/` in one browser. Compare history, preferences, manifest, app return and invitation URLs. | Each build retains its own scope. The root links to the root. |
+
+For defects provide the revision, pathname, viewport, input method, UTC interval when relevant, reproducible steps and redacted evidence. Use the same sample state and fixed clock for geometry comparisons. Exclude changing prices and IDs from pixel comparisons.

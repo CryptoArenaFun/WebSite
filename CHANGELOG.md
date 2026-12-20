@@ -1,6 +1,31 @@
 # Changelog
 
-## [Unreleased]
+[Engineering handbook](docs/README.md) · [Full history](https://github.com/CryptoArenaFun/WebSite/commits/main/)
 
-### Added
+## Documentation · 20 December 2026
+
+Established a root guide, design-to-code register, verification matrix and decision log. Separated earlier experiments from the approved interface. No runtime or deployment configuration changes.
+
+## Root release · [#95](https://github.com/CryptoArenaFun/WebSite/pull/95)
+
+Promoted ver02 to `/` with root metadata, app return URLs, referral links and isolated practice, navigation and cache state. Retained both versioned paths.
+
+## Visual baseline · [#94](https://github.com/CryptoArenaFun/WebSite/pull/94)
+
+Moved the mobile date picker into the history card and aligned both selectors at 118 × 42 CSS pixels.
+
+## Desktop account · [#90](https://github.com/CryptoArenaFun/WebSite/pull/90)–[#93](https://github.com/CryptoArenaFun/WebSite/pull/93)
+
+Aligned the sidebar and cards, stabilized list scrolling and tall-screen height, and grouped filters and actions inside desktop cards. See [#91](https://github.com/CryptoArenaFun/WebSite/pull/91) and [#92](https://github.com/CryptoArenaFun/WebSite/pull/92) for sizing and scrolling.
+
+## Versioned account · [#88](https://github.com/CryptoArenaFun/WebSite/pull/88) and [#89](https://github.com/CryptoArenaFun/WebSite/pull/89)
+
+Introduced the optimized preview and preserved first taps during navigation and market refresh.
+
+## Earlier milestones
+
+- [#80](https://github.com/CryptoArenaFun/WebSite/pull/80) refined candle ordering and Rounds navigation.
+- [#65](https://github.com/CryptoArenaFun/WebSite/pull/65) used Binance Spot candles for practice settlement.
+- [#58](https://github.com/CryptoArenaFun/WebSite/pull/58) introduced the isolated account preview.
+- [#44](https://github.com/CryptoArenaFun/WebSite/pull/44) scoped wallet connections and public balances to BNB Smart Chain.
 - Initial public preview frontend and Cloudflare deployment configuration.
