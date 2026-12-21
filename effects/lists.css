@@ -28,7 +28,7 @@
 #list-study .tab-controls { margin:0 0 12px }
 #list-compare { padding:0 16px; margin-right:auto; border:1px solid var(--line); background:var(--card) }
 #list-kind { grid-template-columns:1fr 1.1fr .8fr }
-#list-samples section { --gutter:15px; padding:0; overflow:clip }
+#list-samples section { --divider-height:1px; --gutter:15px; padding:0; overflow:clip }
 #list-samples section > :is(label,h2) { margin-inline:var(--gutter) }
 #list-choice,#list-samples label { display:flex; align-items:center; gap:10px; height:50px; font-size:14px; white-space:pre }
 #list-samples label b { color:var(--blue) }
@@ -38,13 +38,14 @@
 }
 #list-samples section button {
   position:relative; isolation:isolate; display:grid; width:100%; text-align:left; font-size:13px;
-  border-radius:0; border-top:1px solid transparent; gap:8px;
+  border-radius:0; padding-top:var(--divider-height); gap:8px;
   padding-inline:var(--gutter); height:var(--row-height);
   background:transparent; filter:none; touch-action:pan-y;
 }
 /* Let the whole row receive taps. Keep text and separators on the existing grid. */
 #list-samples section button::before {
-  content:""; position:absolute; inset:-1px var(--gutter) auto; height:1px; background:var(--line);
+  content:""; position:absolute; inset:0 var(--gutter) auto;
+  height:var(--divider-height); background:var(--line);
 }
 #list-samples section button:last-child { padding-bottom:4px; height:calc(var(--row-height) + 4px) }
 #list-samples section button:focus-visible { outline-offset:-2px }

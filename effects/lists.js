@@ -34,14 +34,16 @@ const samples = {
 }
 
 // Animate the light alone. Always remove the previous layers on a repeated tap.
-function illuminate(row, id, { u, v, slow, still, width, height, gutter, bottom, wallet }) {
-  // 01 mirrors the original content bounds. All other samples fill the row.
+function illuminate(row, id, { u, v, slow, still, width, height, gutter, bottom, wallet, divider }) {
+  // Extend behind both separators. Their opaque strokes cover the center,
+  // leaving the light visible only at the two ends. Keep 01 as the reference.
   const inset = id === 1 ? gutter - (wallet ? 0 : 6) : 0
-  const foot = id === 1 ? bottom : 0
+  const top = id === 1 ? divider : 0
+  const bottomInset = id === 1 ? bottom : (row.nextElementSibling ? -divider : 0)
   row.querySelector('.row-light')?.remove()
   const light = document.createElement('i')
   light.className = 'row-light'
-  light.style.inset = '0 ' + inset + 'px ' + foot + 'px'
+  light.style.inset = top + 'px ' + inset + 'px ' + bottomInset + 'px'
   light.setAttribute('aria-hidden', 'true')
   row.append(light)
   const duration = presets[id - 1][1] * (slow ? 2 : 1)
@@ -50,8 +52,8 @@ function illuminate(row, id, { u, v, slow, still, width, height, gutter, bottom,
     setTimeout(() => light.remove(), 140)
     return
   }
-  const w = width - 2 * inset, h = height - foot
-  const x = u * width - inset, y = v * height
+  const w = width - 2 * inset, h = height - top - bottomInset
+  const x = u * width - inset, y = v * (height - top)
   const reach = Math.max(x, w - x)
   const ink = '#85beff'
   const glow = 'radial-gradient(ellipse closest-side,#aedaff,#81bfffac 55%,transparent)'
@@ -142,6 +144,7 @@ export function listPreview(params, render) {
       u: x, v: y, slow: half, still: reduced,
       width: row.clientWidth, height: row.clientHeight, wallet: kind === 'wallet',
       gutter: parseFloat(css.getPropertyValue('--gutter')), bottom: parseFloat(css.paddingBottom),
+      divider: parseFloat(css.getPropertyValue('--divider-height')),
     }
     if (paired) illuminate(a.querySelectorAll('button')[index], other, tap)
     illuminate(row, selected, tap)
