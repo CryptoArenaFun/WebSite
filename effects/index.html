@@ -139,6 +139,14 @@
         <button aria-pressed="false"><i></i><span><small>02</small>Stretch</span></button>
         <button aria-pressed="false"><i></i><span><small>03</small>Fade</span></button>
       </div>
+      <div class="row tab-size-control">
+        <span id="tab-size-label">Active tab size</span>
+        <div class="tabs" id="tab-size" role="group" aria-labelledby="tab-size-label">
+          <button data-size="0" aria-pressed="false">Current</button>
+          <button data-size="8" aria-pressed="true">+8%</button>
+          <button data-size="12" aria-pressed="false">+12%</button>
+        </div>
+      </div>
       <div class="row tab-controls">
         <strong id="tab-name"></strong>
         <button id="tab-speed" aria-label="Half speed" aria-pressed="false">1×</button>
@@ -147,10 +155,10 @@
       <section id="account-demo">
         <h2>My Account</h2>
         <div id="demo-tabs" role="tablist" aria-label="Account preview">
-          <button role="tab">Overview</button>
-          <button role="tab">Rounds</button>
-          <button role="tab">Referrals</button>
-          <button role="tab">XP</button>
+          <button role="tab"><span>Overview</span></button>
+          <button role="tab"><span>Rounds</span></button>
+          <button role="tab"><span>Referrals</span></button>
+          <button role="tab"><span>XP</span></button>
         </div>
         <div class="page-clip"><div id="tab-pages"></div></div>
       </section>

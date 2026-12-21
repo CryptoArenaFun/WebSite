@@ -32,6 +32,17 @@ let lab = initialView === 'tabs' || initialView === 'lists' ? initialView : 'but
 let tabStyle = initialView === 'tabs' ? ['01','02','03'].indexOf(params.get('style')) : 0
 if (tabStyle < 0) tabStyle = 0
 const tabDemo = tabPreview()
+const sizeButtons = [...document.querySelectorAll('#tab-size button')]
+// Old shared tab presets did not enlarge the selected label.
+const sizeParam = initialView === 'tabs' ? params.get('size') : null
+let tabSize = sizeButtons.find(button => button.dataset.size === sizeParam)?.dataset.size
+  ?? (initialView === 'tabs' && params.has('style') ? '0' : '8')
+sizeButtons.forEach(button => {
+  button.onclick = () => {
+    tabSize = button.dataset.size
+    render()
+  }
+})
 
 const listDemo = listPreview(params, render)
 for (const [name, [button]] of Object.entries(labs)) {
@@ -121,7 +132,8 @@ function render() {
   if (lab === 'lists') {
     listDemo.update(url.searchParams, slow, still)
   } else if (lab === 'tabs') {
-    tabDemo.update(tabStyle, slow, still)
+    sizeButtons.forEach(button => button.setAttribute('aria-pressed', button.dataset.size === tabSize))
+    tabDemo.update(tabStyle, slow, still, Number(tabSize))
     url.searchParams.set('view', 'tabs')
     url.searchParams.set('style', number(tabStyle + 1))
   } else {
@@ -131,6 +143,7 @@ function render() {
     if (view === 'ab' || reference !== 1) url.searchParams.set('ref', number(reference))
   }
   if (lab !== 'buttons' && slow) url.searchParams.set('speed', 'half')
+  if (lab === 'tabs' && tabSize !== '0') url.searchParams.set('size', tabSize)
   history.replaceState(null, '', url)
   $('#copy span').textContent = 'Copy link'
 }
