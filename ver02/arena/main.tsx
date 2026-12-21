@@ -199,11 +199,11 @@ export function App() {
           <div className="percent-disclosure-clip">
         <div ref={percentPicker} id="amount-percent-picker" className="percent-picker" role="group" aria-label={book ? "Select a percentage of your practice balance" : "Select a percentage of your wallet balance"}>
           <div className="percent-picker-heading"><span>{book ? 'Practice balance' : 'Wallet balance'}</span><strong>{availableText} USDT</strong>
-            {accountPreview && <button className="amount-close" type="button" onClick={()=>{amountInput.current?.blur();setPercentOpen(false);}}>Close</button>}
+            {accountPreview && <button className="amount-close" type="button" onClick={e=>afterTap(e.currentTarget,()=>{amountInput.current?.blur();setPercentOpen(false);})}>Close</button>}
           </div>
           <label className="percent-range-label" htmlFor="amount-percent-range"><span>Select percentage</span><strong>{Number.isFinite(stake) && availableBalance > 0 && stake >= 0 && stake <= availableBalance ? Number((stake / availableBalance * 100).toFixed(2)) : '—'}%</strong></label>
           <input id="amount-percent-range" className="percent-range" type="range" min="0" max="100" step="1" dir="ltr" disabled={!availableBalance} value={Math.round(availableBalance && Number.isFinite(stake) ? Math.max(0,Math.min(100,stake / availableBalance * 100)) : 0)} onChange={e => setAmount((availableBalance * Number(e.target.value) / 100).toFixed(2))}/>
-          <div className="percent-picker-presets">{[25,50,75,100].map(p => <button type="button" key={p} disabled={!availableBalance} onClick={() => {setAmount((availableBalance * p / 100).toFixed(2));amountInput.current?.blur();setPercentOpen(false);}}>{p === 100 ? 'Max' : p + '%'}</button>)}</div>
+          <div className="percent-picker-presets">{[25,50,75,100].map(p => <button type="button" key={p} disabled={!availableBalance} onClick={e => {setAmount((availableBalance * p / 100).toFixed(2));afterTap(e.currentTarget,()=>{amountInput.current?.blur();setPercentOpen(false);});}}>{p === 100 ? 'Max' : p + '%'}</button>)}</div>
         </div>
           </div>
         </div>

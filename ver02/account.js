@@ -3,8 +3,9 @@ import {listInput} from './listInput.js'
 import {directoryRows} from './directory.js'
 import {createPractice,candleURL,fetchCandles,roundId,pool} from './market.js'
 import {navigation} from '../ver01/navigation.js'
-import {feedback} from './feedback.js'
-import {pager,sheetMotion} from '../ver01/gestures.js'
+import {feedback,paint} from './feedback.js'
+import {pager,desktopGlide} from './pager.js'
+import {sheetMotion} from '../ver01/gestures.js'
 import {makeSample,example,slot,anchor,sum,time} from '../ver01/sample.js'
 
 const paths = {
@@ -135,17 +136,20 @@ export function mount({logo,css,openWallet,qr,shouldDismiss,afterTap=(_,show)=>s
   const resizeAccount=()=>{if(!inArena)render()}
   if(desktop.addEventListener)desktop.addEventListener('change',resizeAccount)
   else desktop.addListener(resizeAccount)
+  const tabLabel=text=>'<span class="tab-label">'+text+'</span>'
   function desktopMenu(){
     const icons={home:'overview',rounds:'history',refs:'people',xp:'star'}
     const active=group[page]||page
-    const links=tabKeys.map(key=>act(key,icon(icons[key])+tabs[key],key===active?'on':'')).join('')
+    const links=tabKeys.map(key=>act(key,icon(icons[key])+tabLabel(tabs[key])+(key===active?'<span class="tab-marker"></span>':''),key===active?'on':'')).join('')
     return '<aside class="account-nav"><div><div><h2>My Account</h2><nav aria-label="Account">'+links+
       '</nav></div></div><footer>'+act('privacy',icon('shield')+'Privacy & local data')+'</footer></aside>'
   }
   const suppress=feedback(root)
   const slides=suppress&&pager(main,dialog,tabKeys,previewTab,nav,suppress,back,previous)
   const input=suppress&&listInput(main,(expected,key,button)=>{
-    if(!inArena&&!dialog.open&&page===expected)action(key,button)
+    if(inArena||dialog.open||page!==expected)return
+    paint(button,{},true)
+    afterTap(button,()=>{if(!inArena&&!dialog.open&&page===expected)action(key,button)})
   })
   const motion=suppress&&sheetMotion(dialog,shouldDismiss,suppress,()=>{step++;entry.reset();claimInFlight=false},finishClose)
   let overflow='',refreshSheet,claimInFlight=false
@@ -325,7 +329,7 @@ export function mount({logo,css,openWallet,qr,shouldDismiss,afterTap=(_,show)=>s
       '<h1 class="mobile">My Account</h1><h1 class="desktop">'+pageTitle()+'</h1>'
     const title=`<div class="title">${mainTitle}${sub?tag(page==='round'?'#'+id:'Preview','fine'):tag(isSample()?'Preview · Binance Spot':'BNB Smart Chain','desktop sub')}</div>`
     const index=tabKeys.indexOf(page)
-    const menu=sub?'':`<nav class="tabs" aria-label="Account">${Object.entries(tabs).map(([k,v])=>act(k,v+(page===k?'<span class="tab-line"></span>':''),page===k?'tab-button on':'tab-button')).join('')}</nav>`
+    const menu=sub?'':`<nav class="tabs" aria-label="Account">${Object.entries(tabs).map(([k,v])=>act(k,tabLabel(v)+(page===k?'<span class="tab-line"></span>':''),page===k?'tab-button on':'tab-button')).join('')}</nav>`
     const body=sub?content():`<div class="tab-area">${menu}<div class="pager" data-index="${index}"><div>${content()}</div></div></div>`
     return title+body
   }
@@ -336,6 +340,7 @@ export function mount({logo,css,openWallet,qr,shouldDismiss,afterTap=(_,show)=>s
       main.innerHTML=top()
       return
     }
+    const previousTab=desktop.matches&&main.querySelector('.account-nav nav .on')?.dataset.a
     const sidebar=desktop.matches?desktopMenu():`<aside><h2>My Account</h2>${Object.entries(pages).filter(([k])=>isSample()||tabs[k]).map(([k,v])=>act(k,v+(page===k?'':arrow),k===page?'on':'')).join('')}<hr><footer>BNB Smart Chain${small(isSample()?'Sample wallet':address?'Wallet connected':'Disconnected')}${act(isSample()?'connect':'sample',isSample()?address?'Show my wallet':'Connect wallet':'View sample')}</footer></aside>`
     const sub=!tabs[page]
     const returnAction=sub?'back':'arena'
@@ -344,7 +349,7 @@ export function mount({logo,css,openWallet,qr,shouldDismiss,afterTap=(_,show)=>s
     const body=sub?'<div class="detail-view"><div>'+surface()+'</div></div>':surface()
     document.title=pageTitle()+' · CryptoArena'
     main.innerHTML='<div class="page-body">'+top(returnAction,returnLabel)+`<div class="layout">${sidebar}<div>${body}</div></div></div>`+dock
-    if(desktop.matches)main.querySelector('aside .on')?.setAttribute('aria-current','page')
+    if(desktop.matches)desktopGlide(main,previousTab)
     main.querySelector?.('.tabs .on')?.setAttribute('aria-current','page')
     fill()
     if(page==='rounds'||page==='round')updateLive()
@@ -938,20 +943,21 @@ export function mount({logo,css,openWallet,qr,shouldDismiss,afterTap=(_,show)=>s
     if(b.classList?.contains('tab-button')&&slides?.tap(b.dataset.a))return
     const a=b.dataset.a
     const key=a.split(':')[0]
-    if((key==='close'&&!window.matchMedia?.('(prefers-reduced-motion: reduce)').matches)||
-      ['copy','device','native','connect','retryMarket'].includes(key))
+    // Preserve user activation for native APIs and immediate cancellation
+    // of pending requests. Let ordinary sheet actions paint before dismissal.
+    if((key==='close'&&(entry.active||claimInFlight||b.closest?.('.heading')))||
+      ['copy','device'].includes(key)||
+      (!dialog.open&&['native','connect'].includes(key)))
       return action(a,b)
     // Opening the connected account replaces the header. Let its ink paint first.
     const wasOpen=dialog.open,token=step
-    if(key==='close'){
-      if(entry.active)entry.reset()
-      if(claimInFlight)return close()
-    }
-    afterTap(b,()=>{if(dialog.open===wasOpen&&step===token)action(a,b)})
+    return afterTap(b,()=>{if(dialog.open===wasOpen&&step===token)return action(a,b)})
   })
   root.addEventListener('input',e=>{if(e.target.type==='search'){q=e.target.value;limit=0;fill();if(desktop.matches)find('#results')?.scrollTo(0,0)}})
   root.addEventListener('change',e=>{
     if(e.target.type!=='checkbox')return
+    const label=e.target.closest?.('label.row')
+    if(label)paint(label,e,true)
     const {pref}=e.target.dataset
     if(pref!=null)prefs[pref]=e.target.checked
     else selected[e.target.checked?'add':'delete'](Number(e.target.value))
