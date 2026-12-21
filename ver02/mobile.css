@@ -20,3 +20,8 @@ header .wallet-chip:has(.connected-dot){gap:.26em;padding-inline:.28em}
   font-family:ui-monospace,monospace;font-size:.92em;letter-spacing:-.02em
 }
 .card [data-a^="outcome:"]{min-height:28px}
+
+/* Preserve a visible press on the shared wallet button without animation. */
+@media (prefers-reduced-motion:reduce) {
+  header .wallet-chip[data-pressed]{background:#263e56;border-color:#629ede}
+}

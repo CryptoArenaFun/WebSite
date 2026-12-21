@@ -37,6 +37,8 @@ Read [base panel CSS](../../ver01/panel.css), [mobile overrides](../../ver02/mob
 
 ## Input and motion
 
+The connected wallet chip on the Arena and the chip in Overview (spec 07) share the same press treatment. Allow 135 ms of feedback before replacing the Arena header. With reduced motion, show a static color change. Keep the guest picker’s own launch timing and immediate provider clicks.
+
 [Gesture code](../../ver01/gestures.js) reserves a 12 px gap between adjacent panes. Travel under 7 px stays pending. Horizontal movement must exceed 1.25 times vertical movement. A completed swipe normally crosses 27% of the width or passes 24 px with speed above 0.5 px/ms. Cancellation and a recent reverse flick can veto the change.
 
 [Sheet dismissal](../../src/fast/geometry.ts) accepts travel over 70 px or a recent downward flick over 24 px and 0.55 px/ms, subject to cancellation and reversal checks. Keep an explicit **Close** control. Respect reduced motion, preserve soft press feedback and verify the first tap after Back. [List input](../../ver02/listInput.js) must reject a stale row or canceled press when market data refreshes.

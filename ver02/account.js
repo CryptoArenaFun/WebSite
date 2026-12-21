@@ -939,8 +939,9 @@ export function mount({logo,css,openWallet,qr,shouldDismiss,afterTap=(_,show)=>s
     const a=b.dataset.a
     const key=a.split(':')[0]
     if((key==='close'&&!window.matchMedia?.('(prefers-reduced-motion: reduce)').matches)||
-      ['copy','device','native','connect','account','practiceConfirm','retryMarket'].includes(key))
+      ['copy','device','native','connect','practiceConfirm','retryMarket'].includes(key))
       return action(a,b)
+    // Opening the connected account replaces the header. Let its ink paint first.
     const wasOpen=dialog.open
     afterTap(b,()=>{if(dialog.open===wasOpen)action(a,b)})
   })
