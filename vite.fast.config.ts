@@ -9,7 +9,9 @@ const icons = Object.fromEntries(['BitcoinBadge','CryptoArenaLogo','Notification
   [name,'data:image/svg+xml;base64,'+readFileSync(name==='CryptoArenaLogo' ? 'src/fast/CryptoArena-CA-Compact.svg' : 'public/test4-assets/img'+name+'.svg').toString('base64')]));
 export default defineConfig(({mode}) => {
   const home = mode === 'home';
+  // Keep the published theme flags, but pin production to the approved #99 sources.
   const ui = home ? 'ver02' : mode;
+  const source = home ? 'home-ui' : mode;
   const optimized = ui === 'ver02';
   const account = mode === 'ver01' || optimized;
   const base = home ? '/' : account ? '/'+mode+'/' : '/test6/';
@@ -18,7 +20,7 @@ export default defineConfig(({mode}) => {
     name: 'account-scope',
     enforce: 'pre',
     transform(code, id) {
-      if (home && id.endsWith('/ver02/account.js'))
+      if (home && id.endsWith('/home-ui/account.js'))
         return code.replace('cryptoarena.fun/ver02/', 'cryptoarena.fun/').replace('ca.ver02.sample', 'ca.home.sample');
       if (optimized && id.endsWith('/ver01/navigation.js'))
         return code.replaceAll('caVer01', home ? 'caHome' : 'caVer02');
@@ -96,14 +98,15 @@ export default defineConfig(({mode}) => {
     }
   };
   return {
-    root:'src/fast',base,publicDir:home ? false : 'public',plugins:[react(),shell,account && accountScope],
+    root:mode==='ver02' ? 'ver02/arena' : 'src/fast',base,
+    publicDir:home ? false : resolve('src/fast/public'),plugins:[react(),shell,account && accountScope],
     resolve:account ? {alias:{
-      '../../test/WalletButton':resolve(ui+'/Wallet.jsx'),
-      ...(optimized ? {'../home/chart-motion':resolve('ver02/windowPoints.ts')} : {})
+      '../../test/WalletButton':resolve(source+'/Wallet.jsx'),
+      ...(optimized ? {'../home/chart-motion':resolve(source+'/windowPoints.ts')} : {})
     }} : undefined,
     // Use the same interaction and sheet behavior as the selected UI.
     define:{'import.meta.env.MODE':JSON.stringify(ui),__FAST_HOME__:JSON.stringify(home),__TAP_PREVIEW__:'true',__FAST_PREVIEW__:'true',__FAST_WALLET_ICON__:JSON.stringify(icons.WalletIcon),
       __INLINE_ICONS__:JSON.stringify(icons)},
-    build:{outDir:'../../'+out,emptyOutDir:false,target:'es2022'}
+    build:{outDir:'../../'+out,emptyOutDir:mode==='ver02',target:'es2022'}
   };
 });
