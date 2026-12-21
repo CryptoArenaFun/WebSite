@@ -19,8 +19,14 @@
     <div class="wrap" id="manual" hidden><label>Copy this selection link<input readonly type="text"></label></div>
   </header>
   <main class="wrap">
-    <h1>Button effects</h1>
-    <p>Tap near the center, then try a corner.</p>
+    <div class="lab-heading">
+      <h1>Button effects</h1>
+      <div class="tabs" id="category" role="group" aria-label="Effect category">
+        <button id="button-lab" aria-pressed="true">Buttons</button>
+        <button id="tab-lab" aria-pressed="false">Tabs</button>
+      </div>
+    </div>
+    <p id="intro">Tap near the center, then try a corner.</p>
     <div id="motion" hidden>Reduced motion is on. <button>Enable animations here</button></div>
     <div class="layout">
       <aside>
@@ -102,6 +108,30 @@
         </div>
         <p class="note">Preview only. No wallet connection or transactions.</p>
       </div>
+    </div>
+    <div id="tab-study" hidden>
+      <div id="tab-presets" role="group" aria-label="Tab style">
+        <button aria-pressed="true"><i></i><span><small>01</small>Glide</span></button>
+        <button aria-pressed="false"><i></i><span><small>02</small>Stretch</span></button>
+        <button aria-pressed="false"><i></i><span><small>03</small>Fade</span></button>
+      </div>
+      <div class="row tab-controls">
+        <strong id="tab-name"></strong>
+        <button id="tab-speed" aria-label="Half speed" aria-pressed="false">1×</button>
+        <button id="tab-replay"><svg viewBox="0 0 24 24"><path d="M3 11a9 9 0 1 1 2.4 7.1M3 4v7h7"/></svg>Replay</button>
+      </div>
+      <section id="account-demo">
+        <h2>My Account</h2>
+        <div id="demo-tabs" role="tablist" aria-label="Account preview">
+          <button role="tab">Overview</button>
+          <button role="tab">Rounds</button>
+          <button role="tab">Referrals</button>
+          <button role="tab">XP</button>
+        </div>
+        <div class="page-clip"><div id="tab-pages"></div></div>
+      </section>
+      <p id="tab-description" aria-live="polite"></p>
+      <p class="note">Sample data · Copy link to share your choice.</p>
     </div>
   </main>
 </body>
