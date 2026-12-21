@@ -12,13 +12,10 @@
     margin-top:1px;padding-bottom:9px;border-bottom:1px solid var(--line)
   }
   .round-date-picker.custom-range .select { padding-inline:6px;gap:2px;font-size:12px }
+  /* Keep the centered ver01 label and icon gaps. Wide addresses can use the side insets. */
+  header .wallet-chip:has(.connected-dot){padding-inline:2px}
 }
 
-/* Keep both ends of a connected address visible inside the fixed wallet slot. */
-header .wallet-chip:has(.connected-dot){gap:.26em;padding-inline:.28em}
-.wallet-chip:has(.connected-dot) .wallet-label{
-  font-family:ui-monospace,monospace;font-size:.92em;letter-spacing:-.02em
-}
 .card [data-a^="outcome:"]{min-height:28px}
 
 /* Preserve a visible press on the shared wallet button without animation. */

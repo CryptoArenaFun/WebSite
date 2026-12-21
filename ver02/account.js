@@ -262,7 +262,7 @@ export function mount({logo,css,openWallet,qr,shouldDismiss,afterTap=(_,show)=>s
     return `<div class="top"><header><button class="brand" data-a="arena"><img alt="" src="${logo}"><span>Crypto<b>Arena</b></span></button>
       ${inArena?'':act(returnAction,returnLabel,'chip desktop')}
       <button class="chip bell ${isSample()&&!read&&prefs.some(Boolean)?'unread':''}" aria-label="Notifications" data-a="alerts">${icon('bell')}</button>
-      ${act(walletAction,mark+'<span class="wallet-label">'+label+'</span>'+((address&&!isSample())||(!inArena&&desktop.matches&&isSample())?icon('down'):''),'chip wallet-chip')}</header></div>`
+      ${act(walletAction,mark+'<span class="wallet-label">'+label+'</span>'+(address&&!isSample()?icon('down'):''),'chip wallet-chip')}</header></div>`
   }
   let retryClock
   function onClockError(retry){
