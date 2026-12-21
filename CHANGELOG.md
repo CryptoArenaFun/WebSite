@@ -2,6 +2,10 @@
 
 [Engineering handbook](docs/README.md) · [Full history](https://github.com/CryptoArenaFun/WebSite/commits/main/)
 
+## Wallet feedback · 21 December 2026
+
+The connected wallet button on the Arena now shows the account panel's existing tap feedback before navigation. Reduced motion uses a brief color change. Wallet connection requests retain their original timing.
+
 ## Account interactions · 20 December 2026
 
 Open wins or losses for the selected period, retry exchange time on an initial failure, and retain the selected referral when clearing search filters. Connected wallet labels keep both ends visible and the desktop sheet follows balance updates. See the [account checks](docs/ACCOUNT-REVIEW.md).

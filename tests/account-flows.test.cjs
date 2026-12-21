@@ -3,7 +3,7 @@ const assert = require('node:assert/strict')
 
 // Exercise the same handlers as both the root site and the ver02 preview.
 // Keep prices, storage and wallet sessions independent of external services.
-async function account(t, desktop=false) {
+async function account(t, desktop=false, afterTap) {
   const {mount}=await import('../ver02/account.js')
   const {createPractice}=await import('../ver01/market.js')
   const {anchor,slot}=await import('../ver01/sample.js')
@@ -36,7 +36,7 @@ async function account(t, desktop=false) {
     Object.defineProperty(globalThis,k,{configurable:true,value:v})
     t.after(()=>{if(before)Object.defineProperty(globalThis,k,before);else delete globalThis[k]})
   }
-  const app=mount({book,logo:'',css:'',openWallet(){}})
+  const app=mount({book,logo:'',css:'',openWallet(){},afterTap})
   const tap=a=>{
     const html=dialog.open?dialog.innerHTML:main.innerHTML+(results.innerHTML||'')
     assert.ok(html.includes('data-a="'+a+'"'),a)
@@ -106,4 +106,20 @@ test('the open desktop wallet follows balance updates even outside Overview',asy
   app.update(address,{bnb:'0.08',usdt:'175.27'})
   assert.match(contents.innerHTML,/175\.27/)
   assert.doesNotMatch(contents.innerHTML,/Sample wallet|Balance unavailable/)
+})
+
+test('Arena shows wallet feedback before opening the connected account',async t=>{
+  const queue=[]
+  const {app,main,tap}=await account(t,false,(button,show)=>queue.push([button.dataset.a,show]))
+  // The guest picker owns its own delay. Do not double-delay its native click.
+  tap('native')
+  assert.equal(queue.length,0)
+  app.update('0x'+'8'.repeat(40))
+  tap('account')
+  assert.doesNotMatch(main.innerHTML,/My Account/)
+  assert.deepEqual(queue.map(([action])=>action),['account'])
+  queue.shift()[1]()
+  assert.match(main.innerHTML,/My Account/)
+  tap('wallet')
+  assert.equal(queue[0][0],'wallet')
 })
