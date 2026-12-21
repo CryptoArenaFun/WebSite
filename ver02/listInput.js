@@ -1,3 +1,5 @@
+import {containsRowPoint} from './feedback.js'
+
 // The neighbour is inert during a swipe. Once the gesture commits, a *new*
 // press can already land on a visible row before popstate installs the page.
 // Keep only a read-only navigation intent, never a DOM click or wallet action.
@@ -35,7 +37,10 @@ export function listInput(main,activate){
     clear()
     const button=[...main.querySelectorAll(rows)].find(b=>
       !b.closest('[inert]') && b.dataset.a===key && b.textContent===label && !b.disabled && b.getClientRects().length)
-    if(button)activate(page,key,button)
+    if(!button)return
+    held=button
+    activate(page,key,button)
+    finish()
   }
   window.addEventListener('pointerdown',clear,true)
   window.addEventListener('wheel',clear,{capture:true,passive:true})
@@ -59,8 +64,7 @@ export function listInput(main,activate){
     const {clientX:x,clientY:y}=e
     const hit=[...pane.querySelectorAll(rows)].find(b=>{
       if(b.disabled || !readable.test(b.dataset.a))return false
-      const box=b.getBoundingClientRect()
-      return x>=box.left && x<box.right && y>=box.top && y<box.bottom
+      return containsRowPoint(b,x,y)
     })
     if(!hit)return
     press={id:e.pointerId,x,y,key:hit.dataset.a,label:hit.textContent,page:pane.dataset.page}

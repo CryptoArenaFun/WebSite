@@ -36,3 +36,20 @@
 /* Status messages must not intercept taps or cover the Arena action. */
 .toast { pointer-events:none }
 :host([data-arena]) .toast { bottom:calc(var(--dock-height) + 6px) }
+
+/* Keep real buttons and labels clickable through the surrounding whitespace.
+   Only move their contents, so a press cannot reflow the list or its rules. */
+:is(button.line,button.row.full,label.row,button[data-a^="set:"]) {
+  position:relative;
+  isolation:isolate;
+}
+:is(button.line,button.row.full,label.row,button[data-a^="set:"])::before {
+  content:"";
+  position:absolute;
+  inset:var(--row-hit,0);
+  z-index:-1;
+}
+:is(button.line,button.row.full,label.row,button[data-a^="set:"]) > :not(.list-light) {
+  position:relative;
+  top:var(--row-shift,0);
+}
