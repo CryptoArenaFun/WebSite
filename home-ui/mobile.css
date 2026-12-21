@@ -1,0 +1,24 @@
+@media (width < 960px) {
+  .rounds { --round-picker-width:118px }
+  .round-filters {
+    grid-template-columns:minmax(0,1fr) var(--round-picker-width);
+    grid-template-rows:auto 42px
+  }
+  .round-filters h2 { grid-column:1/-1;margin-block:5px 2px }
+  .round-filters .select,.round-date-picker .select {
+    width:var(--round-picker-width);height:42px;flex:none;white-space:nowrap
+  }
+  .card .round-date-picker {
+    margin-top:1px;padding-bottom:9px;border-bottom:1px solid var(--line)
+  }
+  .round-date-picker.custom-range .select { padding-inline:6px;gap:2px;font-size:12px }
+  /* Keep the centered ver01 label and icon gaps. Wide addresses can use the side insets. */
+  header .wallet-chip:has(.connected-dot){padding-inline:2px}
+}
+
+.card [data-a^="outcome:"]{min-height:28px}
+
+/* Preserve a visible press on the shared wallet button without animation. */
+@media (prefers-reduced-motion:reduce) {
+  header .wallet-chip[data-pressed]{background:#263e56;border-color:#629ede}
+}
