@@ -1,5 +1,6 @@
 // Keep ver01's paired panes and detail-back behavior isolated from ver02 Glide.
-import {swipeIntent,swipeCommit} from '../ver01/gestures.js'
+import {gestureIntent} from './feedback.js'
+import {swipeCommit} from '../ver01/gestures.js'
 
 const quiet=()=>window.matchMedia?.('(prefers-reduced-motion: reduce)').matches||document.documentElement.hasAttribute?.('data-still')
 const ease='cubic-bezier(.2,.8,.25,1)'
@@ -166,7 +167,7 @@ export function pager(main,dialog,keys,preview,commit,suppress,back,previous){
     if(!d||d.id!==e.pointerId)return
     const dx=e.clientX-d.x
     if(!run){
-      const intent=swipeIntent(dx,e.clientY-d.y)
+      const intent=gestureIntent(e,d)
       if(intent==='pending')return
       if(intent!=='swipe'||(d.detail&&dx<0)||!start(d.detail)){drag=null;return}
       suppress()
