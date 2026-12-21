@@ -1,5 +1,6 @@
 import { styles, preview } from './motion.js'
 import { listPreview } from './lists.js'
+import { messagePreview } from './messages.js'
 import { tabPreview } from './tabs.js'
 
 const $ = selector => document.querySelector(selector)
@@ -26,9 +27,10 @@ let still = reduced.matches
 const labs = {
   buttons: ['#button-lab', '.layout', 'Button effects', 'Tap near the center, then try a corner.'],
   lists: ['#list-lab', '#list-study', 'List effects', 'Pick a style. Tap the center or edge of a row.'],
+  messages: ['#message-lab', '#message-study', 'Message styles', 'Choose a style and message, then tap Test live.'],
   tabs: ['#tab-lab', '#tab-study', 'Tab effects', 'Pick a style. Tap a tab or swipe across the card.'],
 }
-let lab = initialView === 'tabs' || initialView === 'lists' ? initialView : 'buttons'
+let lab = Object.hasOwn(labs, initialView) ? initialView : 'buttons'
 let tabStyle = initialView === 'tabs' ? ['01','02','03'].indexOf(params.get('style')) : 0
 if (tabStyle < 0) tabStyle = 0
 const tabDemo = tabPreview()
@@ -44,6 +46,7 @@ sizeButtons.forEach(button => {
   }
 })
 
+const messageDemo = messagePreview(params, render)
 const listDemo = listPreview(params, render)
 for (const [name, [button]] of Object.entries(labs)) {
   $(button).onclick = () => { lab = name; render() }
@@ -129,7 +132,10 @@ function render() {
   document.title = $('h1').textContent + ' · CryptoArena'
   $('#intro').textContent = labs[lab][3]
   const url = new URL('/effects/', location.origin)
-  if (lab === 'lists') {
+  messageDemo.clear()
+  if (lab === 'messages') {
+    messageDemo.update(url.searchParams, slow, still)
+  } else if (lab === 'lists') {
     listDemo.update(url.searchParams, slow, still)
   } else if (lab === 'tabs') {
     sizeButtons.forEach(button => button.setAttribute('aria-pressed', button.dataset.size === tabSize))
@@ -154,6 +160,7 @@ function play(button, event) {
 }
 
 function replay() {
+  if (lab === 'messages') return messageDemo.replay()
   if (lab === 'tabs') return tabDemo.replay()
   if (lab === 'lists') return listDemo.replay()
   views[view].querySelectorAll('[data-demo]').forEach(button => {
@@ -217,7 +224,7 @@ $('#preview').addEventListener('click', event => {
 $('#prev').onclick = () => select(current === 1 ? styles.length : current - 1)
 $('#next').onclick = () => select(current % styles.length + 1)
 $('#play').onclick = replay
-$('#speed').onclick = $('#list-speed').onclick = $('#tab-speed').onclick = () => { slow = !slow; render(); replay() }
+$('#message-speed').onclick = $('#speed').onclick = $('#list-speed').onclick = $('#tab-speed').onclick = () => { slow = !slow; render(); replay() }
 for (const mode of Object.keys(views)) {
   $('#' + mode).onclick = () => {
     view = mode
