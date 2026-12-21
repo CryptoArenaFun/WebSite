@@ -23,6 +23,7 @@
       <h1>Button effects</h1>
       <div class="tabs" id="category" role="group" aria-label="Effect category">
         <button id="button-lab" aria-pressed="true">Buttons</button>
+        <button id="list-lab" aria-pressed="false">Lists</button>
         <button id="tab-lab" aria-pressed="false">Tabs</button>
       </div>
     </div>
@@ -107,6 +108,29 @@
           </section>
         </div>
         <p class="note">Preview only. No wallet connection or transactions.</p>
+      </div>
+    </div>
+    <div id="list-study" hidden>
+      <div>
+        <div id="list-presets" role="group" aria-label="List style"></div>
+        <p id="list-description" aria-live="polite"></p>
+      </div>
+      <div>
+        <div class="row tab-controls">
+          <button id="list-compare" aria-pressed="false">A/B test</button>
+          <button id="list-speed" aria-label="Half speed" aria-pressed="false">1×</button>
+          <button id="list-replay"><svg viewBox="0 0 24 24"><path d="M3 11a9 9 0 1 1 2.4 7.1M3 4v7h7"/></svg>Replay</button>
+        </div>
+        <div class="tabs" id="list-kind" role="group" aria-label="Sample list">
+          <button data-kind="history">Round history</button>
+          <button data-kind="recent">Recent rounds</button>
+          <button data-kind="wallet">Wallets</button>
+        </div>
+        <div id="list-samples">
+          <section hidden><label><b>A</b><select aria-label="Reference list style"></select></label></section>
+          <section><h2 id="list-choice"></h2></section>
+        </div>
+        <p class="note">Sample rows only · Copy link to share your choice.</p>
       </div>
     </div>
     <div id="tab-study" hidden>
