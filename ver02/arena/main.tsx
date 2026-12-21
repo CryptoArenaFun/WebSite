@@ -8,7 +8,7 @@ import { useAmountPicker } from '../../src/theme/useAmountPicker';
 import { RollingPrice } from '../../src/fast/RollingPrice';
 import { overlayHistory } from '../../src/fast/overlayHistory';
 import { RecentRounds } from '../../src/fast/RecentRounds';
-import { afterTap, startFeedback, warmup } from '../../src/fast/feedback';
+import { afterTap, warmup } from '../../src/fast/feedback';
 import { WalletButton } from '../../test/WalletButton';
 import { useFunds, formatUnits } from '../../test/balance';
 import type { Account } from '../../test/providers';
@@ -239,7 +239,6 @@ export function App() {
   </main>;
 }
 
-startFeedback();
 startRoundClock((ms, delta) => {
   const next = Math.floor(ms/1000);
   if (next === second && offset === delta) return;

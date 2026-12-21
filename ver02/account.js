@@ -3,7 +3,8 @@ import {listInput} from './listInput.js'
 import {directoryRows} from './directory.js'
 import {createPractice,candleURL,fetchCandles,roundId,pool} from './market.js'
 import {navigation} from '../ver01/navigation.js'
-import {feedback,pager,sheetMotion} from '../ver01/gestures.js'
+import {feedback} from './feedback.js'
+import {pager,sheetMotion} from '../ver01/gestures.js'
 import {makeSample,example,slot,anchor,sum,time} from '../ver01/sample.js'
 
 const paths = {
