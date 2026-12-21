@@ -72,3 +72,8 @@ dialog :is(button,a) > .ink::before,
   html:not([data-still]) #root .wa-tabs::before { transition:transform 255ms cubic-bezier(.33333,1,.66667,1) }
   html:not([data-still]) #root .wa-tabs button { transition:font-size 255ms cubic-bezier(.33333,1,.66667,1),color 255ms }
 }
+
+/* The native picker or external app may take over before click can paint. */
+#root .wa [data-contact],dialog [data-contact] {
+  background-image:linear-gradient(to right,#85beff12,#85beff47 4px,#85beff47 calc(100% - 4px),#85beff12);
+}

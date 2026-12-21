@@ -163,11 +163,15 @@ export function feedback(root){
   const selector=panel?controls:controls+',#root .shell button:disabled:not(dialog button,[role="dialog"] button)'
   const control=e=>e.target.closest?.(selector)
   let track,suppress=false
-  const cancel=()=>{track=null;suppress=true}
+  // The provider, browser or OS can replace these controls synchronously
+  // on click. Give them a static contact state without delaying activation.
+  const releaseContact=()=>track?.contact?.removeAttribute('data-contact')
+  const cancel=()=>{releaseContact();track=null;suppress=true}
   root.addEventListener('pointerdown',e=>{
     if(!e.isPrimary||e.button!==0){if(track)cancel();return}
     suppress=false
     const button=control(e)
+    releaseContact()
     track=null
     if(!button)return
     const scroll=new Map([[document,[window.scrollX,window.scrollY]]])
@@ -176,6 +180,11 @@ export function feedback(root){
         scroll.set(node,[node.scrollLeft,node.scrollTop])
     }
     track={id:e.pointerId,x:e.clientX,y:e.clientY,button,scroll}
+    if(button.matches('button.wa-row,a.wa-row[href],.wa-close,.wa-disconnect,a.btn[target="_blank"],[data-a="device"]')&&
+       !document.documentElement.hasAttribute('data-still')){
+      track.contact=button
+      button.setAttribute('data-contact','')
+    }
   },{capture:true,passive:true})
   const check=e=>{
     if(track?.id===e.pointerId&&swipeIntent(e.clientX-track.x,e.clientY-track.y)!=='pending')cancel()
@@ -196,6 +205,7 @@ export function feedback(root){
   window.addEventListener('pointerup',e=>{
     check(e)
     if(track?.id!==e.pointerId)return
+    releaseContact()
     track.released=true
     // Preserve the existing visual acknowledgement on disabled Arena controls.
     if(!panel&&track.button.disabled&&control(e)===track.button){
@@ -211,6 +221,7 @@ export function feedback(root){
     if(pointer){
       const blocked=suppress||track&&track.button!==button
       suppress=false
+      releaseContact()
       track=null
       if(button&&blocked){e.preventDefault();e.stopImmediatePropagation();return}
     }
