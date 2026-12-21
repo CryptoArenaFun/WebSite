@@ -130,12 +130,8 @@ section:has(.pick[aria-pressed=true]) { border-color:#4b9dff }
 .pool[data-pressed] { transform:none; filter:none; color:#b9daff }
 .still [data-demo],.still .directions button::before { transform:none; transition:none }
 .still [data-pressed] { filter:brightness(1.25) }
-.light {
-  --edges:linear-gradient(to right,transparent,#000 min(10px,22%),#000 max(78%,100% - 10px),transparent),
-          linear-gradient(to bottom,transparent,#000 min(10px,22%),#000 max(78%,100% - 10px),transparent);
-  position:absolute; inset:0; border-radius:inherit; pointer-events:none; overflow:hidden; z-index:2;
-  -webkit-mask:var(--edges); -webkit-mask-composite:source-in; mask:var(--edges); mask-composite:intersect;
-}
+/* The button's own overflow and radius are the only clipping boundary. */
+.light { position:absolute; inset:0; pointer-events:none; z-index:2 }
 .light span { position:absolute; background:radial-gradient(circle closest-side,white,transparent) }
 .light .account-ink { background:radial-gradient(circle closest-side,#cbe4ff,transparent) }
 .light .bloom { background:radial-gradient(closest-side,white,#fff9 30%,#fff2 66%,transparent) }
@@ -243,12 +239,17 @@ section:has(.pick[aria-pressed=true]) { border-color:#4b9dff }
 
 .light .silk { background:radial-gradient(ellipse closest-side,white 4%,#fffd 32%,#fff5 65%,transparent) }
 .light .split { background:radial-gradient(ellipse closest-side,#fff 3%,#fffc 24%,#fff3 66%,transparent) }
-.light .rim { border-radius:inherit; background:none; box-shadow:inset 0 0 12px 4px white,inset 0 0 22px 4px #fff9 }
+.light .edge {
+  background:radial-gradient(ellipse 75% 55% at 50% 0%,white,transparent),
+             radial-gradient(ellipse 75% 55% at 50% 100%,white,transparent),
+             radial-gradient(ellipse 25% 80% at 0% 50%,#fffb,transparent),
+             radial-gradient(ellipse 25% 80% at 100% 50%,#fffb,transparent);
+}
 .light .focus { background:radial-gradient(closest-side,transparent 15%,#fff4 43%,#ffff 64%,#fff6 74%,transparent 95%) }
-.light .tide { background:radial-gradient(ellipse 125% 90% at 50% 92%,transparent 8%,#fff6 49%,white 73%,#fff3 88%,transparent) }
+.light .tide { background:radial-gradient(ellipse 110% 100% at 50% 100%,transparent 46%,#fff6 56%,white 73%,#fff3 88%,transparent) }
 .light .drop { background:radial-gradient(closest-side,transparent 12%,#fff8 25%,#00113644 33%,transparent 43%,#fffe 54%,#fff7 59%,#012e4a77 65%,transparent 78%) }
 .light .shimmer { background:linear-gradient(114deg,transparent 20%,#fffa 34%,transparent 39% 43%,white 51%,#fffc 55%,transparent 61%,#fff8 67%,transparent 71%) }
-.light .arrow { background:linear-gradient(35deg,transparent 27%,#fff2 34%,#fffd 48%,white 54%,transparent 69%) }
+.light .arrow { background:linear-gradient(35deg,transparent 36%,#fff2 40%,#fffd 49%,white 52.5%,transparent 61.5%) }
 .light .aqua { background:radial-gradient(closest-side,#bbfff9,#31e9ff9c 50%,transparent) }
 .light .lilac { background:radial-gradient(closest-side,#fff3ff,#bd96ffc9 41%,transparent) }
 .light .velvet { background:radial-gradient(closest-side,#041326 6%,#001a35bd 35%,transparent) }
@@ -295,19 +296,16 @@ section:has(.pick[aria-pressed=true]) { border-color:#4b9dff }
 [data-demo][data-contour][data-pressed] { filter:none }
 .light.contour {
   --ink:#c2e0ff;
-  z-index:-1; -webkit-mask:none; mask:none; opacity:.83;
+  z-index:-1; opacity:.83;
 }
 :is(.directions [aria-pressed=true],.predict,.connect) .contour { opacity:1 }
 .up .contour { --ink:#aeffed }
 .down .contour { --ink:#ffdfd3 }
 .pool .contour { opacity:.36 }
 .contour span { inset:0; transform-origin:center }
+/* Only the moving front is soft. Once it passes the corners the wash is uniform. */
 .contour span:first-child {
-  /* Feather each axis independently to keep rectangular corners soft. */
-  background:linear-gradient(to right,transparent,var(--ink) 39% 61%,transparent);
-  background:linear-gradient(to right,transparent,color-mix(in srgb,var(--ink) 15%,transparent) 9%,var(--ink) 41% 59%,color-mix(in srgb,var(--ink) 15%,transparent) 91%,transparent);
-  -webkit-mask-image:linear-gradient(transparent,#0002 8%,#000b 25%,#000 42% 58%,#000b 75%,#0002 92%,transparent);
-  mask-image:linear-gradient(transparent,#0002 8%,#000b 25%,#000 42% 58%,#000b 75%,#0002 92%,transparent);
+  background:radial-gradient(closest-side,var(--ink) 74%,transparent 100%);
 }
 .contour span:last-child {
   background:radial-gradient(closest-side,white 0%,var(--ink) 25%,transparent 100%);
