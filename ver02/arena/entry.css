@@ -4,15 +4,3 @@
 
 /* The unmasked light reaches the actual radius in the Arena and account. */
 html body { --tap-edges:none }
-@media(prefers-reduced-motion:no-preference) {
-  #root a.wa-row[href] { position:relative }
-  #root a.wa-row[href]>.wave {
-    position:absolute; inset:0; overflow:hidden; border-radius:inherit; pointer-events:none; z-index:2;
-  }
-  #root a.wa-row[href]>.wave::before {
-    content:""; position:absolute; left:var(--left); top:var(--top);
-    width:var(--diameter); height:var(--diameter);
-    background:radial-gradient(circle closest-side,white,transparent);
-    animation:tap-expand 280ms cubic-bezier(.2,0,0,1) both;
-  }
-}

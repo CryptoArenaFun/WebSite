@@ -3,7 +3,22 @@ import {swipeIntent} from '../ver01/gestures.js'
 // Same two light profiles as option 01 in /effects/. The Arena and the
 // account shadow root keep their existing button styles and clip radii.
 const tabs='.tabs,.tab-button,.account-nav nav,.wa-tabs,[role="tab"],[role="tablist"]'
+const rows='.line,button.row.full,button[data-a^="set:"],.rr-list button:has([data-tone]),.rr-strip button,.wa-row'
 const presses=new WeakMap()
+
+// Finish the light within the existing 135 ms navigation delay. Keep the
+// actual row, its hit area, text and separator stationary throughout.
+function softFinish(button,state,x,y,w,h){
+  const light=document.createElement('i')
+  state.ink=light
+  light.className='list-light'
+  light.setAttribute('aria-hidden','true')
+  light.style.setProperty('--origin-x',x+'px')
+  light.style.setProperty('--origin-y',y+'px')
+  light.style.setProperty('--reach',Math.max(w*.6,155)+'px')
+  light.style.setProperty('--rise',h*1.1+'px')
+  button.append(light)
+}
 
 function paint(button,event,panel){
   if(button.closest(tabs)||document.documentElement.hasAttribute('data-still'))return
@@ -18,8 +33,17 @@ function paint(button,event,panel){
   }
   const state={}
   presses.set(button,state)
+  const row=button.matches(rows)
+  if(row)button.setAttribute('data-list-press','')
   button.setAttribute('data-pressed','')
-  state.release=setTimeout(()=>button.removeAttribute('data-pressed'),140)
+  state.release=setTimeout(()=>{
+    button.removeAttribute('data-pressed')
+    if(row){
+      state.ink?.remove()
+      button.removeAttribute('data-list-press')
+      presses.delete(button)
+    }
+  },140)
   if(window.matchMedia('(prefers-reduced-motion: reduce)').matches||!button.animate)return
 
   // A second tap can land during the scale transition of the previous tap.
@@ -28,6 +52,7 @@ function paint(button,event,panel){
     ? (event.clientX-rect.left)*button.offsetWidth/rect.width-button.clientLeft : w/2
   const y=event.detail||event.pointerType
     ? (event.clientY-rect.top)*button.offsetHeight/rect.height-button.clientTop : h/2
+  if(row)return softFinish(button,state,x,y,w,h)
   const radius=Math.hypot(Math.max(x,w-x),Math.max(y,h-y))
   const diameter=2.2*(panel?radius:Math.max(radius,button.offsetWidth,button.offsetHeight))
   const ink=document.createElement('i')

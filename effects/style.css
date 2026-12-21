@@ -310,3 +310,68 @@ section:has(.pick[aria-pressed=true]) { border-color:#4b9dff }
 .contour span:last-child {
   background:radial-gradient(closest-side,white 0%,var(--ink) 25%,transparent 100%);
 }
+
+.lab-heading { display:flex; flex-wrap:wrap; align-items:center; justify-content:space-between; gap:10px }
+#category { grid-template-columns:1fr 1fr; min-width:194px }
+#category button { height:32px }
+#tab-study { max-width:620px; margin:30px auto }
+#tab-presets { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:10px }
+#tab-presets button {
+  height:98px; flex-direction:column; gap:12px;
+  background:var(--card); border:1px solid var(--line); border-radius:12px;
+}
+#tab-presets button[aria-pressed=true] { border-color:#589ffc; background:#152e4e }
+#tab-presets small { color:var(--blue); margin-right:6px; font-size:12px }
+#tab-presets i {
+  display:block; height:24px; width:76px;
+  background:linear-gradient(90deg,#577396 26%,transparent 26% 37%,#92c7ff 37% 63%,transparent 63% 74%,#577396 74%) center 4px / 100% 5px no-repeat;
+}
+#tab-presets i::after {
+  content:""; display:block; height:3px; border-radius:4px; background:#479bff;
+  margin:16px auto 0; width:30%; box-shadow:0 0 9px #1474ff80;
+}
+#tab-presets button:nth-child(2) i::after { width:68%; margin-left:3% }
+#tab-presets button:nth-child(3) i::after { box-shadow:-28px 0 #479bff55,0 0 9px #1474ff80 }
+.tab-controls { margin-top:16px }
+#tab-name { flex:auto; font-size:14px; white-space:pre }
+.tab-controls button { height:40px; font-size:13px }
+#tab-speed { width:60px; background:var(--card); border:1px solid var(--line) }
+#tab-speed[aria-pressed=true] { border-color:var(--blue); color:var(--blue) }
+#tab-replay { background:var(--accent); color:white; padding:0 15px }
+#account-demo { padding:20px; touch-action:pan-y; user-select:none; -webkit-user-select:none; cursor:grab }
+#account-demo:active { cursor:grabbing }
+#demo-tabs { position:relative; display:flex; margin-top:12px; border-bottom:1px solid var(--line) }
+#demo-tabs button { flex:1 0 auto; height:44px; touch-action:pan-y; background:none; filter:none; border-radius:0 }
+#demo-tabs i { position:absolute; bottom:-1px; left:0; height:3px; border-radius:3px; background:var(--accent); pointer-events:none }
+.page-clip { overflow:hidden }
+#tab-pages { display:flex; padding-top:22px }
+#tab-pages [role=tabpanel] { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); flex:0 0 100%; padding-bottom:2px }
+#tab-pages [role=tabpanel]>div+div { border-left:1px solid var(--line); padding-left:14px }
+#tab-pages small { color:var(--muted); font-size:12px }
+#tab-pages b { display:block; margin-top:4px; font-size:18px; font-weight:650; letter-spacing:-.3px }
+#tab-pages .positive { color:#32e594 }
+#tab-description { color:var(--blue); margin:14px 2px 0; font-size:13px }
+@media(max-width:760px) {
+  #category { min-width:146px; padding:3px }
+  #category button { height:31px }
+  #tab-study { margin-top:18px }
+  #tab-presets { gap:7px }
+  #tab-presets button { height:82px; font-size:12px; gap:6px }
+  #tab-presets small { font-size:11px; margin-right:4px }
+  #tab-presets i { width:60px }
+  #tab-presets button:nth-child(3) i::after { box-shadow:-22px 0 #479bff55,0 0 9px #1474ff80 }
+  #account-demo { padding:14px 12px }
+  #demo-tabs { margin-top:6px }
+  #demo-tabs button { font-size:13px }
+  #tab-pages { padding-top:16px }
+  #tab-pages b { font-size:15px }
+  #tab-pages small { font-size:11px }
+  #tab-pages [role=tabpanel]>div+div { padding-left:10px }
+}
+@media(max-width:369px) {
+  .lab-heading h1 { font-size:20px }
+  #category { min-width:135px }
+  #tab-presets button,#demo-tabs button { font-size:11px }
+  #tab-pages b { font-size:13px }
+  #tab-pages [role=tabpanel]>div+div { padding-left:7px }
+}

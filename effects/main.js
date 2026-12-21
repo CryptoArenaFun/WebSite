@@ -1,4 +1,5 @@
 import { styles, preview } from './motion.js'
+import { tabPreview } from './tabs.js'
 
 const $ = selector => document.querySelector(selector)
 const number = id => String(id).padStart(2, '0')
@@ -21,6 +22,26 @@ const [styleA, styleB] = document.querySelectorAll('#duel select')
 let slow = params.get('speed') === 'half'
 const reduced = matchMedia('(prefers-reduced-motion: reduce)')
 let still = reduced.matches
+let testingTabs = initialView === 'tabs'
+let tabStyle = ['01','02','03'].indexOf(params.get('style'))
+if (tabStyle < 0) tabStyle = 0
+const tabDemo = tabPreview()
+
+function category(tabs) {
+  testingTabs = tabs
+  render()
+}
+
+$('#button-lab').onclick = () => category(false)
+$('#tab-lab').onclick = () => category(true)
+$('#tab-presets').querySelectorAll('button').forEach((button, i) => {
+  button.onclick = () => {
+    tabStyle = i
+    render()
+    tabDemo.replay()
+  }
+})
+$('#tab-replay').onclick = () => tabDemo.replay()
 
 const directions = ['up', 'down'].map((side, i) =>
   '<button class="' + side + '" data-demo aria-pressed="' + !i + '">' +
@@ -86,11 +107,27 @@ function render() {
     row.querySelector('.pick').setAttribute('aria-pressed', id === current)
   })
   $('#manual').hidden = true
+  $('.layout').hidden = testingTabs
+  $('#tab-study').hidden = !testingTabs
+  $('#button-lab').setAttribute('aria-pressed', !testingTabs)
+  $('#tab-lab').setAttribute('aria-pressed', testingTabs)
+  $('h1').textContent = testingTabs ? 'Tab effects' : 'Button effects'
+  document.title = $('h1').textContent + ' · CryptoArena'
+  $('#intro').textContent = testingTabs
+    ? 'Pick a style. Tap a tab or swipe across the card.'
+    : 'Tap near the center, then try a corner.'
+  if (testingTabs) tabDemo.update(tabStyle, slow, still)
   const url = new URL('/effects/', location.origin)
-  url.searchParams.set('fx', number(current))
-  if (slow) url.searchParams.set('speed', 'half')
-  if (view !== 'buttons') url.searchParams.set('view', view)
-  if (view === 'ab' || reference !== 1) url.searchParams.set('ref', number(reference))
+  if (testingTabs) {
+    url.searchParams.set('view', 'tabs')
+    url.searchParams.set('style', number(tabStyle + 1))
+  } else {
+    url.searchParams.set('fx', number(current))
+    if (slow) url.searchParams.set('speed', 'half')
+    if (view !== 'buttons') url.searchParams.set('view', view)
+    if (view === 'ab' || reference !== 1) url.searchParams.set('ref', number(reference))
+  }
+  if (testingTabs && slow) url.searchParams.set('speed', 'half')
   history.replaceState(null, '', url)
   $('#copy span').textContent = 'Copy link'
 }
@@ -101,6 +138,7 @@ function play(button, event) {
 }
 
 function replay() {
+  if (testingTabs) return tabDemo.replay()
   views[view].querySelectorAll('[data-demo]').forEach(button => {
     if (!button.closest('[hidden]')) play(button)
   })
@@ -162,7 +200,7 @@ $('#preview').addEventListener('click', event => {
 $('#prev').onclick = () => select(current === 1 ? styles.length : current - 1)
 $('#next').onclick = () => select(current % styles.length + 1)
 $('#play').onclick = replay
-$('#speed').onclick = () => { slow = !slow; render(); replay() }
+$('#speed').onclick = $('#tab-speed').onclick = () => { slow = !slow; render(); replay() }
 for (const mode of Object.keys(views)) {
   $('#' + mode).onclick = () => {
     view = mode

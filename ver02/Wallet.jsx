@@ -12,10 +12,12 @@ import css from '../ver01/panel.css?inline'
 import mobileCss from './mobile.css?inline'
 import desktopCss from './desktop.css?inline'
 import '../ver01/arena.css'
+import './list-feedback.css'
+import listCss from './list-feedback.css?inline'
 
 feedback(document)
 const panel = mount({
-  css: css + mobileCss + desktopCss, shouldDismiss, afterTap, logo: __INLINE_ICONS__.CryptoArenaLogo,
+  css: css + mobileCss + desktopCss + listCss, shouldDismiss, afterTap, logo: __INLINE_ICONS__.CryptoArenaLogo,
   openWallet: () => document.querySelector('#root .header .connect').click(),
   qr: async link => (await import('qrcode')).default.toDataURL(link,{width:420,margin:3})
 })

@@ -1,0 +1,40 @@
+/* Shared by the ver02 document and its account shadow root. */
+[data-list-press] {
+  position:relative;
+  /* Override the regular button press in both trees, including wallet links. */
+  transform:none !important;
+  filter:none !important;
+}
+#root .wa-row[href][data-list-press] { background:transparent }
+.list-light {
+  --bleed:6px;
+  position:absolute;
+  inset:0 calc(-1 * var(--bleed));
+  overflow:hidden;
+  pointer-events:none;
+  border-radius:9px;
+  z-index:2;
+  -webkit-mask-image:linear-gradient(transparent,#000 23%,#000 77%,transparent);
+  mask-image:linear-gradient(transparent,#000 23%,#000 77%,transparent);
+}
+/* Adjacent horizontal tiles and wallet rows own their exact bounds. */
+.rr-strip .list-light,.wa-row .list-light { --bleed:0px }
+.list-light::before {
+  content:"";
+  position:absolute;
+  inset-block:0;
+  left:calc(var(--origin-x) + var(--bleed) - var(--reach));
+  width:calc(2 * var(--reach));
+  background:radial-gradient(ellipse var(--reach) var(--rise) at 50% var(--origin-y),#cbe4ff,#8dc6ff80 48%,transparent);
+  animation:soft-finish 135ms linear both;
+}
+@keyframes soft-finish {
+  0% { opacity:.06; transform:scaleX(.4) }
+  27% { opacity:.19; transform:scaleX(.82) }
+  64% { opacity:.08; transform:scaleX(1) }
+  100% { opacity:0; transform:scaleX(1.15) }
+}
+@media (prefers-reduced-motion:reduce) {
+  [data-list-press] { background-color:#ffffff1a !important }
+  .list-light { display:none }
+}
