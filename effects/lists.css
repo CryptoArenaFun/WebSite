@@ -61,23 +61,18 @@
 #list-samples .sample-wallet svg:first-child { color:var(--blue); width:22px; height:22px }
 #list-samples .row-light {
   position:absolute; overflow:hidden; z-index:-1; pointer-events:none;
-  /* Fill up to each separator. Retain the soft rim beyond its endpoints. */
-  --rim:#0003, #0006 1px, #000b 2px, #000e 3px, #000 4px,
-        #000 calc(100% - 4px), #000e calc(100% - 3px), #000b calc(100% - 2px), #0006 calc(100% - 1px), #0003;
-  --divider:linear-gradient(to right, transparent calc(var(--gutter) - 4px), #000 var(--gutter),
-             #000 calc(100% - var(--gutter)), transparent calc(100% - var(--gutter) + 4px));
-  --feather:var(--divider), linear-gradient(to bottom,var(--rim)), linear-gradient(to right,var(--rim));
+  /* Keep the same top and bottom bounds across the full width of the row. */
+  --end-rim:#000 calc(100% - 4px), #000e calc(100% - 3px), #000b calc(100% - 2px), #0006 calc(100% - 1px), #0003;
+  --sides:linear-gradient(to right,#0003, #0006 1px, #000b 2px, #000e 3px, #000 4px, var(--end-rim));
+  --feather:var(--sides);
   -webkit-mask-image:var(--feather);
-  -webkit-mask-composite:source-over, source-in, source-over;
   mask-image:var(--feather);
-  mask-composite:add, intersect, add;
 }
-/* The final row ends at the card edge, with no separator below it. */
+/* Only the card bottom has no divider, so retain its soft outer edge. */
 #list-samples button:last-child .row-light:not(.original) {
-  -webkit-mask-size:100% calc(100% - 4px), auto, auto;
-  -webkit-mask-repeat:no-repeat;
-  mask-size:100% calc(100% - 4px), auto, auto;
-  mask-repeat:no-repeat;
+  --feather:linear-gradient(to bottom,var(--end-rim)), var(--sides);
+  -webkit-mask-composite:source-in, source-over;
+  mask-composite:intersect;
 }
 #list-samples .row-light.original {
   z-index:2; border-radius:9px;
