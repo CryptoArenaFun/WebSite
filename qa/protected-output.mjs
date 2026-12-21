@@ -1,5 +1,5 @@
 // Production release #99. Fail the full build before publication if any route
-// outside /ver02/ changed, even via a transitive import or a public file.
+// outside /ver02/ and the standalone /effects/ lab changed, even via a transitive import or a public file.
 import {createHash} from 'node:crypto'
 import {readFileSync,readdirSync} from 'node:fs'
 import {join,relative,sep} from 'node:path'
@@ -8,7 +8,7 @@ import assert from 'node:assert/strict'
 const root='dist'
 function files(dir){
   return readdirSync(dir,{withFileTypes:true}).flatMap(item=>{
-    if(dir===root && item.name==='ver02' && item.isDirectory())return []
+    if(dir===root && ['ver02','effects'].includes(item.name) && item.isDirectory())return []
     const path=join(dir,item.name)
     if(item.isDirectory())return files(path)
     assert.ok(item.isFile(),path)

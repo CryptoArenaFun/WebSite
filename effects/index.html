@@ -1,0 +1,84 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#0e1722">
+  <meta name="robots" content="noindex,nofollow">
+  <title>Button effects · CryptoArena</title>
+  <link rel="icon" href="../src/fast/CryptoArena-CA-Compact.svg">
+  <link rel="stylesheet" href="./style.css">
+  <script type="module" src="./main.js"></script>
+</head>
+<body>
+  <header>
+    <div class="wrap row">
+      <div class="brand"><img alt="" src="../src/fast/CryptoArena-CA-Compact.svg">Crypto<span>Arena</span></div>
+      <button id="copy"><svg viewBox="0 0 24 24"><path d="M10 13a5 5 0 0 0 7.5.5l3-3a5 5 0 0 0-7-7l-1.6 1.6M14 11a5 5 0 0 0-7.5-.5l-3 3a5 5 0 0 0 7 7l1.6-1.6"/></svg><span aria-live="polite">Copy link</span></button>
+    </div>
+    <div class="wrap" id="manual" hidden><label>Copy this selection link<input readonly type="text"></label></div>
+  </header>
+  <main class="wrap">
+    <h1>Button effects</h1>
+    <p>Pick a style, then tap anywhere on a sample button.</p>
+    <div id="motion" hidden>Reduced motion is on. <button>Enable animations here</button></div>
+    <div class="layout">
+      <aside>
+        <div id="picker" role="group" aria-label="Spread style"></div>
+        <div class="hint">Use <strong>Copy link</strong> to share your selection and playback speed.</div>
+      </aside>
+      <div id="tools">
+        <div class="switcher">
+          <button id="prev" aria-label="Previous style"><svg viewBox="0 0 24 24"><path d="m15 6-6 6 6 6"/></svg></button>
+          <strong id="choice" aria-live="polite"></strong>
+          <button id="next" aria-label="Next style"><svg viewBox="0 0 24 24"><path d="m9 6 6 6-6 6"/></svg></button>
+        </div>
+        <button id="speed" title="Toggle half speed" aria-label="Half speed" aria-pressed="false">1×</button>
+        <button id="play"><svg viewBox="0 0 24 24"><path d="M3 11a9 9 0 1 1 2.4 7.1M3 4v7h7"/></svg>Replay</button>
+      </div>
+      <div id="preview">
+        <div class="tabs" role="group" aria-label="Preview mode">
+          <button id="buttons" aria-pressed="true">All buttons</button>
+          <button id="compare" aria-pressed="false">Compare Up / Down</button>
+        </div>
+        <div id="samples">
+          <section>
+            <h2>Predict the Next Round</h2>
+            <div id="directions"></div>
+            <div class="presets">
+              <button data-demo>25%</button><button data-demo>50%</button>
+              <button data-demo>75%</button><button data-demo>Max</button>
+            </div>
+            <button data-demo class="predict up">Predict UP · 25 USDT</button>
+            <button data-demo class="pool">Pool details &amp; fees<svg viewBox="0 0 24 24"><path d="m6 9 6 6 6-6"/></svg></button>
+          </section>
+          <section>
+            <h2>Wallet &amp; notifications</h2>
+            <div class="row">
+              <button data-demo class="chip bell" aria-label="Notifications"><svg viewBox="0 0 24 24"><path d="M18 8a6 6 0 0 0-12 0c0 6-3 6-3 9h18c0-3-3-3-3-9M10 20q2 3 4 0M12 1v1"/></svg></button>
+              <button data-demo class="chip wallet"><svg viewBox="0 0 24 24"><path d="M20 6V3H5a2 2 0 0 0 0 4h16v13H5a2 2 0 0 1-2-2V5m18 6h-5v5h5"/></svg>0xaaaa...aaaa<svg viewBox="0 0 24 24"><path d="m6 9 6 6 6-6"/></svg></button>
+              <button data-demo class="connect">Connect</button>
+            </div>
+          </section>
+          <section class="panel">
+            <div class="row"><h2>My Account</h2><button class="close" data-demo>Close</button></div>
+            <div class="account">
+              <button data-demo aria-pressed="true">Overview</button>
+              <button data-demo aria-pressed="false">Rounds</button>
+              <button data-demo aria-pressed="false">Referrals</button>
+              <button data-demo aria-pressed="false">XP</button>
+            </div>
+            <div class="row actions">
+              <button data-demo>Show more<svg viewBox="0 0 24 24"><path d="m6 9 6 6 6-6"/></svg></button>
+              <button data-demo>View Payouts</button>
+            </div>
+            <button data-demo class="back"><svg viewBox="0 0 24 24"><path d="M20 12H4m7-7-7 7 7 7"/></svg>Back to Arena</button>
+          </section>
+        </div>
+        <div id="pairs" hidden></div>
+        <p class="note">Preview only. No wallet connection or transactions.</p>
+      </div>
+    </div>
+  </main>
+</body>
+</html>
