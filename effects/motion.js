@@ -98,7 +98,8 @@ export function preview(button, id, durationScale, still, event) {
       if (button.closest('.panel') || button.matches('.chip')) {
         wave(x, y, radius * 2.2, radius * 2.2, 300, 0, 380, { shape: 'account-ink', start: .06, easing: ease })
       } else {
-        wave(x, y, diameter, diameter, 280, 320, 200, { start: 0, easing: ease })
+        const reach = Math.max(diameter, radius * 2.2)
+        wave(x, y, reach, reach, 280, 320, 200, { start: 0, easing: ease })
       }
       break
     case 2:
@@ -106,13 +107,13 @@ export function preview(button, id, durationScale, still, event) {
       break
     case 3:
       // Follow the control's proportions, even for an off-centre tap.
-      wave(x, y, dx * 2.8, dy * 2.8, 460, 210, 330, { shape: 'oval' })
+      wave(x, y, dx * 3.1, dy * 3.1, 460, 210, 330, { shape: 'oval' })
       break
     case 4:
       wave(x, y, radius * 2.7, radius * 2.7, 620, 160, 440, { shape: 'ring', easing: 'ease-out' })
       break
     case 5:
-      wave(w / 2, h / 2, w * 1.55, h * 2, 490, 170, 390, { shape: 'center', easing: 'ease-out' })
+      flow('center', [frame(0, 0, .08, 1), frame(0, 0, 1.55, 1)], 490, 170, 390, 1, 0, 'ease-out')
       break
     case 6:
       wave(-w / 2, h / 2, w, h, 565, 355, 210, { shape: 'sweep', easing: 'ease-in-out' })
@@ -140,9 +141,9 @@ export function preview(button, id, durationScale, still, event) {
       }
       break
     case 11:
-      // The centre lights first, then the light settles into the rim.
+      // Light the actual edges without drawing an inner outline.
       wave(x, y, h * 2, h * 2, 360, 48, 295, { shape: 'bloom', power: .7 })
-      flow('rim', [frame(0, 0, 1.15, 1.35), frame(0, 0)], 345, 214, 365, 1.16, 65)
+      flow('edge', [frame(0, 0, 1.15, 1.35), frame(0, 0)], 345, 214, 365, 1.16, 65)
       break
     case 12:
       flow('focus', [frame(0, 0, 1.82), atTap(.18 * h / w, .18)],
@@ -159,7 +160,7 @@ export function preview(button, id, durationScale, still, event) {
       break
     case 15: {
       // Traverse each edge in proportion to its length.
-      const ax = Math.max(0, cx - 5), ay = Math.max(0, cy - 5)
+      const ax = cx, ay = cy
       const perimeter = 4 * (ax + ay) || 1
       const stops = [[0, -ay], [ax, -ay], [ax, ay], [-ax, ay], [-ax, -ay], [0, -ay]]
       let distance = 0
@@ -169,15 +170,15 @@ export function preview(button, id, durationScale, still, event) {
       })
       const size = Math.min(104, h * 1.5)
       wave(cx, cy, size, size, 800, 655, 146, { frames, shape: 'bloom', power: 1.55, easing: 'linear' })
-      flow('rim', [frame(0, 0), frame(0, 0)], 1, 400, 390, .5)
       break
     }
     case 16:
       flow('shimmer', [frame(-w, 0), frame(w, 0)], 625, 425, 205, 1.16, 0, 'ease-in-out')
       break
     case 17:
-      flow('arrow', [frame(-w * .72, side * h * .74, 1.55, side * 1.55),
-        frame(w * .68, -side * h * .72, 1.55, side * 1.55)], 565, 225, 355, 1.23, 0, 'ease-out')
+      // Overscan so the moving gradient never exposes the edge of its own box.
+      flow('arrow', [frame(-w * .72, side * h * .74, 2.55, side * 2.55),
+        frame(w * .68, -side * h * .72, 2.55, side * 2.55)], 565, 225, 355, 1.23, 0, 'ease-out')
       break
     case 18:
       flow('aqua', [atTap(.25), frame(-w * .38, -h * .19, 1.63, 2.12)],
@@ -227,10 +228,10 @@ function contour(layer, w, h, x, y, speed) {
     bounds(0, 0, 0, 0),
     bounds(.21, .29, .16, .08),
     bounds(.56, .73, .22, .21),
-    bounds(.83, 1.12, .17, .36),
-    bounds(.98, 1.49, .105, .56),
-    bounds(1, 1.68, .035, .79),
-    bounds(1, 1.72, 0, 1),
+    bounds(.83, 1.34, .17, .36),
+    bounds(1, 1.96, .105, .56),
+    bounds(1, 1.96, .035, .79),
+    bounds(1, 1.96, 0, 1),
   ], { duration, fill: 'both' })
 
   const diameter = Math.min(130, Math.max(50, h * 1.5))
