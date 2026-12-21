@@ -23,17 +23,9 @@
   --start-rim:#0003,#0006 1px,#000b 2px,#000e 3px,#000 4px;
   --end-rim:#000 calc(100% - 4px),#000e calc(100% - 3px),#000b calc(100% - 2px),#0006 calc(100% - 1px),#0003;
   --sides:linear-gradient(to right,var(--start-rim),var(--end-rim));
-  --feather:var(--sides);
-  -webkit-mask-image:var(--feather);
-  mask-image:var(--feather);
+  -webkit-mask-image:var(--sides);
+  mask-image:var(--sides);
   animation:row-wash 260ms linear both;
-}
-.list-light.soft-start { --start:var(--start-rim) }
-.list-light.soft-end { --finish:var(--end-rim) }
-.list-light:is(.soft-start,.soft-end) {
-  --feather:linear-gradient(to bottom,var(--start,#000),var(--finish,#000)),var(--sides);
-  -webkit-mask-composite:source-in,source-over;
-  mask-composite:intersect;
 }
 @keyframes row-wash {
   0% { opacity:.05 }

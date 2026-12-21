@@ -3,7 +3,8 @@ import {swipeIntent} from '../ver01/gestures.js'
 // Same two light profiles as option 01 in /effects/. The Arena and the
 // account shadow root keep their existing button styles and clip radii.
 const tabs='.tabs,.tab-button,.account-nav nav,.wa-tabs,[role="tab"],[role="tablist"]'
-const rows='.line,button.row.full,label.row,button[data-a^="set:"],.rr-list button:has([data-tone]),.rr-strip button,.wa-row'
+const accountRows='button.line,button.row.full,label.row,button[data-a^="set:"]'
+const rows=accountRows+',.rr-list button:has([data-tone]),.rr-strip button,.wa-row'
 const presses=new WeakMap()
 
 // A row can end at its own border, a separate rule, the midpoint of a
@@ -36,11 +37,13 @@ function washEdge(button,rect,frame,top){
     if(!parent||!frame)break
     const style=getComputedStyle(parent)
     const rule=parseFloat(style[own])
-    if(parent===frame||rule||style.overflowY==='auto'){
+    // Scroll position and unused viewport space never belong to a row.
+    if(style.overflowY==='auto')return {extent:parseFloat(top?style.paddingTop:style.paddingBottom),stroke:0}
+    if(parent===frame||rule){
       const gap=distance(parent.getBoundingClientRect()[side])
       // A group header may have its own rule inside the card. The outer
       // border itself always stays clear, including the rounded corners.
-      if(rule&&parent!==frame&&style.overflowY!=='auto')return {extent:gap,stroke:rule}
+      if(rule&&parent!==frame)return {extent:gap,stroke:rule}
       const radius=parseFloat(top?style.borderTopLeftRadius:style.borderBottomLeftRadius)
       return {extent:Math.max(0,gap-rule),stroke:0,radius:Math.max(0,radius-rule)}
     }
@@ -48,21 +51,21 @@ function washEdge(button,rect,frame,top){
   return {extent:0,stroke:0}
 }
 
-function wash(button,state,rect){
-  const light=document.createElement('i')
-  state.ink=light
-  light.className='list-light'
-  light.setAttribute('aria-hidden','true')
-  const feed=button.closest('#results')
-  const scrolling=feed&&getComputedStyle(feed).overflowY==='auto'
+// Keep the divider and the original row box stationary. The native hit
+// target and the label share the same inner bounds as the light.
+function rowBounds(button,rect){
   const frame=button.closest('.card,.rr-list,.sheet-content,.grouped-rows,.wa-list,.wa-installed,.rr-strip')
-  const box=scrolling?feed.parentElement:frame
-  const style=getComputedStyle(button)
   const upper=washEdge(button,rect,frame,true)
   const lower=washEdge(button,rect,frame,false)
+  return {frame,upper,lower}
+}
+
+function rowLayout(button,rect){
+  const {frame,upper,lower}=rowBounds(button,rect)
+  const feed=button.closest('#results')
+  const scrolling=feed&&getComputedStyle(feed).overflowY==='auto'
+  const box=scrolling?feed.parentElement:frame
   const above=upper.extent,below=lower.extent
-  const startRadius=(upper.radius||0)+'px',endRadius=(lower.radius||0)+'px'
-  light.style.borderRadius=[startRadius,startRadius,endRadius,endRadius].join(' ')
   let left=0,right=0
   if(box&&!button.closest('.rr-strip,.wa-list,.wa-installed')){
     const bounds=box.getBoundingClientRect()
@@ -71,21 +74,84 @@ function wash(button,state,rect){
     const end=bounds.right-parseFloat(getComputedStyle(box).borderRightWidth)
     const scrollbar=Math.max(0,Math.round(end-start-box.clientWidth))
     right=Math.max(0,end-scrollbar-rect.right)
-    if(scrolling){
-      // A desktop scrollport clips both gutters. Paint behind the transparent
-      // feed, clipped vertically to visible rows, without moving the scrollbar.
-      const viewport=feed.getBoundingClientRect()
-      const top=Math.max(viewport.top,rect.top+button.clientTop-above)
-      const bottom=Math.min(viewport.bottom,rect.bottom-parseFloat(style.borderBottomWidth)+below)
-      Object.assign(light.style,{inset:(top-bounds.top-box.clientTop)+'px 0 auto',height:(bottom-top)+'px'})
-      state.controller=new AbortController()
-      feed.addEventListener('scroll',()=>light.remove(),{once:true,signal:state.controller.signal})
+  }
+  return {feed,scrolling,box,upper,lower,above,below,left,right}
+}
+
+// The preview pane is inert until navigation commits. Resolve a fresh tap
+// in the padding with the same bounds as the destination's native button.
+export function containsRowPoint(button,x,y){
+  const rect=button.getBoundingClientRect()
+  if(x<rect.left||x>=rect.right)return false
+  if(y>=rect.top&&y<rect.bottom)return true
+  if(!rect.height||!button.matches?.(accountRows))return false
+  const {upper,lower}=rowBounds(button,rect)
+  return y>=rect.top-upper.extent+upper.stroke&&y<rect.bottom+lower.extent-lower.stroke
+}
+
+function observeRows(root){
+  // Read before writing. Neither the absolute hit area nor the relative
+  // content offset changes the dimensions being observed.
+  const resize=new ResizeObserver(entries=>{
+    const changes=[]
+    for(const {target:button} of entries){
+      const rect=button.getBoundingClientRect()
+      if(!button.isConnected||!rect.height)continue
+      const {upper,lower}=rowBounds(button,rect)
+      const style=getComputedStyle(button)
+      const top=upper.extent-upper.stroke,bottom=lower.extent-lower.stroke
+      const shift=(bottom-top+parseFloat(style.paddingBottom)-parseFloat(style.paddingTop))/2
+      changes.push({button,top,bottom,shift})
     }
+    for(const {button,top,bottom,shift} of changes){
+      button.style.setProperty('--row-hit',-top+'px 0 '+(-bottom)+'px')
+      button.style.setProperty('--row-shift',shift+'px')
+    }
+  })
+  // A taller desktop layout can change a flex gap without resizing a row.
+  window.addEventListener('resize',()=>{
+    for(const row of root.querySelectorAll(accountRows)){
+      resize.unobserve(row)
+      resize.observe(row)
+    }
+  })
+  const visit=(nodes,add)=>{
+    for(const node of nodes){
+      if(node.nodeType!==1||node.matches('.ink,.list-light'))continue
+      if(node.matches(accountRows))add(node)
+      for(const row of node.querySelectorAll(accountRows))add(row)
+    }
+  }
+  new MutationObserver(records=>{
+    for(const record of records){
+      visit(record.removedNodes,row=>resize.unobserve(row))
+      visit(record.addedNodes,row=>resize.observe(row))
+    }
+  }).observe(root,{childList:true,subtree:true})
+}
+
+function wash(button,state,rect){
+  const light=document.createElement('i')
+  state.ink=light
+  light.className='list-light'
+  light.setAttribute('aria-hidden','true')
+  const {feed,scrolling,box,upper,lower,above,below,left,right}=rowLayout(button,rect)
+  const startRadius=(upper.radius||0)+'px',endRadius=(lower.radius||0)+'px'
+  light.style.borderRadius=[startRadius,startRadius,endRadius,endRadius].join(' ')
+  if(scrolling){
+    const bounds=box.getBoundingClientRect()
+    const style=getComputedStyle(button)
+    // A desktop scrollport clips both gutters. Paint behind the transparent
+    // feed, clipped vertically to visible rows, without moving the scrollbar.
+    const viewport=feed.getBoundingClientRect()
+    const top=Math.max(viewport.top,rect.top+button.clientTop-above)
+    const bottom=Math.min(viewport.bottom,rect.bottom-parseFloat(style.borderBottomWidth)+below)
+    Object.assign(light.style,{inset:(top-bounds.top-box.clientTop)+'px 0 auto',height:(bottom-top)+'px'})
+    state.controller=new AbortController()
+    feed.addEventListener('scroll',()=>light.remove(),{once:true,signal:state.controller.signal})
   }
   for(const [key,value] of Object.entries({above,below,left,right,upper:upper.stroke,lower:lower.stroke}))
     light.style.setProperty('--'+key,value+'px')
-  if(!upper.stroke)light.classList.add('soft-start')
-  if(!lower.stroke)light.classList.add('soft-end')
   const host=scrolling?box:button
   host.append(light)
 }
@@ -159,6 +225,7 @@ export function paint(button,event,panel){
 export function feedback(root){
   if(!root.host&&root!==document)return
   const panel=root!==document
+  if(panel)observeRows(root)
   const controls='button:enabled,a[href],a.wa-row,[role="button"]'
   const selector=panel?controls:controls+',#root .shell button:disabled:not(dialog button,[role="dialog"] button)'
   const control=e=>e.target.closest?.(selector)
