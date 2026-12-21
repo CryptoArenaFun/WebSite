@@ -52,17 +52,19 @@
 #list-samples .sample-wallet { height:54px; grid-template-columns:24px 1fr 16px; gap:12px }
 #list-samples .sample-wallet svg:first-child { color:var(--blue); width:22px; height:22px }
 #list-samples .row-light {
-  position:absolute; inset:0 -6px; border-radius:9px; overflow:hidden; z-index:-1; pointer-events:none;
-  --feather:linear-gradient(transparent,#0006 8%,#000 22%,#000 78%,#0006 92%,transparent),
-            linear-gradient(90deg,transparent,#000b 4%,#000 9%,#000 91%,#000b 96%,transparent);
+  position:absolute; overflow:hidden; z-index:-1; pointer-events:none;
+  /* A continuous falloff in every direction avoids outlining the row, even
+     when a bright band crosses its edge. Reach zero before the clip. */
+  --falloff:#000 38%, #000000f7 53%, #000c 68%, #0007 81%, #0002 91%, transparent 98%;
+  --feather:radial-gradient(ellipse 75% 50%, var(--falloff)),
+            radial-gradient(ellipse 50% 86%, var(--falloff));
   -webkit-mask-image:var(--feather);
   -webkit-mask-composite:source-in;
   mask-image:var(--feather);
   mask-composite:intersect;
 }
-#list-samples .sample-wallet .row-light { inset:0 }
 #list-samples .row-light.original {
-  z-index:2;
+  z-index:2; border-radius:9px;
   --feather:linear-gradient(transparent,#000 23%,#000 77%,transparent);
 }
 .row-light i { position:absolute }
