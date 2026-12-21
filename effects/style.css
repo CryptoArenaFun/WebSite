@@ -332,6 +332,9 @@ section:has(.pick[aria-pressed=true]) { border-color:#4b9dff }
 }
 #tab-presets button:nth-child(2) i::after { width:68%; margin-left:3% }
 #tab-presets button:nth-child(3) i::after { box-shadow:-28px 0 #479bff55,0 0 9px #1474ff80 }
+.tab-size-control { margin-top:18px; font-size:14px; font-weight:550 }
+#tab-size { width:240px; grid-template-columns:1.2fr 1fr 1fr }
+#tab-size button { height:32px }
 .tab-controls { margin-top:16px }
 #tab-name { flex:auto; font-size:14px; white-space:pre }
 .tab-controls button { height:40px; font-size:13px }
@@ -342,6 +345,7 @@ section:has(.pick[aria-pressed=true]) { border-color:#4b9dff }
 #account-demo:active { cursor:grabbing }
 #demo-tabs { position:relative; display:flex; margin-top:12px; border-bottom:1px solid var(--line) }
 #demo-tabs button { flex:1 0 auto; height:44px; touch-action:pan-y; background:none; filter:none; border-radius:0 }
+#demo-tabs button span { pointer-events:none; transform-origin:center }
 #demo-tabs i { position:absolute; bottom:-1px; left:0; height:3px; border-radius:3px; background:var(--accent); pointer-events:none }
 .page-clip { overflow:hidden }
 #tab-pages { display:flex; padding-top:22px }
@@ -355,6 +359,8 @@ section:has(.pick[aria-pressed=true]) { border-color:#4b9dff }
   #category { min-width:187px; padding:3px }
   #category button { height:31px }
   #tab-study { margin-top:18px }
+  .tab-size-control { margin-top:14px; font-size:13px }
+  #tab-size { width:206px; padding:3px }
   #tab-presets { gap:7px }
   #tab-presets button { height:82px; font-size:12px; gap:6px }
   #tab-presets small { font-size:11px; margin-right:4px }
@@ -372,7 +378,9 @@ section:has(.pick[aria-pressed=true]) { border-color:#4b9dff }
   .lab-heading h1 { font-size:20px }
   #category { min-width:165px }
   #category button { font-size:11px }
-  #tab-presets button,#demo-tabs button { font-size:11px }
+  .tab-size-control { font-size:12px }
+  #tab-size { width:185px }
+  #tab-size button,#tab-presets button,#demo-tabs button { font-size:11px }
   #tab-pages b { font-size:13px }
   #tab-pages [role=tabpanel]>div+div { padding-left:7px }
 }

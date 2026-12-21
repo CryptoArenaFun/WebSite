@@ -17,9 +17,10 @@ export function tabPreview() {
   const card = document.querySelector('#account-demo')
   const track = card.querySelector('#tab-pages')
   const tabs = [...card.querySelectorAll('[role=tab]')]
+  const labels = tabs.map(tab => tab.querySelector('span'))
   const choices = [...document.querySelectorAll('#tab-presets button')]
   const speed = document.querySelector('#tab-speed')
-  let active = 0, style = 0, slow = false, still = false
+  let active = 0, style = 0, growth = 0, slow = false, still = false
   let frame, drag, suppressClick = false, sizes
   const lines = tabs.map((tab, i) => {
     const line = document.createElement('i')
@@ -55,6 +56,9 @@ export function tabPreview() {
       const amount = (i === from ? 1 - t : 0) + (i === to ? t : 0)
       const rgb = [175,190,207].map((c, k) => Math.round(mix(c, [119,183,255][k], amount)))
       tabs[i].style.color = 'rgb(' + rgb.join(',') + ')'
+      // Follow the same progress as the color, including canceled swipes.
+      // Only scale the text so the tab hit areas and underline remain fixed.
+      labels[i].style.transform = growth && amount ? 'scale(' + (1 + growth * amount) + ')' : 'none'
       line.style.opacity = style === 2 ? amount : Number(i === 0)
       line.style.width = (style === 2 ? sizes[i][1] : right - left) + 'px'
       line.style.transform = 'translateX(' + (style === 2 ? sizes[i][0] : left) + 'px)'
@@ -131,7 +135,8 @@ export function tabPreview() {
   select(0)
 
   return {
-    update(index, halfSpeed, reduced) {
+    update(index, halfSpeed, reduced, percent) {
+      growth = percent / 100
       style = index
       slow = halfSpeed
       still = reduced
