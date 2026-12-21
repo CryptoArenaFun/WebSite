@@ -5,6 +5,7 @@ export const styles = [
   'Center out', 'Light sweep', 'Twin pulse', 'Even glow',
   'Silk flow', 'Split wave', 'Edge light', 'Focus', 'Tide', 'Water drop',
   'Orbit', 'Shimmer', 'Arrow flow', 'Aurora', 'Corners', 'Velvet',
+  'Contour',
 ]
 
 const presses = new WeakMap()
@@ -20,6 +21,7 @@ export function preview(button, id, durationScale, still, event) {
   const state = {}
   presses.set(button, state)
   button.style.setProperty('--time', durationScale)
+  button.toggleAttribute('data-contour', id === 21 && !still)
   button.setAttribute('data-pressed', '')
   state.release = setTimeout(() => button.removeAttribute('data-pressed'), 140 * durationScale)
   if (still) return
@@ -42,6 +44,10 @@ export function preview(button, id, durationScale, still, event) {
   layer.ariaHidden = 'true'
   button.append(layer)
   state.layer = layer
+  if (id === 21) {
+    contour(layer, w, h, x, y, durationScale)
+    return
+  }
   const strength = button.matches('.pool') ? .06 : .28
   const time = ms => ms * durationScale
   let end = 0
@@ -192,4 +198,48 @@ export function preview(button, id, durationScale, still, event) {
       break
   }
   setTimeout(() => layer.remove(), time(end) + 32)
+}
+
+// A small contact spot gives way to a broader, button-shaped wash.
+// Interpolate its bounds from the tap to all four edges simultaneously.
+// The start stays round even on the widest buttons.
+function contour(layer, w, h, x, y, speed) {
+  layer.classList.add('contour')
+  const size = Math.min(24, Math.min(w, h) * .46)
+  const duration = Math.min(510, 355 + w * .42) * speed
+  const dx = x - w / 2, dy = y - h / 2
+  const contact = document.createElement('span')
+  const wash = document.createElement('span')
+  layer.append(wash, contact)
+
+  function bounds(progress, spread, opacity, offset) {
+    const tx = dx * (1 - progress), ty = dy * (1 - progress)
+    const sx = size / w * (1 - progress) + spread
+    const sy = size / h * (1 - progress) + spread
+    return {
+      transform: 'translate(' + tx + 'px,' + ty + 'px) scale(' + sx + ',' + sy + ')',
+      opacity, offset,
+    }
+  }
+
+  // The wash slows as it passes the edge. Fade in place, without a return wave.
+  wash.animate([
+    bounds(0, 0, 0, 0),
+    bounds(.21, .29, .16, .08),
+    bounds(.56, .73, .22, .21),
+    bounds(.83, 1.12, .17, .36),
+    bounds(.98, 1.49, .105, .56),
+    bounds(1, 1.68, .035, .79),
+    bounds(1, 1.72, 0, 1),
+  ], { duration, fill: 'both' })
+
+  const diameter = Math.min(130, Math.max(50, h * 1.5))
+  const spot = (scale, opacity, offset) => ({
+    transform: 'translate(' + dx + 'px,' + dy + 'px) scale(' + diameter * scale / w + ',' + diameter * scale / h + ')',
+    opacity, offset,
+  })
+  contact.animate([
+    spot(.17, .12, 0), spot(.49, .28, .17), spot(.78, .12, .45), spot(1, 0, 1),
+  ], { duration: duration * .5, fill: 'both' })
+  setTimeout(() => layer.remove(), duration + 32)
 }

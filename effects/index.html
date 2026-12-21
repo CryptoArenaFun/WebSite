@@ -20,16 +20,23 @@
   </header>
   <main class="wrap">
     <h1>Button effects</h1>
-    <p>Try 20 styles. Tap a button to see how the light spreads.</p>
+    <p>Tap near the center, then try a corner.</p>
     <div id="motion" hidden>Reduced motion is on. <button>Enable animations here</button></div>
     <div class="layout">
       <aside>
-        <div id="groups" class="tabs" role="group" aria-label="Effect collections">
-          <button data-start="1">01–08 <span>Original</span></button>
-          <button data-start="9">09–14 <span>Soft</span></button>
-          <button data-start="15">15–20 <span>Dynamic</span></button>
-        </div>
-        <div id="picker" role="group" aria-label="Spread style"></div>
+        <button id="featured" aria-pressed="false">
+          <span><small>21</small> Contour</span>
+          <span>Soft light shaped to the button</span>
+        </button>
+        <details id="archive">
+          <summary>Browse 20 earlier styles</summary>
+          <div id="groups" class="tabs" role="group" aria-label="Effect collections">
+            <button data-start="1">01–08 <span>Original</span></button>
+            <button data-start="9">09–14 <span>Soft</span></button>
+            <button data-start="15">15–20 <span>Dynamic</span></button>
+          </div>
+          <div id="picker" role="group" aria-label="Spread style"></div>
+        </details>
         <div class="hint">Use <strong>Copy link</strong> to share your selection and playback speed.</div>
       </aside>
       <div id="tools">

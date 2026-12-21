@@ -4,12 +4,19 @@ const $ = selector => document.querySelector(selector)
 const number = id => String(id).padStart(2, '0')
 const params = new URLSearchParams(location.search)
 const readStyle = key => styles.findIndex((_, i) => number(i + 1) === params.get(key)) + 1
-let current = readStyle('fx') || 9
+const featured = 21
+let current = readStyle('fx') || featured
 let reference = readStyle('ref') || 1
 const groups = [...document.querySelectorAll('#groups button')]
-const groupOf = id => groups.filter(button => id >= Number(button.dataset.start)).length - 1
+const groupOf = id => id === featured ? 0 : groups.filter(button => id >= Number(button.dataset.start)).length - 1
 const views = { buttons: $('#samples'), compare: $('#pairs'), ab: $('#duel') }
-let view = Object.hasOwn(views, params.get('view')) ? params.get('view') : 'buttons'
+const initialView = params.get('view')
+let view = Object.hasOwn(views, initialView) ? initialView : (params.has('fx') ? 'buttons' : 'ab')
+$('#archive').open = current !== featured && view !== 'ab'
+$('#featured').onclick = () => {
+  $('#archive').open = false
+  select(featured)
+}
 const [styleA, styleB] = document.querySelectorAll('#duel select')
 let slow = params.get('speed') === 'half'
 const reduced = matchMedia('(prefers-reduced-motion: reduce)')
@@ -25,7 +32,13 @@ $('#directions').innerHTML = directions
 
 $('#duel').querySelectorAll('.directions').forEach(pair => { pair.innerHTML = directions })
 groups.forEach(button => { button.onclick = () => select(Number(button.dataset.start)) })
-styleA.onchange = () => { reference = Number(styleA.value); render(); replay() }
+styleA.onchange = () => {
+  const next = Number(styleA.value)
+  if (next === current) current = reference
+  reference = next
+  render()
+  replay()
+}
 styleB.onchange = () => select(Number(styleB.value))
 
 styles.forEach((name, i) => {
@@ -35,13 +48,14 @@ styles.forEach((name, i) => {
   const option = document.createElement('button')
   option.innerHTML = '<i aria-hidden="true" class="icon fx' + id + '"></i><span>' + label + '</span>'
   option.onclick = () => select(id)
-  $('#picker').append(option)
+  if (id !== featured) $('#picker').append(option)
 
   const row = document.createElement('section')
   row.dataset.style = id
   row.innerHTML = '<button class="pick">' + label + '</button><div class="directions">' + directions + '</div>'
   row.querySelector('.pick').onclick = () => select(id)
-  $('#pairs').append(row)
+  if (id === featured) $('#pairs').prepend(row)
+  else $('#pairs').append(row)
 })
 
 function render() {
@@ -51,6 +65,7 @@ function render() {
   $('#speed').disabled = still
   $('#motion').hidden = !still
   document.body.classList.toggle('still', still)
+  $('#featured').setAttribute('aria-pressed', current === featured)
   const group = groupOf(current)
   groups.forEach((button, i) => button.setAttribute('aria-pressed', i === group))
   for (const [mode, element] of Object.entries(views)) {
@@ -61,12 +76,15 @@ function render() {
   styleB.value = current
   styleA.closest('section').dataset.style = reference
   styleB.closest('section').dataset.style = current
-  for (const selector of ['#picker button', '#pairs section']) {
-    document.querySelectorAll(selector).forEach((el, i) => { el.hidden = groupOf(i + 1) !== group })
-  }
-  for (const selector of ['#picker button', '.pick']) {
-    document.querySelectorAll(selector).forEach((el, i) => el.setAttribute('aria-pressed', current === i + 1))
-  }
+  document.querySelectorAll('#picker button').forEach((el, i) => {
+    el.hidden = groupOf(i + 1) !== group
+    el.setAttribute('aria-pressed', current === i + 1)
+  })
+  document.querySelectorAll('#pairs section').forEach(row => {
+    const id = Number(row.dataset.style)
+    row.hidden = id !== featured && groupOf(id) !== group
+    row.querySelector('.pick').setAttribute('aria-pressed', id === current)
+  })
   $('#manual').hidden = true
   const url = new URL('/effects/', location.origin)
   url.searchParams.set('fx', number(current))
@@ -89,10 +107,11 @@ function replay() {
 }
 
 function select(id) {
+  if (view === 'ab' && id === reference) reference = current
   current = id
   render()
   if (view !== 'compare') return replay()
-  const row = $('#pairs').children[current - 1]
+  const row = $('#pairs').querySelector('[data-style="' + current + '"]')
   if (row.getBoundingClientRect().top < $('#tools').getBoundingClientRect().bottom ||
       row.getBoundingClientRect().bottom > window.innerHeight) {
     row.scrollIntoView({ block: 'center', behavior: 'instant' })
@@ -147,7 +166,7 @@ $('#speed').onclick = () => { slow = !slow; render(); replay() }
 for (const mode of Object.keys(views)) {
   $('#' + mode).onclick = () => {
     view = mode
-    if (mode === 'ab' && reference === current) reference = current === 1 ? 9 : 1
+    if (mode === 'ab' && reference === current) reference = current === 1 ? featured : 1
     render()
     replay()
   }
