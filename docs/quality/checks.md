@@ -2,6 +2,8 @@
 
 [Handbook](../README.md) · [Interface contract](../design/interface.md) · [Release procedure](../DEPLOYMENT.md)
 
+[Account acceptance cases](../ACCOUNT-REVIEW.md) cover read-only wallets, practice history, empty states and recovery.
+
 ## Repeatable checks
 
 From the repository root, install from the lockfile with `npm ci`. Run `npm run check`. Use `npm run preview` to inspect the built site. Development mode alone does not exercise all output transforms.

@@ -22,6 +22,7 @@ const panel = mount({
 
 overlayHistory.current=panel.routes
 practice.current=panel.book
+practice.onClockError=panel.onClockError
 
 export function WalletButton(props) {
   const {account,funds} = props

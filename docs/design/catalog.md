@@ -30,6 +30,8 @@ Spec 33 points to the Overview wallet card on mobile. That frame is already coun
 
 ## Overview and history
 
+For the Won and Lost shortcuts, exchange time recovery and connected balance states, see the [account review](../ACCOUNT-REVIEW.md).
+
 [Account panel](../../ver02/account.js) · [List input](../../ver02/listInput.js) · [Mobile filters](../../ver02/mobile.css)
 
 | Spec | State | Specification ID | Phone | Desktop |

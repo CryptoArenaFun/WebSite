@@ -2,6 +2,10 @@
 
 [Engineering handbook](docs/README.md) · [Full history](https://github.com/CryptoArenaFun/WebSite/commits/main/)
 
+## Account interactions · 20 December 2026
+
+Open wins or losses for the selected period, retry exchange time on an initial failure, and retain the selected referral when clearing search filters. Connected wallet labels keep both ends visible and the desktop sheet follows balance updates. See the [account checks](docs/ACCOUNT-REVIEW.md).
+
 ## Documentation · 20 December 2026
 
 Established a root guide, design-to-code register, verification matrix and decision log. Separated earlier experiments from the approved interface. No runtime or deployment configuration changes.

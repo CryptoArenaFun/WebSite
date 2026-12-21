@@ -264,11 +264,21 @@ export function mount({logo,css,openWallet,qr,shouldDismiss,afterTap=(_,show)=>s
       <button class="chip bell ${isSample()&&!read&&prefs.some(Boolean)?'unread':''}" aria-label="Notifications" data-a="alerts">${icon('bell')}</button>
       ${act(walletAction,mark+'<span class="wallet-label">'+label+'</span>'+((address&&!isSample())||(!inArena&&desktop.matches&&isSample())?icon('down'):''),'chip wallet-chip')}</header></div>`
   }
+  let retryClock
+  function onClockError(retry){
+    if(retryClock||Number.isFinite(book.now()))return
+    retryClock=retry
+    if(!inArena&&isSample()&&needsHistory())render()
+  }
+  const needsHistory=()=>['home','rounds','round','claim','xp'].includes(page)
   function content(){
     if(isSample())ensureSample()
-    if(isSample()&&!book.ready&&['home','rounds','round','claim','xp'].includes(page)){
-      return stack((page==='rounds'?liveCard():'')+walletInfo()+card(heading(book.error?'Market data unavailable':'Loading Binance prices…')+
-        '<p>Waiting for BTC/USDT candles. Results and balances stay pending until prices are available.</p>'+btn('retryMarket','Retry','full')))
+    if(isSample()&&!book.ready&&needsHistory()){
+      const missingTime=retryClock&&!Number.isFinite(book.now())
+      const title=missingTime?'Binance time unavailable':book.error?'Market data unavailable':'Loading Binance prices…'
+      const message=missingTime?'Checking the exchange clock again. Results stay pending until the time is verified.':
+        'Waiting for BTC/USDT candles. Results and balances stay pending until prices are available.'
+      return stack((page==='rounds'?liveCard():'')+walletInfo()+card('<div role="status">'+heading(title)+'<p>'+message+'</p></div>'+btn('retryMarket','Retry','full')))
     }
     return isSample()?({home,rounds:roundList,round:detail,refs,list,person,ledger,claim,xp:level})[page]():real()
   }
@@ -396,7 +406,7 @@ export function mount({logo,css,openWallet,qr,shouldDismiss,afterTap=(_,show)=>s
     const pl=sum(items,'pl'), earned=sum(fees.filter(x=>matches(x)&&x.status!=='Pending'),'value')
     const wide=desktop.matches
     const summary=card(heading('Earnings Summary',dates(true))+row('Rounds Profit/Loss',cash(pl,true),'myRounds')+row('Referral Earnings',cash(earned,true),'myFees')+'<hr>'+row('<h3>Total Profit/Loss</h3>',cash(pl+earned,true))+small(wide?'Before network fees':'Rounds + referrals · Before network fees')+(f.period==='All time'?'':small('UTC · Wallet and claims show current totals')))
-    const perf=card(heading('Round Performance',act('myRounds',(wide?'View All ':'View all ')+arrow))+row('<b>'+played+' rounds</b>',played?num(rate)+'% win rate':'—')+`<div class="bar win"><i style="width:${rate}%"></i></div>`+row(tag('● '+winnings+' won','green'),tag(losses+' lost ●','red'))+small('Wins and losses only'))
+    const perf=card(heading('Round Performance',act('myRounds',(wide?'View All ':'View all ')+arrow))+row('<b>'+played+' rounds</b>',played?num(rate)+'% win rate':'—')+`<div class="bar win"><i style="width:${rate}%"></i></div>`+row(act('outcome:Won','● '+winnings+' won','green'),act('outcome:Lost',losses+' lost ●','red'))+small('Wins and losses only'))
     if(wide){
       const referrals=act('refs',heading('<span class="align blue">'+icon('people')+'<span>My Referrals</span></span>',arrow)+
         split(['3,500','Total referrals'],['1,200','Active in 30 days']),'card account-shortcut')
@@ -808,7 +818,8 @@ export function mount({logo,css,openWallet,qr,shouldDismiss,afterTap=(_,show)=>s
       case 'account':return address?switchMode('wallet'):openWallet()
       case 'close':return close()
       case 'more':limit+=batchSize();return fill()
-      case 'clear':q='';limit=0;f=fresh();scoped=null;return render()
+      case 'clear':q='';limit=0;f=fresh();return render()
+      case 'outcome':return nav('rounds',null,{period:f.period,from:f.from,to:f.to,status:arg})
       case 'myRounds':case 'myFees':return nav(key==='myRounds'?'rounds':'ledger',null,{period:f.period,from:f.from,to:f.to})
       case 'pick':return sheet(({period:'Date range · UTC',status:'Round status',activity:'XP activity',order:'Sort wallets',filter:'Wallet filters',fee:'Reward status'})[arg],
         options[arg].map((s,i)=>act('set:'+arg+':'+i,row(page==='rounds'?roundLabel(s):s,f[arg]===s?'✓':''),'full '+(f[arg]===s?'blue':''))).join(''))
@@ -903,7 +914,15 @@ export function mount({logo,css,openWallet,qr,shouldDismiss,afterTap=(_,show)=>s
       case 'practiceStart':return preparePractice()
       case 'practiceRetry':return preparePractice(true)
       case 'practiceConfirm':return confirmPractice(button)
-      case 'retryMarket':if(!Number.isFinite(book.now()))return toast('Waiting for Binance time…');return book.refresh()
+      case 'retryMarket':
+        if(!Number.isFinite(book.now())){
+          if(!retryClock)return toast('Waiting for Binance time…')
+          const retry=retryClock
+          retryClock=undefined
+          render()
+          return retry()
+        }
+        return book.refresh()
       case 'refresh':close();if(isSample())return book.refresh().then(()=>toast(book.error||!book.ready?'Waiting for Binance…':'Practice balance updated'));return refresh?.()
       case 'connect':
         if(address)return switchMode('wallet')
@@ -956,6 +975,10 @@ export function mount({logo,css,openWallet,qr,shouldDismiss,afterTap=(_,show)=>s
     })
   })
   function updateClock(){
+    if(retryClock&&Number.isFinite(book.now())){
+      retryClock=undefined
+      if(!inArena&&isSample()&&!book.ready&&needsHistory())render()
+    }
     if(inArena||document.hidden)return
     if(page==='rounds'||page==='round')updateLive()
     for(const timer of root.querySelectorAll?.('[data-timer]')||[]){
@@ -983,7 +1006,7 @@ export function mount({logo,css,openWallet,qr,shouldDismiss,afterTap=(_,show)=>s
   display({mode:'arena'})
   routes.start(new URLSearchParams(location.search).get('preview')==='1'?()=>switchMode('sample'):null)
   if(inviter===me||inviter==='DEMO')action('consent')
-  return {routes,book,update(next,values,reload,controls){
+  return {routes,book,onClockError,update(next,values,reload,controls){
     const providerChanged=session?.name!==controls?.name
     session=controls
     refresh=reload
@@ -997,6 +1020,9 @@ export function mount({logo,css,openWallet,qr,shouldDismiss,afterTap=(_,show)=>s
       else if(isSample()&&!connectingFromPreview)render()
       else if(!address)arena()
       else switchMode('wallet','home',true)
-    }else if((updated||providerChanged)&&!inArena&&!isSample()&&page==='home')render()
+    }else if((updated||providerChanged)&&!inArena&&!isSample()){
+      if(dialog.open)refreshSheet?.()
+      if(page==='home')render()
+    }
   }}
 }
