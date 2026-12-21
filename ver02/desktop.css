@@ -236,3 +236,7 @@
     .account-referrals .split>div{padding-inline:.54em}
   }
 }
+
+/* Account navigation shows selection and keyboard focus only. */
+.tabs button:hover,.account-nav nav button:hover { filter:none }
+.account-nav nav button:not(.on):hover { color:inherit }
