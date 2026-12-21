@@ -3,7 +3,14 @@ import { styles, preview } from './motion.js'
 const $ = selector => document.querySelector(selector)
 const number = id => String(id).padStart(2, '0')
 const params = new URLSearchParams(location.search)
-let current = styles.findIndex((_, i) => number(i + 1) === params.get('fx')) + 1 || 2
+const readStyle = key => styles.findIndex((_, i) => number(i + 1) === params.get(key)) + 1
+let current = readStyle('fx') || 9
+let reference = readStyle('ref') || 1
+const groups = [...document.querySelectorAll('#groups button')]
+const groupOf = id => groups.filter(button => id >= Number(button.dataset.start)).length - 1
+const views = { buttons: $('#samples'), compare: $('#pairs'), ab: $('#duel') }
+let view = Object.hasOwn(views, params.get('view')) ? params.get('view') : 'buttons'
+const [styleA, styleB] = document.querySelectorAll('#duel select')
 let slow = params.get('speed') === 'half'
 const reduced = matchMedia('(prefers-reduced-motion: reduce)')
 let still = reduced.matches
@@ -16,8 +23,14 @@ const directions = ['up', 'down'].map((side, i) =>
 $('#directions').className = 'directions'
 $('#directions').innerHTML = directions
 
+$('#duel').querySelectorAll('.directions').forEach(pair => { pair.innerHTML = directions })
+groups.forEach(button => { button.onclick = () => select(Number(button.dataset.start)) })
+styleA.onchange = () => { reference = Number(styleA.value); render(); replay() }
+styleB.onchange = () => select(Number(styleB.value))
+
 styles.forEach((name, i) => {
   const id = i + 1
+  for (const select of [styleA, styleB]) select.add(new Option(number(id) + '  ' + name, id))
   const label = '<span class="num">' + number(id) + '</span>' + name
   const option = document.createElement('button')
   option.innerHTML = '<i aria-hidden="true" class="icon fx' + id + '"></i><span>' + label + '</span>'
@@ -38,6 +51,19 @@ function render() {
   $('#speed').disabled = still
   $('#motion').hidden = !still
   document.body.classList.toggle('still', still)
+  const group = groupOf(current)
+  groups.forEach((button, i) => button.setAttribute('aria-pressed', i === group))
+  for (const [mode, element] of Object.entries(views)) {
+    element.hidden = view !== mode
+    $('#' + mode).setAttribute('aria-pressed', mode === view)
+  }
+  styleA.value = reference
+  styleB.value = current
+  styleA.closest('section').dataset.style = reference
+  styleB.closest('section').dataset.style = current
+  for (const selector of ['#picker button', '#pairs section']) {
+    document.querySelectorAll(selector).forEach((el, i) => { el.hidden = groupOf(i + 1) !== group })
+  }
   for (const selector of ['#picker button', '.pick']) {
     document.querySelectorAll(selector).forEach((el, i) => el.setAttribute('aria-pressed', current === i + 1))
   }
@@ -45,7 +71,8 @@ function render() {
   const url = new URL('/effects/', location.origin)
   url.searchParams.set('fx', number(current))
   if (slow) url.searchParams.set('speed', 'half')
-  if (!$('#pairs').hidden) url.searchParams.set('view', 'compare')
+  if (view !== 'buttons') url.searchParams.set('view', view)
+  if (view === 'ab' || reference !== 1) url.searchParams.set('ref', number(reference))
   history.replaceState(null, '', url)
   $('#copy span').textContent = 'Copy link'
 }
@@ -56,42 +83,53 @@ function play(button, event) {
 }
 
 function replay() {
-  const container = $('#pairs').hidden ? $('#samples') : $('#pairs')
-  container.querySelectorAll('[data-demo]').forEach(button => play(button))
+  views[view].querySelectorAll('[data-demo]').forEach(button => {
+    if (!button.closest('[hidden]')) play(button)
+  })
 }
 
 function select(id) {
   current = id
   render()
-  if ($('#pairs').hidden) return replay()
+  if (view !== 'compare') return replay()
   const row = $('#pairs').children[current - 1]
-  row.querySelectorAll('[data-demo]').forEach(button => play(button))
   if (row.getBoundingClientRect().top < $('#tools').getBoundingClientRect().bottom ||
       row.getBoundingClientRect().bottom > window.innerHeight) {
-    row.scrollIntoView({ block: 'center', behavior: still ? 'instant' : 'smooth' })
+    row.scrollIntoView({ block: 'center', behavior: 'instant' })
+  }
+  row.querySelectorAll('[data-demo]').forEach(button => play(button))
+}
+
+function choose(button) {
+  for (const sibling of button.parentElement.children) {
+    sibling.setAttribute('aria-pressed', sibling === button)
   }
 }
 
-function showPairs(compare) {
-  $('#pairs').hidden = !compare
-  $('#samples').hidden = compare
-  $('#buttons').setAttribute('aria-pressed', !compare)
-  $('#compare').setAttribute('aria-pressed', compare)
-  render()
+// Map a single tap into both buttons, including during an unfinished press.
+function compareTap(button, event) {
+  const box = button.getBoundingClientRect()
+  const u = event.detail ? (event.clientX - box.left) / box.width : .5
+  const v = event.detail ? (event.clientY - box.top) / box.height : .5
+  const side = button.matches('.up') ? '.up' : '.down'
+  $('#duel').querySelectorAll(side).forEach(target => {
+    const rect = target.getBoundingClientRect()
+    choose(target)
+    play(target, { detail: 1, clientX: rect.left + rect.width * u, clientY: rect.top + rect.height * v })
+  })
 }
 
 $('#preview').addEventListener('click', event => {
   const button = event.target.closest('[data-demo]')
   if (!button) return
+  if (view === 'ab') return compareTap(button, event)
   const row = button.closest('[data-style]')
   if (row) {
     current = Number(row.dataset.style)
     render()
   }
   if (button.closest('.directions, .account, .presets')) {
-    for (const sibling of button.parentElement.children) {
-      sibling.setAttribute('aria-pressed', sibling === button)
-    }
+    choose(button)
   }
   if (button.closest('#directions')) {
     const up = button.classList.contains('up')
@@ -106,8 +144,14 @@ $('#prev').onclick = () => select(current === 1 ? styles.length : current - 1)
 $('#next').onclick = () => select(current % styles.length + 1)
 $('#play').onclick = replay
 $('#speed').onclick = () => { slow = !slow; render(); replay() }
-$('#compare').onclick = () => showPairs(true)
-$('#buttons').onclick = () => showPairs(false)
+for (const mode of Object.keys(views)) {
+  $('#' + mode).onclick = () => {
+    view = mode
+    if (mode === 'ab' && reference === current) reference = current === 1 ? 9 : 1
+    render()
+    replay()
+  }
+}
 $('#motion button').onclick = () => { still = false; render(); replay() }
 reduced.addEventListener('change', () => { still = reduced.matches; render() })
 
@@ -126,4 +170,4 @@ $('#copy').onclick = async () => {
     input.select()
   }
 }
-showPairs(params.get('view') === 'compare')
+render()

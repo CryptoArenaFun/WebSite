@@ -20,10 +20,15 @@
   </header>
   <main class="wrap">
     <h1>Button effects</h1>
-    <p>Pick a style, then tap anywhere on a sample button.</p>
+    <p>Try 20 styles. Tap a button to see how the light spreads.</p>
     <div id="motion" hidden>Reduced motion is on. <button>Enable animations here</button></div>
     <div class="layout">
       <aside>
+        <div id="groups" class="tabs" role="group" aria-label="Effect collections">
+          <button data-start="1">01–08 <span>Original</span></button>
+          <button data-start="9">09–14 <span>Soft</span></button>
+          <button data-start="15">15–20 <span>Dynamic</span></button>
+        </div>
         <div id="picker" role="group" aria-label="Spread style"></div>
         <div class="hint">Use <strong>Copy link</strong> to share your selection and playback speed.</div>
       </aside>
@@ -39,7 +44,8 @@
       <div id="preview">
         <div class="tabs" role="group" aria-label="Preview mode">
           <button id="buttons" aria-pressed="true">All buttons</button>
-          <button id="compare" aria-pressed="false">Compare Up / Down</button>
+          <button id="compare" aria-pressed="false">Up / Down</button>
+          <button id="ab" aria-pressed="false">A/B test</button>
         </div>
         <div id="samples">
           <section>
@@ -76,6 +82,17 @@
           </section>
         </div>
         <div id="pairs" hidden></div>
+        <div id="duel" hidden>
+          <p>Tap either row to play both styles from the same spot.</p>
+          <section>
+            <label><b>A</b><select aria-label="Style A"></select></label>
+            <div class="directions"></div>
+          </section>
+          <section>
+            <label><b>B</b><select aria-label="Style B"></select></label>
+            <div class="directions"></div>
+          </section>
+        </div>
         <p class="note">Preview only. No wallet connection or transactions.</p>
       </div>
     </div>
