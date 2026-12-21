@@ -34,10 +34,11 @@ const samples = {
 }
 
 // Animate the light alone. Always remove the previous layers on a repeated tap.
-function illuminate(row, id, u, v, slow, still) {
+function illuminate(row, id, { u, v, slow, still, width, h, bleed }) {
   row.querySelector('.row-light')?.remove()
   const light = document.createElement('i')
   light.className = 'row-light'
+  light.style.inset = '0 ' + (-bleed) + 'px'
   light.setAttribute('aria-hidden', 'true')
   row.append(light)
   const duration = presets[id - 1][1] * (slow ? 2 : 1)
@@ -46,8 +47,8 @@ function illuminate(row, id, u, v, slow, still) {
     setTimeout(() => light.remove(), 140)
     return
   }
-  const w = light.clientWidth, h = light.clientHeight
-  const x = u * row.clientWidth + (w - row.clientWidth) / 2, y = v * h
+  const w = width + bleed * 2
+  const x = u * width + bleed, y = v * h
   const reach = Math.max(x, w - x)
   const ink = '#85beff'
   const glow = 'radial-gradient(ellipse closest-side,#aedaff,#81bfffac 55%,transparent)'
@@ -66,7 +67,7 @@ function illuminate(row, id, u, v, slow, still) {
   if (id === 1) {
     light.classList.add('original')
     base = layer('radial-gradient(ellipse closest-side,#cbe4ff,#8dc6ff80 48%,transparent)',
-      Math.max(.6 * row.clientWidth,155) * 2, h * 2.2, x, y,
+      Math.max(.6 * width,155) * 2, h * 2.2, x, y,
       [[0,.06,.4],[.27,.19,.82],[.64,.08],[1,0,1.15]])
   } else {
     // All new styles have a full-width base so an edge tap still lights the far side.
@@ -130,8 +131,15 @@ export function listPreview(params, render) {
 
   function play(index, x, y) {
     last = [index,x,y]
-    if (paired) illuminate(a.querySelectorAll('button')[index], other, x, y, half, reduced)
-    illuminate(b.querySelectorAll('button')[index], selected, x, y, half, reduced)
+    // Both samples have the same geometry. Read it once before inserting
+    // either light, so A/B playback never forces a second layout.
+    const row = b.querySelectorAll('button')[index]
+    const tap = {
+      u: x, v: y, slow: half, still: reduced,
+      width: row.clientWidth, h: row.clientHeight, bleed: kind === 'wallet' ? 0 : 6,
+    }
+    if (paired) illuminate(a.querySelectorAll('button')[index], other, tap)
+    illuminate(row, selected, tap)
   }
   function replay() { play(...last) }
   for (const card of [a,b]) {
