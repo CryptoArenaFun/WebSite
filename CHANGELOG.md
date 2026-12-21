@@ -2,6 +2,10 @@
 
 [Engineering handbook](docs/README.md) · [Full history](https://github.com/CryptoArenaFun/WebSite/commits/main/)
 
+## Wallet appearance · 21 December 2026
+
+Restored the ver01 header wallet button on the Arena and account screens, including Inter, icon gaps and button dimensions. Wide mobile addresses can use the side insets. Tap feedback and wallet actions are unchanged.
+
 ## Wallet feedback · 21 December 2026
 
 The connected wallet button on the Arena now shows the account panel's existing tap feedback before navigation. Reduced motion uses a brief color change. Wallet connection requests retain their original timing.

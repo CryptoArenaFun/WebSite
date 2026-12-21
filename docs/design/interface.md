@@ -37,6 +37,8 @@ Read [base panel CSS](../../ver01/panel.css), [mobile overrides](../../ver02/mob
 
 ## Input and motion
 
+The wallet button uses the [ver01 header styles](../../ver01/panel.css) across Arena and account screens. Its width × height and Inter size are 132 × 32 at 11 px up to 370 px, 146 × 32 at 12 px through mobile, and 178 × 43 at 14 px from 960 px. A wide connected address may extend into the mobile side padding without reducing the type size or icon spacing.
+
 The connected wallet chip on the Arena and the chip in Overview (spec 07) share the same press treatment. Allow 135 ms of feedback before replacing the Arena header. With reduced motion, show a static color change. Keep the guest picker’s own launch timing and immediate provider clicks.
 
 [Gesture code](../../ver01/gestures.js) reserves a 12 px gap between adjacent panes. Travel under 7 px stays pending. Horizontal movement must exceed 1.25 times vertical movement. A completed swipe normally crosses 27% of the width or passes 24 px with speed above 0.5 px/ms. Cancellation and a recent reverse flick can veto the change.

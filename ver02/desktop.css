@@ -13,11 +13,14 @@
   }
   .page-body .top{background:var(--bg);border-bottom:1px solid var(--line)}
   .page-body header,.page-body .layout{max-width:1536px;padding-inline:var(--pad)}
-  .page-body header{font-size:var(--text);grid-template-columns:1fr auto 3.2em 9.6em;height:clamp(62px,min(5.55vw,9dvh),85px);gap:1em}
+  /* Keep the approved toolbar positions wherever the ver01 button fits.
+     Reserve at least 8px between the bell and wallet on compact desktops. */
+  .page-body header{--wallet-width:178px;font-size:var(--text);grid-template-columns:1fr auto 3.2em max(9.6em,var(--wallet-width) + 8px - 1em);height:clamp(62px,min(5.55vw,9dvh),85px);gap:1em}
+  .page-body header .wallet-chip{width:var(--wallet-width);justify-self:end}
   .page-body header .brand{font-size:1.55em;gap:.32em;letter-spacing:-.04em;margin-left:.35em}
   .page-body header .brand img{width:2.68em}
-  .page-body header .chip{font-size:.98em;height:2.55em;font-weight:580;border-radius:.5em}
-  .page-body header .chip svg{width:1.12em;height:1.12em}
+  .page-body header .chip:not(.wallet-chip){font-size:.98em;height:2.55em;font-weight:580;border-radius:.5em}
+  .page-body header .chip:not(.wallet-chip) svg{width:1.12em;height:1.12em}
   .page-body .layout{
     margin-block:0;min-height:0;width:100%;gap:var(--pad);padding-block:var(--pad);
     grid-template-rows:minmax(0,1fr);grid-template-columns:21.25% minmax(0,1fr);

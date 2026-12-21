@@ -17,6 +17,8 @@ Spec 33 points to the Overview wallet card on mobile. That frame is already coun
 
 ## Arena and entry
 
+For the wallet button in specs 01 and 07, see **Header  /  Wallet states · ver01** (`185:1931`) for connected and preview examples. Use the [shared header measurements](interface.md#input-and-motion) from ver01.
+
 [Arena](../../src/fast/main.tsx) · [Amount picker](../../src/theme/useAmountPicker.ts) · [Chart](../../src/fast/live-chart.ts)
 
 | Spec | State | Specification ID | Phone | Desktop |
