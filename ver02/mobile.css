@@ -13,3 +13,10 @@
   }
   .round-date-picker.custom-range .select { padding-inline:6px;gap:2px;font-size:12px }
 }
+
+/* Keep both ends of a connected address visible inside the fixed wallet slot. */
+header .wallet-chip:has(.connected-dot){gap:.26em;padding-inline:.28em}
+.wallet-chip:has(.connected-dot) .wallet-label{
+  font-family:ui-monospace,monospace;font-size:.92em;letter-spacing:-.02em
+}
+.card [data-a^="outcome:"]{min-height:28px}

@@ -2,7 +2,7 @@
 // press can already land on a visible row before popstate installs the page.
 // Keep only a read-only navigation intent, never a DOM click or wallet action.
 const rows='button[data-a]'
-const readable=/^(?:round:\d+|person:\d+|activity:\d+|feeInfo:\d+|entry|settle|math|log|binance|myRounds|myFees|refs|rounds|ledger|list|xp|available|pending|paid|more|claim|rules|levels|roundGuide)$/
+const readable=/^(?:round:\d+|person:\d+|activity:\d+|feeInfo:\d+|entry|settle|math|log|binance|myRounds|outcome:(?:Won|Lost)|myFees|refs|rounds|ledger|list|xp|available|pending|paid|more|claim|rules|levels|roundGuide)$/
 
 export function listInput(main,activate){
   let press,held,refresh,releaseTimer

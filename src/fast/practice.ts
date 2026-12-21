@@ -1,6 +1,6 @@
 import {useSyncExternalStore} from 'react';
 
-// Only the ver01 entry point installs a simulated account.
+// Account builds install a practice book. The standalone chart has none.
 interface Practice {
   readonly enabled:boolean;
   readonly ready:boolean;
@@ -13,7 +13,7 @@ interface Practice {
   entryAt(t:number):{id:number;entry:number;side:'Up'|'Down'}|undefined;
   position(t:number):{entry:number;side:'Up'|'Down';pl:number;manual?:boolean}|undefined;
 }
-export const practice:{current?:Practice}={};
+export const practice:{current?:Practice; onClockError?:(retry:()=>void)=>void}={};
 const inactive=()=>0;
 const noop=()=>inactive;
 export function usePractice(){

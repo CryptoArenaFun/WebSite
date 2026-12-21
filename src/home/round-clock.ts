@@ -1,6 +1,7 @@
 // Exchange time is estimated from Binance's server timestamp and a monotonic local clock.
 // Never select a round using the device's wall clock.
-export function startRoundClock(publish: (timeMs: number, offsetMs: number) => void) {
+export function startRoundClock(publish: (timeMs: number, offsetMs: number) => void,
+  onUnavailable?: (retry: () => void) => void) {
   let offset: number | undefined;
   let stopped = false;
   let retry = 0;
@@ -28,7 +29,10 @@ export function startRoundClock(publish: (timeMs: number, offsetMs: number) => v
       offset = data.serverTime - (sent + received) / 2;
       tick();
       delay = 60000;
-    } catch { /* Keep a previous exchange offset; retry if unavailable. */ }
+    } catch {
+      // Only a cold start blocks account history. Never use device time.
+      if (!stopped && offset === undefined) onUnavailable?.(sync);
+    }
     finally {
       window.clearTimeout(timeout);
       request = undefined;

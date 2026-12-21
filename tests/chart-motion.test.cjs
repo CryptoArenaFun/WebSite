@@ -318,3 +318,32 @@ test('home resumes once on network return and discards a pending retry on page r
  assert.equal(h.sockets.length,3);
  h.stop();assert.equal(h.timers.size,0);
 });
+
+test('exchange clock gives the account an immediate retry after a cold failure only', async () => {
+  const timers = new Map(), retries = [], published = []
+  let calls = 0, id = 0
+  const {startRoundClock} = load('src/home/round-clock.ts', {
+    performance: {now:()=>200}, AbortController,
+    document: {hidden:false, addEventListener(){}, removeEventListener(){}},
+    window: {
+      addEventListener(){}, removeEventListener(){},
+      setTimeout:fn=>{timers.set(++id,fn); return id}, clearTimeout:i=>timers.delete(i),
+      setInterval:()=>0, clearInterval(){}
+    },
+    fetch:async()=>({ok:++calls===2,json:async()=>({serverTime:1800000})})
+  })
+  const stop = startRoundClock(ms=>published.push(ms), retry=>retries.push(retry))
+  await settle()
+  assert.equal(retries.length,1)
+  assert.deepEqual(published,[])
+  await Promise.all([retries[0](),retries[0]()])
+  assert.equal(calls,2)
+  assert.deepEqual(published,[1800000])
+  assert.equal(timers.size,1)
+  await retries[0]()
+  assert.equal(retries.length,1)
+  stop()
+  await retries[0]()
+  assert.equal(calls,3)
+  assert.equal(timers.size,0)
+})

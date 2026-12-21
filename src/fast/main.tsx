@@ -233,6 +233,6 @@ startRoundClock((ms, delta) => {
   second = next;
   practice.current?.tick(ms,delta);
   for (const listener of listeners) listener();
-});
+}, practice.onClockError);
 createRoot(document.getElementById('root')!).render(<App/>);
 warmup();
