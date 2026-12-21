@@ -3,6 +3,8 @@ import { rippleBox } from '../src/theme/gestures.ts'
 export const styles = [
   'Current', 'Soft bloom', 'Oval wave', 'Halo',
   'Center out', 'Light sweep', 'Twin pulse', 'Even glow',
+  'Silk flow', 'Split wave', 'Edge light', 'Focus', 'Tide', 'Water drop',
+  'Orbit', 'Shimmer', 'Arrow flow', 'Aurora', 'Corners', 'Velvet',
 ]
 
 const presses = new WeakMap()
@@ -54,7 +56,7 @@ export function preview(button, id, durationScale, still, event) {
     })
     layer.append(ink)
     const sweep = shape === 'sweep'
-    ink.animate([
+    ink.animate(options.frames || [
       { transform: sweep ? 'translateX(0) skewX(-18deg)' : 'scale(' + start + ')' },
       { transform: sweep ? 'translateX(200%) skewX(-18deg)' : 'scale(1)' },
     ], { duration: time(expand), delay: time(delay), easing, fill: 'both' })
@@ -73,6 +75,17 @@ export function preview(button, id, durationScale, still, event) {
     ], { duration: time(fadeAt + fade), delay: time(delay), fill: 'both' })
     end = Math.max(end, delay + Math.max(expand, fadeAt + fade))
   }
+
+  // The new styles use button-sized layers. Each transform is relative to
+  // the button centre, so a press in a corner can reach the opposite edge.
+  const cx = w / 2, cy = h / 2
+  const side = button.matches('.down') ? -1 : 1
+  const frame = (tx, ty, sx = 1, sy = sx) => ({
+    transform: 'translate(' + tx + 'px,' + ty + 'px) scale(' + sx + ',' + sy + ')',
+  })
+  const atTap = (sx, sy = sx) => frame(x - cx, y - cy, sx, sy)
+  const flow = (shape, frames, expand, fadeAt, fade, power = 1, delay = 0, easing = soften) =>
+    wave(cx, cy, w, h, expand, fadeAt, fade, { shape, frames, power, delay, easing })
 
   switch (id) {
     case 1:
@@ -105,6 +118,78 @@ export function preview(button, id, durationScale, still, event) {
       break
     case 8:
       wave(w / 2, h / 2, w, h, 1, 86, 290, { shape: 'even', start: 1, power: .68 })
+      break
+    case 9:
+      // Start round under the fingertip, then broaden into a soft rectangle.
+      flow('silk', [
+        atTap(.24 * h / w, .24),
+        { ...frame((x - cx) * .5, (y - cy) * .5, .82, 1.24), offset: .48 },
+        frame(0, 0, 1.72, 1.66),
+      ], 560, 140, 450, .97)
+      break
+    case 10:
+      for (const sign of [-1, 1]) {
+        flow('split', [atTap(.28, 1.55), frame(sign * w * .68, 0, .74, 2.4)],
+          540, 130, 410, .76, 0, 'cubic-bezier(.27,.44,.29,1)')
+      }
+      break
+    case 11:
+      // The centre lights first, then the light settles into the rim.
+      wave(x, y, h * 2, h * 2, 360, 48, 295, { shape: 'bloom', power: .7 })
+      flow('rim', [frame(0, 0, 1.15, 1.35), frame(0, 0)], 345, 214, 365, 1.16, 65)
+      break
+    case 12:
+      flow('focus', [frame(0, 0, 1.82), atTap(.18 * h / w, .18)],
+        435, 215, 260, 1.05, 0, 'ease-in-out')
+      wave(x, y, h * 1.55, h * 1.55, 305, 24, 265, { shape: 'bloom', delay: 298, power: .86 })
+      break
+    case 13:
+      flow('tide', [frame(0, side * h, 1, side), frame(0, -side * h * .64, 1, side)],
+        570, 245, 355, .98, 0, 'cubic-bezier(.32,.23,.25,1)')
+      break
+    case 14:
+      wave(x, y, dx * 3.65, dy * 3.65, 690, 188, 490,
+        { shape: 'drop', easing: 'cubic-bezier(.25,.36,.25,1)', power: 1.12 })
+      break
+    case 15: {
+      // Traverse each edge in proportion to its length.
+      const ax = Math.max(0, cx - 5), ay = Math.max(0, cy - 5)
+      const perimeter = 4 * (ax + ay) || 1
+      const stops = [[0, -ay], [ax, -ay], [ax, ay], [-ax, ay], [-ax, -ay], [0, -ay]]
+      let distance = 0
+      const frames = stops.map(([px, py], i) => {
+        if (i) distance += Math.hypot(px - stops[i - 1][0], py - stops[i - 1][1])
+        return { ...frame(px, py), offset: Math.min(1, distance / perimeter) }
+      })
+      const size = Math.min(104, h * 1.5)
+      wave(cx, cy, size, size, 800, 655, 146, { frames, shape: 'bloom', power: 1.55, easing: 'linear' })
+      flow('rim', [frame(0, 0), frame(0, 0)], 1, 400, 390, .5)
+      break
+    }
+    case 16:
+      flow('shimmer', [frame(-w, 0), frame(w, 0)], 625, 425, 205, 1.16, 0, 'ease-in-out')
+      break
+    case 17:
+      flow('arrow', [frame(-w * .72, side * h * .74, 1.55, side * 1.55),
+        frame(w * .68, -side * h * .72, 1.55, side * 1.55)], 565, 225, 355, 1.23, 0, 'ease-out')
+      break
+    case 18:
+      flow('aqua', [atTap(.25), frame(-w * .38, -h * .19, 1.63, 2.12)],
+        715, 210, 510, 1.4)
+      flow('lilac', [atTap(.2), frame(w * .38, h * .22, 1.55, 1.94)],
+        630, 195, 440, 1.52, 74)
+      break
+    case 19:
+      for (const sx of [-1, 1]) for (const sy of [-1, 1]) {
+        flow('bloom', [frame(cx * sx, cy * sy, .23), frame(cx * sx * .44, cy * sy * .44, 1.14)],
+          555, 165, 415, .85, sx * sy < 0 ? 0 : 85)
+      }
+      break
+    case 20:
+      flow('velvet', [atTap(.35, .58), frame(0, 0, 1.44, 1.66)], 340, 90, 275, 1.16)
+      flow('satin', [frame(0, h * .28), frame(0, -h * .25, 1.44, 1.65)],
+        490, 85, 405, .8, 92)
+      break
   }
   setTimeout(() => layer.remove(), time(end) + 32)
 }

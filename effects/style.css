@@ -77,7 +77,7 @@ button[aria-pressed=true] .num { color:var(--blue) }
 #speed { width:65px; padding:0; color:var(--text); background:var(--card); border-color:var(--line) }
 #speed[aria-pressed=true] { color:var(--blue); border-color:var(--blue) }
 #preview { grid-area:content; min-width:0 }
-.tabs { display:grid; grid-template-columns:1fr 1.3fr; background:#111e2c; padding:4px; border:1px solid var(--line); border-radius:10px }
+.tabs { display:grid; grid-template-columns:repeat(3,1fr); background:#111e2c; padding:4px; border:1px solid var(--line); border-radius:10px }
 .tabs button { height:38px; color:var(--muted); font-size:13px }
 .tabs button[aria-pressed=true] { color:#fff; background:#28405b; box-shadow:0 1px 5px #0003 }
 section { margin-top:12px; padding:18px; border:1px solid var(--line); border-radius:12px; background:var(--card); box-shadow:0 3px 12px #0002 }
@@ -211,3 +211,45 @@ section:has(.pick[aria-pressed=true]) { border-color:#4b9dff }
   .row { gap:6px }
   .connect { padding:0 10px }
 }
+
+#groups { margin-bottom:10px }
+#groups button { font-size:12px; font-variant-numeric:tabular-nums }
+#groups span { color:var(--muted); font-weight:450 }
+#groups [aria-pressed=true] span { color:#bcdfff }
+#duel p { font-size:13px; margin:14px 0 0 }
+#duel label { display:flex; align-items:center; gap:10px; margin-bottom:10px }
+#duel label b { color:#aed3ff; border:1px solid #3c628a; background:#1b3655; border-radius:7px; padding:4px 9px }
+#duel select { flex:1; font:inherit; font-weight:550; color:white; background:#111e2c; padding:7px; border-radius:7px; border:1px solid #405369 }
+@media (max-width:980px) {
+  #groups button { font-size:11px; gap:4px }
+}
+@media (max-width:369px), (min-width:761px) and (max-width:845px) {
+  #groups button { font-size:10px }
+  #duel p { font-size:11px }
+}
+
+.fx9 { background-image:radial-gradient(ellipse 75% 65% at 36% 50%,#d1f6ff,#68bafb 23%,#2680da 49%,transparent) }
+.fx10 { background-image:linear-gradient(90deg,transparent,#3b8cff 17%,#b5e7ff 23%,transparent 42% 58%,#b5e7ff 77%,#3b8cff 83%,transparent) }
+.fx11 { border-color:#97cdff; box-shadow:inset 0 0 6px 1px #65bbff,inset 0 0 13px #427cf6 }
+.fx12 { background-image:radial-gradient(ellipse closest-side,#e5faff,#509aff 22%,#16528a 55%,#57aeff 78%,transparent) }
+.fx13 { background-image:radial-gradient(ellipse 90% 80% at 42% 105%,#205abf,#5cb6ff 55%,#bceeff 71%,#2175ca 82%,transparent) }
+.fx14 { background-image:radial-gradient(ellipse 60% 56%,#277cec,transparent 21%,#66b4ff 31%,#153559 45%,#4faaff 58%,#b5e2ff 64%,#1d5cae 74%,transparent) }
+.fx15 { background-image:radial-gradient(circle at 75% 15%,white,#7dccff 8%,#126bec 19%,transparent 46%); border-color:#55a5ff }
+.fx16 { background-image:linear-gradient(115deg,transparent 20%,#147cff 29%,#b0e6ff 35%,transparent 41% 46%,#d4f7ff 50%,#438bff 60%,transparent 65%,#6abdff 71%,transparent 75%) }
+.fx17 { background-image:linear-gradient(35deg,transparent 10%,#2979e3 37%,#bce9ff 53%,#4192ff 60%,transparent 77%) }
+.fx18 { background-image:radial-gradient(ellipse 65% 100% at 21% 28%,#88ffff,#0faedf99,transparent),radial-gradient(ellipse 66% 97% at 77% 73%,#dacaff,#9567ed 34%,transparent) }
+.fx19 { background-image:radial-gradient(at top left,#d4faff,#298fff 16%,transparent 40%),radial-gradient(at top right,#d4faff,#298fff 16%,transparent 40%),radial-gradient(at bottom left,#d4faff,#298fff 16%,transparent 40%),radial-gradient(at bottom right,#d4faff,#298fff 16%,transparent 40%) }
+.fx20 { background-image:radial-gradient(ellipse 65% 86% at 50% 25%,#091727,#184477 55%,#71b8ff 85%,#347cdf) }
+
+.light .silk { background:radial-gradient(ellipse closest-side,white 4%,#fffd 32%,#fff5 65%,transparent) }
+.light .split { background:radial-gradient(ellipse closest-side,#fff 3%,#fffc 24%,#fff3 66%,transparent) }
+.light .rim { border-radius:inherit; background:none; box-shadow:inset 0 0 12px 4px white,inset 0 0 22px 4px #fff9 }
+.light .focus { background:radial-gradient(closest-side,transparent 15%,#fff4 43%,#ffff 64%,#fff6 74%,transparent 95%) }
+.light .tide { background:radial-gradient(ellipse 125% 90% at 50% 92%,transparent 8%,#fff6 49%,white 73%,#fff3 88%,transparent) }
+.light .drop { background:radial-gradient(closest-side,transparent 12%,#fff8 25%,#00113644 33%,transparent 43%,#fffe 54%,#fff7 59%,#012e4a77 65%,transparent 78%) }
+.light .shimmer { background:linear-gradient(114deg,transparent 20%,#fffa 34%,transparent 39% 43%,white 51%,#fffc 55%,transparent 61%,#fff8 67%,transparent 71%) }
+.light .arrow { background:linear-gradient(35deg,transparent 27%,#fff2 34%,#fffd 48%,white 54%,transparent 69%) }
+.light .aqua { background:radial-gradient(closest-side,#bbfff9,#31e9ff9c 50%,transparent) }
+.light .lilac { background:radial-gradient(closest-side,#fff3ff,#bd96ffc9 41%,transparent) }
+.light .velvet { background:radial-gradient(closest-side,#041326 6%,#001a35bd 35%,transparent) }
+.light .satin { background:radial-gradient(ellipse closest-side,white,#fff7 42%,transparent) }
