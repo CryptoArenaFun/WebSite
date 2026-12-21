@@ -1,0 +1,85 @@
+#list-study {
+  display:grid; grid-template-columns: minmax(0, .85fr) minmax(0, 1.15fr);
+  gap:36px; margin-top:28px; align-items:start;
+}
+#list-presets { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:9px }
+#list-presets button {
+  flex-direction:column; height:88px; gap:13px;
+  background:var(--card); border:1px solid var(--line); border-radius:12px;
+}
+#list-presets button[aria-pressed=true],#list-compare[aria-pressed=true] {
+  border-color:#589ffc; background:#152e4e; color:white;
+}
+#list-presets small { margin-right:6px; font-size:12px; color:var(--blue) }
+#list-presets i {
+  display:block; height:16px; width:70%; border-radius:5px; background-color:#26394e;
+  --ray:#8cc9ff; --sky:#448cec;
+}
+#list-presets button:nth-child(1) i { background-image:radial-gradient(ellipse 32% 80%,#78b6fa88,transparent) }
+#list-presets button:nth-child(2) i { background-image:radial-gradient(ellipse 64% 105%,#d1eaff,var(--sky) 45%,transparent) }
+#list-presets button:nth-child(3) i { background-color:#539bea }
+#list-presets button:nth-child(4) i { background-image:linear-gradient(90deg,transparent,var(--ray) 24%,#28558a 50%,var(--ray) 76%,transparent) }
+#list-presets button:nth-child(5) i { background-image:linear-gradient(115deg,#26394e 12%,var(--sky) 38%,#e0f6ff 49%,var(--sky) 57%,transparent 86%) }
+#list-presets button:nth-child(6) i { background-image:radial-gradient(ellipse 46% 130% at 32% 60%,#c2e6ff,var(--sky) 40%,transparent) }
+#list-presets button:nth-child(7) i { background-image:repeating-radial-gradient(ellipse 34% 72%,var(--ray),#204573 65%,var(--ray)) }
+#list-presets button:nth-child(8) i { background-image:radial-gradient(ellipse 54% 76%,#32547f 31%,var(--ray) 53%,transparent 86%) }
+#list-presets button:nth-child(9) i { background-image:linear-gradient(90deg,var(--ray),#356eaa 26%,#26394e 50%,#356eaa 74%,var(--ray)) }
+#list-description { color:var(--blue); margin:14px 0 0; font-size:13px }
+#list-study .tab-controls { margin:0 0 12px }
+#list-compare { padding:0 16px; margin-right:auto; border:1px solid var(--line); background:var(--card) }
+#list-kind { grid-template-columns:1fr 1.1fr .8fr }
+#list-samples section { padding:0 15px 4px }
+#list-choice,#list-samples label { display:flex; align-items:center; gap:10px; height:50px; font-size:14px; white-space:pre }
+#list-samples label b { color:var(--blue) }
+#list-samples select {
+  font:inherit; font-weight:550; color:white; background:#111e2c;
+  border:1px solid #405369; border-radius:7px; padding:6px; flex:auto;
+}
+#list-samples section button {
+  position:relative; isolation:isolate; display:grid; width:100%; text-align:left; font-size:13px;
+  border-radius:0; border-top:1px solid var(--line); gap:8px;
+  background:transparent; filter:none; touch-action:pan-y;
+}
+#list-samples .sample-history { grid-template-columns:1.04fr 1fr 1.1fr 16px; height:65px }
+#list-samples .sample-history span:nth-child(3) { text-align:right }
+#list-samples b { font-weight:650 }
+#list-samples small { display:block; font-size:11px; font-weight:450; color:var(--muted); margin-top:4px }
+#list-samples .gain { color:#32e594 }
+#list-samples .loss { color:#ff727a }
+#list-samples svg { width:16px; color:var(--muted) }
+#list-samples .sample-recent { height:44px; grid-template-columns:1fr auto; padding:0 6px; font-size:12px }
+#list-samples .sample-recent small { margin:0 }
+#list-samples .sample-wallet { height:54px; grid-template-columns:24px 1fr 16px; gap:12px }
+#list-samples .sample-wallet svg:first-child { color:var(--blue); width:22px; height:22px }
+#list-samples .row-light {
+  position:absolute; inset:0 -6px; border-radius:9px; overflow:hidden; z-index:-1; pointer-events:none;
+  --feather:linear-gradient(transparent,#0006 8%,#000 22%,#000 78%,#0006 92%,transparent),
+            linear-gradient(90deg,transparent,#000b 4%,#000 9%,#000 91%,#000b 96%,transparent);
+  -webkit-mask-image:var(--feather);
+  -webkit-mask-composite:source-in;
+  mask-image:var(--feather);
+  mask-composite:intersect;
+}
+#list-samples .sample-wallet .row-light { inset:0 }
+#list-samples .row-light.original {
+  z-index:2;
+  --feather:linear-gradient(transparent,#000 23%,#000 77%,transparent);
+}
+.row-light i { position:absolute }
+@media(max-width:900px) {
+  #list-study { display:block; margin:16px auto 0; max-width:620px }
+  #list-presets { gap:6px }
+  #list-presets button { height:57px; gap:6px; font-size:12px; border-radius:9px }
+  #list-presets i { height:10px; width:62% }
+  #list-presets small { font-size:11px; margin-right:4px }
+  #list-description { font-size:12px; margin:10px 2px 12px; min-height:2.9em }
+  #list-study .tab-controls { margin-bottom:9px }
+  #list-samples #list-choice, #list-samples label { height:44px; font-size:13px }
+}
+@media(max-width:369px) {
+  #list-kind button { font-size:11px }
+  #list-presets button { font-size:11px }
+  #list-samples section { padding-inline:10px }
+  #list-samples .sample-history { grid-template-columns:1fr 1fr 1.15fr 16px; font-size:11px; gap:4px; height:60px }
+  #list-samples small { font-size:10px }
+}

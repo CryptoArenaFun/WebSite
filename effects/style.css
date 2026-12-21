@@ -312,7 +312,7 @@ section:has(.pick[aria-pressed=true]) { border-color:#4b9dff }
 }
 
 .lab-heading { display:flex; flex-wrap:wrap; align-items:center; justify-content:space-between; gap:10px }
-#category { grid-template-columns:1fr 1fr; min-width:194px }
+#category { min-width:265px }
 #category button { height:32px }
 #tab-study { max-width:620px; margin:30px auto }
 #tab-presets { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:10px }
@@ -335,9 +335,9 @@ section:has(.pick[aria-pressed=true]) { border-color:#4b9dff }
 .tab-controls { margin-top:16px }
 #tab-name { flex:auto; font-size:14px; white-space:pre }
 .tab-controls button { height:40px; font-size:13px }
-#tab-speed { width:60px; background:var(--card); border:1px solid var(--line) }
-#tab-speed[aria-pressed=true] { border-color:var(--blue); color:var(--blue) }
-#tab-replay { background:var(--accent); color:white; padding:0 15px }
+#tab-speed,#list-speed { width:60px; background:var(--card); border:1px solid var(--line) }
+#tab-speed[aria-pressed=true],#list-speed[aria-pressed=true] { border-color:var(--blue); color:var(--blue) }
+#tab-replay,#list-replay { background:var(--accent); color:white; padding:0 15px }
 #account-demo { padding:20px; touch-action:pan-y; user-select:none; -webkit-user-select:none; cursor:grab }
 #account-demo:active { cursor:grabbing }
 #demo-tabs { position:relative; display:flex; margin-top:12px; border-bottom:1px solid var(--line) }
@@ -352,7 +352,7 @@ section:has(.pick[aria-pressed=true]) { border-color:#4b9dff }
 #tab-pages .positive { color:#32e594 }
 #tab-description { color:var(--blue); margin:14px 2px 0; font-size:13px }
 @media(max-width:760px) {
-  #category { min-width:146px; padding:3px }
+  #category { min-width:187px; padding:3px }
   #category button { height:31px }
   #tab-study { margin-top:18px }
   #tab-presets { gap:7px }
@@ -370,7 +370,8 @@ section:has(.pick[aria-pressed=true]) { border-color:#4b9dff }
 }
 @media(max-width:369px) {
   .lab-heading h1 { font-size:20px }
-  #category { min-width:135px }
+  #category { min-width:165px }
+  #category button { font-size:11px }
   #tab-presets button,#demo-tabs button { font-size:11px }
   #tab-pages b { font-size:13px }
   #tab-pages [role=tabpanel]>div+div { padding-left:7px }
