@@ -45,7 +45,9 @@ export function listInput(main,activate){
     if(!e.isPrimary||e.button!==0)return
     const button=e.target.closest('button[data-a]')
     if(button){
-      if(readable.test(button.dataset.a)){
+      // Freeze feed re-renders during any button press. Replay across
+      // pane transitions remains restricted to read-only navigation.
+      if(!button.closest('.tabs,.account-nav nav')){
         clearTimeout(releaseTimer)
         held=button
       }

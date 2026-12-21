@@ -814,7 +814,7 @@ export function mount({logo,css,openWallet,qr,shouldDismiss,afterTap=(_,show)=>s
     if(claimInFlight)claimOffline()
     else entry.update()
   })
-  function action(a){
+  function action(a,button){
     const [key,arg,val]=a.split(':')
     if(key.startsWith('practice')&&key!=='practiceAccount')return entry.handle(key)
     if(Object.hasOwn(pages,key))return nav(key,arg)
@@ -876,14 +876,31 @@ export function mount({logo,css,openWallet,qr,shouldDismiss,afterTap=(_,show)=>s
         qr(invite).then(url=>{const img=new Image();img.src=url;img.alt='Invitation QR code';box.replaceChildren(img)}).catch(()=>box.textContent='QR unavailable. Use the link below.')
         return
       }
-      case 'device':
+      case 'device':{
         if(!navigator.share)return sheet('Share unavailable',inside(invite)+primary('copy:link','Copy link'))
-        return navigator.share({title:'CryptoArena preview',url:invite}).then(()=>close()).catch(e=>{if(e.name!=='AbortError')action('copy:link')})
+        const token=step
+        return navigator.share({title:'CryptoArena preview',url:invite}).then(()=>{
+          if(step===token)close()
+        }).catch(e=>{if(step===token&&e.name!=='AbortError')action('copy:link',button)})
+      }
       case 'copy':{
         const text=arg==='link'?invite:arg==='person'?p.address:wallet()
-        const fallback=()=>sheet('Copy manually',inside('<span class="address">'+esc(text)+'</span>')+tag('Select and copy the text above.'))
-        if(!navigator.clipboard)return fallback()
-        return navigator.clipboard.writeText(text).then(()=>{close();toast(arg==='link'?'Link copied':'Address copied')}).catch(fallback)
+        const token=step
+        // Start the write in the original activation. Only the UI waits
+        // for the ink, including denied access and unsupported browsers.
+        async function write(){
+          try{await navigator.clipboard.writeText(text);return true}
+          catch{return false}
+        }
+        const copied=write()
+        const finishCopy=async()=>{
+          const ok=await copied
+          if(token!==step||button?.isConnected===false)return
+          if(!ok)return sheet('Copy manually',inside('<span class="address">'+esc(text)+'</span>')+tag('Select and copy the text above.'))
+          if(dialog.open)close()
+          toast(arg==='link'?'Link copied':'Address copied')
+        }
+        return button?afterTap(button,finishCopy):finishCopy()
       }
       case 'consent':return sheet('Referral invitation',row('Invited by',me)+row('Your wallet','Sample guest')+inside('The link remains pending until your first eligible round. A confirmed relationship may be public on-chain. The inviter may earn a share of the fee.')+primary('accept','Accept sample invite')+btn('decline','Continue without a referral')+act('existing','Already registered?'))
       case 'existing':return sheet('Existing referral',tag('An existing referral cannot be replaced by opening a new link.')+btn('close','Continue'))
@@ -946,7 +963,7 @@ export function mount({logo,css,openWallet,qr,shouldDismiss,afterTap=(_,show)=>s
     // Preserve user activation for native APIs and immediate cancellation
     // of pending requests. Let ordinary sheet actions paint before dismissal.
     if((key==='close'&&(entry.active||claimInFlight||b.closest?.('.heading')))||
-      ['copy','device'].includes(key)||
+      key==='copy'||(key==='device'&&navigator.share)||
       (!dialog.open&&['native','connect'].includes(key)))
       return action(a,b)
     // Opening the connected account replaces the header. Let its ink paint first.

@@ -16,19 +16,22 @@
   background:#85beff;
   inset:calc(-1 * var(--above)) calc(-1 * var(--right)) calc(-1 * var(--below)) calc(-1 * var(--left));
   --end:calc(100% - var(--right));
-  --base:calc(100% - var(--below));
-  clip-path:polygon(0 0,var(--left) 0,var(--left) var(--above),var(--end) var(--above),
+  --base:calc(100% - var(--lower));
+  clip-path:polygon(0 0,var(--left) 0,var(--left) var(--upper),var(--end) var(--upper),
     var(--end) 0,100% 0,100% 100%,var(--end) 100%,var(--end) var(--base),
     var(--left) var(--base),var(--left) 100%,0 100%);
+  --start-rim:#0003,#0006 1px,#000b 2px,#000e 3px,#000 4px;
   --end-rim:#000 calc(100% - 4px),#000e calc(100% - 3px),#000b calc(100% - 2px),#0006 calc(100% - 1px),#0003;
-  --sides:linear-gradient(to right,#0003,#0006 1px,#000b 2px,#000e 3px,#000 4px,var(--end-rim));
+  --sides:linear-gradient(to right,var(--start-rim),var(--end-rim));
   --feather:var(--sides);
   -webkit-mask-image:var(--feather);
   mask-image:var(--feather);
   animation:row-wash 260ms linear both;
 }
-.list-light.soft-end {
-  --feather:linear-gradient(to bottom,var(--end-rim)),var(--sides);
+.list-light.soft-start { --start:var(--start-rim) }
+.list-light.soft-end { --finish:var(--end-rim) }
+.list-light:is(.soft-start,.soft-end) {
+  --feather:linear-gradient(to bottom,var(--start,#000),var(--finish,#000)),var(--sides);
   -webkit-mask-composite:source-in,source-over;
   mask-composite:intersect;
 }
@@ -40,11 +43,12 @@
   100% { opacity:0 }
 }
 @media (prefers-reduced-motion:reduce) {
-  [data-list-press] { background-color:#b7d9ff30 !important }
-  .list-light { display:none }
+  .list-light { animation:none;background:#b7d9ff30 }
 }
 
 /* Show the full spread before a sheet can replace its contents at 135ms. */
+[data-a^="copy:"] > .ink::before,
+#root .rr>small button > .wave::before,
 dialog :is(button,a) > .ink::before,
 #root :is(dialog,.dialog,.percent-picker) button > .wave::before {
   animation-duration:115ms;
