@@ -6,8 +6,48 @@ const tabs='.tabs,.tab-button,.account-nav nav,.wa-tabs,[role="tab"],[role="tabl
 const rows='.line,button.row.full,label.row,button[data-a^="set:"],.rr-list button:has([data-tone]),.rr-strip button,.wa-row'
 const presses=new WeakMap()
 
-// Account tables use bottom borders on mobile and top borders on desktop.
-// Measure only touching rules. Never borrow space from a neighbouring tile.
+// A row can end at its own border, a separate rule, the midpoint of a
+// gap, or the inside edge of its list. Measure the rendered layout so grid
+// gaps, collapsed margins and desktop-only separators follow the same rule.
+function washEdge(button,rect,frame,top){
+  // The three recent-round tiles are side by side, not vertical neighbours.
+  if(frame?.matches('.rr-strip'))return {extent:0,stroke:0}
+  const side=top?'top':'bottom', opposite=top?'bottom':'top'
+  const own=top?'borderTopWidth':'borderBottomWidth'
+  const facing=top?'borderBottomWidth':'borderTopWidth'
+  const step=top?'previousElementSibling':'nextElementSibling'
+  const distance=y=>Math.max(0,top?rect.top-y:y-rect.bottom)
+  const border=parseFloat(getComputedStyle(button)[own])
+  if(border)return {extent:border,stroke:border}
+  for(let node=button;node&&node!==frame;node=node.parentElement){
+    for(let peer=node[step];peer;peer=peer[step]){
+      const style=getComputedStyle(peer)
+      const bounds=peer.getBoundingClientRect()
+      if(!bounds.height||style.visibility!=='visible'||peer.matches('.list-light'))continue
+      if(peer.matches('hr'))return {extent:distance(bounds[side]),stroke:bounds.height}
+      const gap=distance(bounds[opposite])
+      // A neighbouring row or date header can own the shared separator.
+      // A normal button's outline is not a list separator.
+      const stroke=peer.matches('.line,.row.full,.mini,.show-more,.rr-list button')
+        ?parseFloat(style[facing]):0
+      return {extent:stroke?gap+stroke:gap/2,stroke}
+    }
+    const parent=node.parentElement
+    if(!parent||!frame)break
+    const style=getComputedStyle(parent)
+    const rule=parseFloat(style[own])
+    if(parent===frame||rule||style.overflowY==='auto'){
+      const gap=distance(parent.getBoundingClientRect()[side])
+      // A group header may have its own rule inside the card. The outer
+      // border itself always stays clear, including the rounded corners.
+      if(rule&&parent!==frame&&style.overflowY!=='auto')return {extent:gap,stroke:rule}
+      const radius=parseFloat(top?style.borderTopLeftRadius:style.borderBottomLeftRadius)
+      return {extent:Math.max(0,gap-rule),stroke:0,radius:Math.max(0,radius-rule)}
+    }
+  }
+  return {extent:0,stroke:0}
+}
+
 function wash(button,state,rect){
   const light=document.createElement('i')
   state.ink=light
@@ -15,16 +55,14 @@ function wash(button,state,rect){
   light.setAttribute('aria-hidden','true')
   const feed=button.closest('#results')
   const scrolling=feed&&getComputedStyle(feed).overflowY==='auto'
-  const box=scrolling?feed.parentElement:button.closest('.card,.rr-list,.sheet-content,.grouped-rows')
+  const frame=button.closest('.card,.rr-list,.sheet-content,.grouped-rows,.wa-list,.wa-installed,.rr-strip')
+  const box=scrolling?feed.parentElement:frame
   const style=getComputedStyle(button)
-  function rule(side,adjacent,other){
-    const border=parseFloat(style['border'+side+'Width'])
-    if(border||!adjacent)return border
-    if(Math.abs(rect[side.toLowerCase()]-adjacent.getBoundingClientRect()[other.toLowerCase()])>.5)return 0
-    return parseFloat(getComputedStyle(adjacent)['border'+other+'Width'])
-  }
-  const above=rule('Top',button.previousElementSibling,'Bottom')
-  const below=rule('Bottom',button.nextElementSibling,'Top')
+  const upper=washEdge(button,rect,frame,true)
+  const lower=washEdge(button,rect,frame,false)
+  const above=upper.extent,below=lower.extent
+  const startRadius=(upper.radius||0)+'px',endRadius=(lower.radius||0)+'px'
+  light.style.borderRadius=[startRadius,startRadius,endRadius,endRadius].join(' ')
   let left=0,right=0
   if(box&&!button.closest('.rr-strip,.wa-list,.wa-installed')){
     const bounds=box.getBoundingClientRect()
@@ -44,9 +82,10 @@ function wash(button,state,rect){
       feed.addEventListener('scroll',()=>light.remove(),{once:true,signal:state.controller.signal})
     }
   }
-  for(const [key,value] of Object.entries({above,below,left,right}))
+  for(const [key,value] of Object.entries({above,below,left,right,upper:upper.stroke,lower:lower.stroke}))
     light.style.setProperty('--'+key,value+'px')
-  if(!below)light.classList.add('soft-end')
+  if(!upper.stroke)light.classList.add('soft-start')
+  if(!lower.stroke)light.classList.add('soft-end')
   const host=scrolling?box:button
   host.append(light)
 }
@@ -78,8 +117,8 @@ export function paint(button,event,panel){
       presses.delete(button)
     }
   },row&&!quiet?280:140)
-  if(quiet)return
   if(row)return wash(button,state,rect)
+  if(quiet)return
 
   // A second tap can land during the scale transition of the previous tap.
   const w=button.clientWidth,h=button.clientHeight
@@ -98,7 +137,7 @@ export function paint(button,event,panel){
   ink.style.setProperty('--top',y-diameter/2+'px')
   button.append(ink)
 
-  if(button.closest('dialog,.dialog,.percent-picker')){
+  if(button.closest('dialog,.dialog,.percent-picker')||button.matches('[data-a^="copy:"],.rr>small button')){
     ink.animate([{opacity:.5},{opacity:.46,offset:.4},{opacity:0}],
       {duration:230,fill:'both'})
   }else if(panel){
