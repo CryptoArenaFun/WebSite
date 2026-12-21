@@ -56,6 +56,7 @@
   .account-rounds .history-panel,.page-body .stack>#results,.page-body .history-panel>#results{
     flex:1 0 7rem;min-height:7rem
   }
+  .page-body :is(.history-panel,.stack):has(>#results){position:relative;isolation:isolate}
   .page-body #results{scrollbar-gutter:stable;grid-auto-rows:max-content;overflow-anchor:none}
   .account-rounds .history-panel{min-height:12rem}
   .account-nav {

@@ -16,6 +16,15 @@ import './list-feedback.css'
 import listCss from './list-feedback.css?inline'
 
 feedback(document)
+// The shared picker unmounts immediately. Hold only its ordinary Close
+// while the picker is idle. Never defer cancellation of a pending request.
+document.addEventListener('click',event=>{
+  const button=event.target.closest?.('.wa-close')
+  const picker=button?.parentElement?.querySelector('.wa-tabs')
+  if(!picker||!event.isTrusted||event.defaultPrevented||!button.hasAttribute('data-pressed'))return
+  event.stopPropagation()
+  afterTap(button,()=>{if(picker.isConnected)button.click()})
+},true)
 const panel = mount({
   css: css + mobileCss + desktopCss + listCss, shouldDismiss, afterTap, logo: __INLINE_ICONS__.CryptoArenaLogo,
   openWallet: () => document.querySelector('#root .header .connect').click(),

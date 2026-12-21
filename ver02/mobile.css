@@ -22,3 +22,13 @@
 @media (prefers-reduced-motion:reduce) {
   header .wallet-chip[data-pressed]{background:#263e56;border-color:#629ede}
 }
+
+/* Scale the label independently of the hit area and underline. */
+.tab-label { display:inline-block;pointer-events:none }
+.on .tab-label { transform:scale(1.08) }
+.account-nav .tab-label { transform-origin:left }
+.account-nav nav .on { background:transparent;isolation:isolate }
+.tab-marker {
+  position:absolute;inset:0;pointer-events:none;z-index:-1;
+  background:#193759;border-radius:inherit
+}
