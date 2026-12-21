@@ -32,3 +32,7 @@
   position:absolute;inset:0;pointer-events:none;z-index:-1;
   background:#193759;border-radius:inherit
 }
+
+/* Status messages must not intercept taps or cover the Arena action. */
+.toast { pointer-events:none }
+:host([data-arena]) .toast { bottom:calc(var(--dock-height) + 6px) }
