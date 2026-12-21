@@ -28,7 +28,8 @@
 #list-study .tab-controls { margin:0 0 12px }
 #list-compare { padding:0 16px; margin-right:auto; border:1px solid var(--line); background:var(--card) }
 #list-kind { grid-template-columns:1fr 1.1fr .8fr }
-#list-samples section { padding:0 15px 4px }
+#list-samples section { --gutter:15px; padding:0; overflow:clip }
+#list-samples section > :is(label,h2) { margin-inline:var(--gutter) }
 #list-choice,#list-samples label { display:flex; align-items:center; gap:10px; height:50px; font-size:14px; white-space:pre }
 #list-samples label b { color:var(--blue) }
 #list-samples select {
@@ -37,27 +38,34 @@
 }
 #list-samples section button {
   position:relative; isolation:isolate; display:grid; width:100%; text-align:left; font-size:13px;
-  border-radius:0; border-top:1px solid var(--line); gap:8px;
+  border-radius:0; border-top:1px solid transparent; gap:8px;
+  padding-inline:var(--gutter); height:var(--row-height);
   background:transparent; filter:none; touch-action:pan-y;
 }
-#list-samples .sample-history { grid-template-columns:1.04fr 1fr 1.1fr 16px; height:65px }
+/* Let the whole row receive taps. Keep text and separators on the existing grid. */
+#list-samples section button::before {
+  content:""; position:absolute; inset:-1px var(--gutter) auto; height:1px; background:var(--line);
+}
+#list-samples section button:last-child { padding-bottom:4px; height:calc(var(--row-height) + 4px) }
+#list-samples section button:focus-visible { outline-offset:-2px }
+#list-samples .sample-history { grid-template-columns:1.04fr 1fr 1.1fr 16px; --row-height:65px }
 #list-samples .sample-history span:nth-child(3) { text-align:right }
 #list-samples b { font-weight:650 }
 #list-samples small { display:block; font-size:11px; font-weight:450; color:var(--muted); margin-top:4px }
 #list-samples .gain { color:#32e594 }
 #list-samples .loss { color:#ff727a }
 #list-samples svg { width:16px; color:var(--muted) }
-#list-samples .sample-recent { height:44px; grid-template-columns:1fr auto; padding:0 6px; font-size:12px }
+#list-samples .sample-recent { --row-height:44px; grid-template-columns:1fr auto; padding-inline:calc(var(--gutter) + 6px); font-size:12px }
 #list-samples .sample-recent small { margin:0 }
-#list-samples .sample-wallet { height:54px; grid-template-columns:24px 1fr 16px; gap:12px }
+#list-samples .sample-wallet { --row-height:54px; grid-template-columns:24px 1fr 16px; gap:12px }
 #list-samples .sample-wallet svg:first-child { color:var(--blue); width:22px; height:22px }
 #list-samples .row-light {
   position:absolute; overflow:hidden; z-index:-1; pointer-events:none;
-  /* A continuous falloff in every direction avoids outlining the row, even
-     when a bright band crosses its edge. Reach zero before the clip. */
-  --falloff:#000 38%, #000000f7 53%, #000c 68%, #0007 81%, #0002 91%, transparent 98%;
-  --feather:radial-gradient(ellipse 75% 50%, var(--falloff)),
-            radial-gradient(ellipse 50% 86%, var(--falloff));
+  /* Keep the middle opaque. Only the outer four CSS pixels soften,
+     independent of device width or row height. */
+  --rim:#0003, #0006 1px, #000b 2px, #000e 3px, #000 4px,
+        #000 calc(100% - 4px), #000e calc(100% - 3px), #000b calc(100% - 2px), #0006 calc(100% - 1px), #0003;
+  --feather:linear-gradient(to bottom,var(--rim)), linear-gradient(to right,var(--rim));
   -webkit-mask-image:var(--feather);
   -webkit-mask-composite:source-in;
   mask-image:var(--feather);
@@ -81,7 +89,7 @@
 @media(max-width:369px) {
   #list-kind button { font-size:11px }
   #list-presets button { font-size:11px }
-  #list-samples section { padding-inline:10px }
-  #list-samples .sample-history { grid-template-columns:1fr 1fr 1.15fr 16px; font-size:11px; gap:4px; height:60px }
+  #list-samples section { --gutter:10px }
+  #list-samples .sample-history { grid-template-columns:1fr 1fr 1.15fr 16px; font-size:11px; gap:4px; --row-height:60px }
   #list-samples small { font-size:10px }
 }

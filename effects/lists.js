@@ -34,11 +34,14 @@ const samples = {
 }
 
 // Animate the light alone. Always remove the previous layers on a repeated tap.
-function illuminate(row, id, { u, v, slow, still, width, h, bleed }) {
+function illuminate(row, id, { u, v, slow, still, width, height, gutter, bottom, wallet }) {
+  // 01 mirrors the original content bounds. All other samples fill the row.
+  const inset = id === 1 ? gutter - (wallet ? 0 : 6) : 0
+  const foot = id === 1 ? bottom : 0
   row.querySelector('.row-light')?.remove()
   const light = document.createElement('i')
   light.className = 'row-light'
-  light.style.inset = '0 ' + (-bleed) + 'px'
+  light.style.inset = '0 ' + inset + 'px ' + foot + 'px'
   light.setAttribute('aria-hidden', 'true')
   row.append(light)
   const duration = presets[id - 1][1] * (slow ? 2 : 1)
@@ -47,8 +50,8 @@ function illuminate(row, id, { u, v, slow, still, width, h, bleed }) {
     setTimeout(() => light.remove(), 140)
     return
   }
-  const w = width + bleed * 2
-  const x = u * width + bleed, y = v * h
+  const w = width - 2 * inset, h = height - foot
+  const x = u * width - inset, y = v * height
   const reach = Math.max(x, w - x)
   const ink = '#85beff'
   const glow = 'radial-gradient(ellipse closest-side,#aedaff,#81bfffac 55%,transparent)'
@@ -67,7 +70,7 @@ function illuminate(row, id, { u, v, slow, still, width, h, bleed }) {
   if (id === 1) {
     light.classList.add('original')
     base = layer('radial-gradient(ellipse closest-side,#cbe4ff,#8dc6ff80 48%,transparent)',
-      Math.max(.6 * width,155) * 2, h * 2.2, x, y,
+      Math.max(.6 * (width - 2 * gutter),155) * 2, h * 2.2, x, y,
       [[0,.06,.4],[.27,.19,.82],[.64,.08],[1,0,1.15]])
   } else {
     // All new styles have a full-width base so an edge tap still lights the far side.
@@ -134,9 +137,11 @@ export function listPreview(params, render) {
     // Both samples have the same geometry. Read it once before inserting
     // either light, so A/B playback never forces a second layout.
     const row = b.querySelectorAll('button')[index]
+    const css = getComputedStyle(row)
     const tap = {
       u: x, v: y, slow: half, still: reduced,
-      width: row.clientWidth, h: row.clientHeight, bleed: kind === 'wallet' ? 0 : 6,
+      width: row.clientWidth, height: row.clientHeight, wallet: kind === 'wallet',
+      gutter: parseFloat(css.getPropertyValue('--gutter')), bottom: parseFloat(css.paddingBottom),
     }
     if (paired) illuminate(a.querySelectorAll('button')[index], other, tap)
     illuminate(row, selected, tap)
