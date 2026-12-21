@@ -1,5 +1,14 @@
 import {swipeIntent} from '../ver01/gestures.js'
 
+// A small finger shift can still produce a native tap. Use the same threshold
+// for row activation, press feedback and pager direction lock. Actual scrolling
+// and pointer cancellation always take precedence.
+export function gestureIntent(e,start){
+  const x=e.clientX-start.x,y=e.clientY-start.y
+  if(e.pointerType==='touch'&&Math.hypot(x,y)<12)return 'pending'
+  return swipeIntent(x,y)
+}
+
 // Same two light profiles as option 01 in /effects/. The Arena and the
 // account shadow root keep their existing button styles and clip radii.
 const tabs='.tabs,.tab-button,.account-nav nav,.wa-tabs,[role="tab"],[role="tablist"]'
@@ -82,11 +91,11 @@ function rowLayout(button,rect){
 // in the padding with the same bounds as the destination's native button.
 export function containsRowPoint(button,x,y){
   const rect=button.getBoundingClientRect()
-  if(x<rect.left||x>=rect.right)return false
-  if(y>=rect.top&&y<rect.bottom)return true
+  if(x>=rect.left&&x<rect.right&&y>=rect.top&&y<rect.bottom)return true
   if(!rect.height||!button.matches?.(accountRows))return false
-  const {upper,lower}=rowBounds(button,rect)
-  return y>=rect.top-upper.extent+upper.stroke&&y<rect.bottom+lower.extent-lower.stroke
+  const {upper,lower,left,right,scrolling}=rowLayout(button,rect)
+  return x>=rect.left-(scrolling?0:left)&&x<rect.right+(scrolling?0:right)&&
+    y>=rect.top-upper.extent+upper.stroke&&y<rect.bottom+lower.extent-lower.stroke
 }
 
 function observeRows(root){
@@ -97,14 +106,16 @@ function observeRows(root){
     for(const {target:button} of entries){
       const rect=button.getBoundingClientRect()
       if(!button.isConnected||!rect.height)continue
-      const {upper,lower}=rowBounds(button,rect)
+      const {upper,lower,left,right,scrolling}=rowLayout(button,rect)
       const style=getComputedStyle(button)
       const top=upper.extent-upper.stroke,bottom=lower.extent-lower.stroke
       const shift=(bottom-top+parseFloat(style.paddingBottom)-parseFloat(style.paddingTop))/2
-      changes.push({button,top,bottom,shift})
+      // The desktop scrollport owns its gutters and scrollbar.
+      const inset=[top,scrolling?0:right,bottom,scrolling?0:left].map(n=>-n+'px').join(' ')
+      changes.push({button,inset,shift})
     }
-    for(const {button,top,bottom,shift} of changes){
-      button.style.setProperty('--row-hit',-top+'px 0 '+(-bottom)+'px')
+    for(const {button,inset,shift} of changes){
+      button.style.setProperty('--row-hit',inset)
       button.style.setProperty('--row-shift',shift+'px')
     }
   })
@@ -254,7 +265,7 @@ export function feedback(root){
     }
   },{capture:true,passive:true})
   const check=e=>{
-    if(track?.id===e.pointerId&&swipeIntent(e.clientX-track.x,e.clientY-track.y)!=='pending')cancel()
+    if(track?.id===e.pointerId&&gestureIntent(e,track)!=='pending')cancel()
   }
   const scrolled=e=>{
     if(!track||track.released)return
