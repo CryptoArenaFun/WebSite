@@ -14,6 +14,7 @@ export function gestureIntent(e,start){
 const tabs='.tabs,.tab-button,.account-nav nav,.wa-tabs,[role="tab"],[role="tablist"]'
 const accountRows='button.line,button.row.full,label.row,button[data-a^="set:"]'
 const rows=accountRows+',.rr-list button:has([data-tone]),.rr-strip button,.wa-row'
+const closeLabels='dialog>.heading>[data-a="close"],.rr-sheet header button[aria-label="Close"],.wa-close,.dialog .close,.amount-close'
 const presses=new WeakMap()
 
 // A row can end at its own border, a separate rule, the midpoint of a
@@ -38,7 +39,7 @@ function washEdge(button,rect,frame,top){
       const gap=distance(bounds[opposite])
       // A neighbouring row or date header can own the shared separator.
       // A normal button's outline is not a list separator.
-      const stroke=peer.matches('.line,.row.full,.mini,.show-more,.rr-list button')
+      const stroke=peer.matches('.line,.row.full,.mini,.show-more,.rr-list button,.wa-more')
         ?parseFloat(style[facing]):0
       return {extent:stroke?gap+stroke:gap/2,stroke}
     }
@@ -74,6 +75,14 @@ function rowLayout(button,rect){
   const feed=button.closest('#results')
   const scrolling=feed&&getComputedStyle(feed).overflowY==='auto'
   const box=scrolling?feed.parentElement:frame
+  // The desktop list has a borderless inner card. Its first separator
+  // belongs to the scrollport, not to the row or that inner card.
+  if(scrolling&&!upper.stroke&&frame?.parentElement===feed&&frame===feed.firstElementChild&&
+     button===frame.firstElementChild){
+    const stroke=parseFloat(getComputedStyle(feed).borderTopWidth)
+    upper.extent+=stroke
+    upper.stroke=stroke
+  }
   const above=upper.extent,below=lower.extent
   let left=0,right=0
   if(box&&!button.closest('.rr-strip,.wa-list,.wa-installed')){
@@ -152,10 +161,9 @@ function wash(button,state,rect){
   if(scrolling){
     const bounds=box.getBoundingClientRect()
     const style=getComputedStyle(button)
-    // A desktop scrollport clips both gutters. Paint behind the transparent
-    // feed, clipped vertically to visible rows, without moving the scrollbar.
+    // Include both gutters and the separator, clipped to the scrollport.
     const viewport=feed.getBoundingClientRect()
-    const top=Math.max(viewport.top,rect.top+button.clientTop-above)
+    const top=Math.max(viewport.top,rect.top+parseFloat(style.borderTopWidth)-above)
     const bottom=Math.min(viewport.bottom,rect.bottom-parseFloat(style.borderBottomWidth)+below)
     Object.assign(light.style,{inset:(top-bounds.top-box.clientTop)+'px 0 auto',height:(bottom-top)+'px'})
     state.controller=new AbortController()
@@ -195,7 +203,8 @@ export function paint(button,event,panel){
     }
   },row&&!quiet?280:140)
   if(row)return wash(button,state,rect)
-  if(quiet)return
+  // Keep the existing dismissal timing, including immediate cancellation.
+  if(quiet||button.matches(closeLabels))return
 
   // A second tap can land during the scale transition of the previous tap.
   const w=button.clientWidth,h=button.clientHeight
@@ -258,7 +267,7 @@ export function feedback(root){
         scroll.set(node,[node.scrollLeft,node.scrollTop])
     }
     track={id:e.pointerId,x:e.clientX,y:e.clientY,button,scroll}
-    if(button.matches('button.wa-row,a.wa-row[href],.wa-close,.wa-disconnect,a.btn[target="_blank"],[data-a="device"]')&&
+    if(button.matches('button.wa-row,a.wa-row[href],.wa-disconnect,a.btn[target="_blank"],[data-a="device"]')&&
        !document.documentElement.hasAttribute('data-still')){
       track.contact=button
       button.setAttribute('data-contact','')

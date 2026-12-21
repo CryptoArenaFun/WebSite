@@ -1,0 +1,146 @@
+#category.tabs { grid-template-columns:repeat(3,1fr) 1.24fr; width:380px }
+#message-study { display:grid; grid-template-columns:1fr 1.14fr; gap:36px; margin-top:26px }
+#message-study > div { min-width:0 }
+#message-presets { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:10px }
+#message-presets button {
+  height:118px; flex-direction:column; gap:12px; border-radius:12px;
+  background:var(--card); border:1px solid var(--line); font-size:14px
+}
+#message-presets button[aria-pressed=true] { border-color:#579eff; background:#152e4e }
+#message-presets small { color:var(--blue); font-size:12px; margin-right:5px; font-variant-numeric:tabular-nums }
+#message-presets i {
+  position:relative; width:80px; height:48px; background:#0e1926;
+  border-radius:6px; border:1px solid #35485e; display:grid; place-items:center
+}
+#message-presets em {
+  position:relative; width:58px; height:26px; border:1px solid #547195;
+  background:#24384e; border-radius:4px; box-shadow:0 2px 9px #0005
+}
+#message-presets em::before,#message-presets em::after {
+  content:""; position:absolute; left:5px; top:6px; width:23px; height:3px; border-radius:4px; background:#b9d7f9
+}
+#message-presets em::after { top:14px; width:42px; height:2px; background:#6787a9 }
+#message-presets button:nth-child(2) em { width:42px; height:34px; border-radius:7px }
+#message-presets button:nth-child(n+2) em::before { width:8px; height:8px; border-radius:50%; top:5px; background:#51e6b5 }
+#message-presets button:nth-child(2) em::before { top:6px; left:15px; width:10px; height:10px }
+#message-presets button:nth-child(2) em::after { top:22px; left:6px; width:28px; background:#b9d7f9 }
+#message-presets button:nth-child(n+3) em { height:20px; border-radius:6px }
+#message-presets button:nth-child(n+3) em::after { width:31px; left:18px; top:8px; height:3px; background:#b9d7f9 }
+#message-presets button:nth-child(4) em { align-self:start; margin-top:4px; width:68px; border-bottom-color:#55edbd }
+#message-presets button:nth-child(5) em { align-self:end; margin-bottom:4px; border-radius:16px }
+#message-presets button:nth-child(6) em { top:-6px; background:#193b3b; border-color:#337b73 }
+#message-presets button:nth-child(6) i::after {
+  content:""; position:absolute; top:23px; border:5px solid transparent; border-top-color:#337b73
+}
+#message-kind { margin-top:16px }
+#message-study .tab-controls { margin:0 0 12px }
+#message-name { flex:auto; white-space:pre }
+#message-speed { width:56px; background:var(--card); border:1px solid var(--line) }
+#message-speed[aria-pressed=true] { border-color:var(--blue); color:var(--blue) }
+#message-play { background:#126af8; padding:0 14px; color:white; font-weight:600 }
+#message-description { margin:12px 2px 0; color:var(--blue); font-size:13px }
+#message-scene {
+  position:relative; display:grid; align-items:center; padding:14px;
+  height:265px; border:1px solid var(--line); background:#101a25; border-radius:14px;
+  overflow:hidden; user-select:none
+}
+.message-sample { padding:18px 14px; background:var(--card); border:1px solid #344354; border-radius:11px; min-width:0 }
+.message-sample .row { font-size:15px; gap:2px }
+.message-sample .row span { color:var(--blue); font-size:12px }
+.message-sample code {
+  display:block; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; font-size:13px;
+  background:#121d28; border-radius:7px; border:1px solid #344354; padding:12px 10px; margin:14px 0 10px
+}
+.sample-actions { display:grid; grid-template-columns:1fr 1fr; gap:10px; font-size:13px; font-weight:600 }
+.sample-actions span { text-align:center; padding:12px 0; background:#1b2835; border:1px solid #354759; border-radius:7px }
+.sample-actions span:first-child { background:#0864ff; border-color:transparent }
+#message-preview,#message-live { display:grid; place-items:center; inset:0; pointer-events:none; padding:14px }
+#message-preview { position:absolute; background:#080f1c47 }
+#message-live { position:fixed; z-index:12; padding:20px 14px; padding-top:max(20px,env(safe-area-inset-top)) }
+#message-live:empty { display:none }
+#message-modal {
+  padding:0; background:none; border:none; overflow:visible; width:min(87vw,404px);
+  max-width:none; color:var(--text); margin:auto
+}
+#message-modal::backdrop,#message-preview[data-style="01"] { background:#0009 }
+:is(#message-modal,#message-preview,#message-live) { --tone:#48e4ae; --tint:#1d443f }
+:is(#message-modal,#message-preview,#message-live)[data-kind=update] { --tone:#84bcff; --tint:#1f3a5a }
+:is(#message-modal,#message-preview,#message-live)[data-kind=error] { --tone:#ff899b; --tint:#4c2b39 }
+.message-card {
+  background:#17222e; border:1px solid #364453; box-shadow:0 8px 26px #0007;
+  border-radius:13px; padding:15px; gap:12px; display:flex; align-items:center; width:min(100%,358px)
+}
+.message-card b { display:block; font-size:15px; line-height:1.35; letter-spacing:-.25px }
+.message-card p { color:#c1cfdf; margin:5px 0 0; font-size:13px; line-height:1.5 }
+.message-card i {
+  display:grid; place-items:center; width:34px; height:34px; flex:none;
+  color:var(--tone); background:var(--tint); border-radius:50%
+}
+.message-card svg { stroke-width:2.4; width:19px; height:19px }
+[data-style="01"] .message-card {
+  width:min(100%,404px); border-radius:10px; padding:20px; display:block; position:relative;
+  box-shadow:0 7px 27px #eef2f733
+}
+[data-style="01"] .message-card b { padding-right:52px; font-size:16px; line-height:24px }
+[data-style="01"] .message-card p { margin-top:16px; color:#eef2f7 }
+[data-style="01"] .message-card :is(button,span) {
+  position:absolute; top:10px; right:14px; display:grid; place-items:center; min-width:48px; height:44px;
+  color:var(--blue); font-size:13px; font-weight:600
+}
+[data-style="01"] .message-card button:active { font-size:14px; filter:none; background:none }
+[data-style="02"]:is(#message-preview,#message-live) { background:#02081387 }
+[data-style="02"] .message-card {
+  flex-direction:column; width:min(100%,268px); padding:22px; text-align:center;
+  border-radius:20px; background:radial-gradient(ellipse at 50% 0,var(--tint),#162330 72%)
+}
+[data-style="02"] .message-card i { width:46px; height:46px; box-shadow:0 0 0 1px var(--tone),0 0 0 7px #ffffff08 }
+[data-style="02"] .message-card b { font-size:17px }
+[data-style="02"] .message-card svg { width:26px; height:26px }
+[data-style="03"] .message-card { width:auto; background:#16283de8; border-color:#6985a477; backdrop-filter:blur(16px); padding:12px 20px 12px 13px }
+[data-style="04"] .message-card { align-self:start; position:relative; overflow:hidden; border-radius:12px }
+[data-style="04"] .message-card::before {
+  content:""; position:absolute; bottom:0; left:0; width:100%; height:2px;
+  background:var(--tone); transform-origin:left
+}
+#message-preview[data-style="04"] .message-card::before { width:68% }
+body:not(.still) #message-live[data-style="04"] .message-card::before { animation:message-time var(--time) linear forwards }
+@keyframes message-time { to { transform:scaleX(0) } }
+[data-style="05"] .message-card { align-self:end; width:auto; border-radius:50px; border-color:#52657a; padding:10px 18px 10px 12px; gap:8px }
+#message-live[data-style="05"] { padding-bottom:calc(76px + env(safe-area-inset-bottom)) }
+[data-style="05"] .message-card i { width:22px; height:22px; color:#12212c; background:var(--tone) }
+[data-style="06"] .message-card {
+  position:relative; width:auto; border-radius:9px; background:var(--tint); border-color:var(--tone);
+  color:var(--tone); padding:10px 13px; gap:7px
+}
+[data-style="06"] .message-card::after {
+  content:""; position:absolute; width:10px; height:10px; background:inherit; border:solid var(--tone);
+  border-width:0 1px 1px 0; transform:rotate(45deg); bottom:-6px; right:calc(50% - 5px)
+}
+#message-preview[data-style="06"] { justify-items:start; padding-left:clamp(16px,10%,44px) }
+#message-live[data-style="06"] {
+  inset:var(--anchor-y) var(--edge) auto auto; padding:0;
+  transform:translateY(-100%); max-width:calc(100vw - 24px)
+}
+#message-live[data-style="06"] .message-card::after { right:calc(100vw - var(--anchor-x) - var(--edge) - 6px) }
+#message-live[data-style="06"][data-side=below] { transform:none }
+#message-live[data-side=below] .message-card::after { top:-6px; transform:rotate(225deg) }
+[data-style="06"] .message-card i { width:18px; height:18px }
+:is([data-style="03"],[data-style="05"],[data-style="06"]) .message-card p { display:none }
+@media(max-width:760px) {
+  #category.tabs { width:100%; min-width:0 }
+  #category.tabs button { height:35px }
+  #message-study { grid-template-columns:100%; gap:16px; margin-top:14px }
+  #message-presets { gap:7px }
+  #message-presets button { font-size:12px; gap:6px; height:81px }
+  #message-presets small { font-size:11px; margin-right:4px }
+  #message-presets i { transform:scale(.84); margin-block:-3px }
+  #message-kind { margin-top:10px }
+  #message-scene { height:226px; padding:10px }
+  #message-description { font-size:12px; margin-top:9px }
+  #message-study .note { margin-top:10px }
+  .message-sample { padding:15px 11px }
+  .message-card p { font-size:12px }
+}
+#message-scene { cursor:pointer; touch-action:manipulation; -webkit-tap-highlight-color:transparent }
+#message-scene:focus-visible { outline:2px solid var(--blue); outline-offset:2px }
+#message-preview .message-card > span { pointer-events:auto }

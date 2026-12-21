@@ -7,19 +7,18 @@
 }
 #root .wa-row[href][data-list-press] { background:transparent }
 
-/* Wash 03. The center stops at the inside of each divider. Only the
-   gutters extend across the divider's thickness, exactly up to its edge. */
+/* Cover the divider across its full width, including a border owned by
+   the next row. The translucent wash keeps the underlying rule visible. */
+[data-list-press] { z-index:1 }
+#results ~ .list-light { z-index:0 }
+#results:has(~ .list-light) button.line { isolation:auto;z-index:auto }
+#results:has(~ .list-light) button.line > * { position:relative;z-index:1 }
 .list-light {
   position:absolute;
   pointer-events:none;
   z-index:-1;
   background:#85beff;
   inset:calc(-1 * var(--above)) calc(-1 * var(--right)) calc(-1 * var(--below)) calc(-1 * var(--left));
-  --end:calc(100% - var(--right));
-  --base:calc(100% - var(--lower));
-  clip-path:polygon(0 0,var(--left) 0,var(--left) var(--upper),var(--end) var(--upper),
-    var(--end) 0,100% 0,100% 100%,var(--end) 100%,var(--end) var(--base),
-    var(--left) var(--base),var(--left) 100%,0 100%);
   --start-rim:#0003,#0006 1px,#000b 2px,#000e 3px,#000 4px;
   --end-rim:#000 calc(100% - 4px),#000e calc(100% - 3px),#000b calc(100% - 2px),#0006 calc(100% - 1px),#0003;
   --sides:linear-gradient(to right,var(--start-rim),var(--end-rim));
@@ -68,4 +67,16 @@ dialog :is(button,a) > .ink::before,
 /* The native picker or external app may take over before click can paint. */
 #root .wa [data-contact],dialog [data-contact] {
   background-image:linear-gradient(to right,#85beff12,#85beff47 4px,#85beff47 calc(100% - 4px),#85beff12);
+}
+
+/* Only the Close label grows. Its hit box and the heading stay fixed.
+   Footer actions such as Done and Cancel keep their own button feedback. */
+:is(dialog>.heading>[data-a="close"],#root .rr-sheet header button[aria-label="Close"],
+    #root .wa .wa-close,#root .dialog .close,#root .percent-picker .amount-close):is(:active,[data-pressed]) {
+  font-size:14px;
+  padding-inline:0;
+  transform:none !important;
+  filter:none !important;
+  transition:none;
+  background:transparent;
 }

@@ -25,6 +25,7 @@
         <button id="button-lab" aria-pressed="true">Buttons</button>
         <button id="list-lab" aria-pressed="false">Lists</button>
         <button id="tab-lab" aria-pressed="false">Tabs</button>
+        <button id="message-lab" aria-pressed="false">Messages</button>
       </div>
     </div>
     <p id="intro">Tap near the center, then try a corner.</p>
@@ -165,6 +166,35 @@
       <p id="tab-description" aria-live="polite"></p>
       <p class="note">Sample data · Copy link to share your choice.</p>
     </div>
+    <div id="message-study" hidden>
+      <div>
+        <div id="message-presets" role="group" aria-label="Message style"></div>
+        <div class="tabs" id="message-kind" role="group" aria-label="Sample message">
+          <button data-kind="copy">Link copied</button>
+          <button data-kind="update">Updated</button>
+          <button data-kind="error">Error</button>
+        </div>
+      </div>
+      <div class="message-demo">
+        <div class="row tab-controls">
+          <strong id="message-name"></strong>
+          <button id="message-speed" aria-label="Half speed" aria-pressed="false">1×</button>
+          <button id="message-play"><svg viewBox="0 0 24 24"><path d="M3 11a9 9 0 1 1 2.4 7.1M3 4v7h7"/></svg>Test live</button>
+        </div>
+        <div id="message-scene" role="button" tabindex="0" aria-label="Test selected message">
+          <div class="message-sample">
+            <div class="row"><b>Invite friends</b><span>How it works ›</span></div>
+            <code>cryptoarena.fun/ver02/?ref=CA-KP82X</code>
+            <div class="sample-actions"><span>Copy link</span><span>Share &amp; QR</span></div>
+          </div>
+          <div id="message-preview"></div>
+        </div>
+        <p id="message-description"></p>
+        <p class="note">Sample messages only · Copy link shares this style.</p>
+      </div>
+    </div>
   </main>
+  <dialog id="message-modal" aria-labelledby="message-title" aria-describedby="message-detail"></dialog>
+  <div id="message-live" role="status" aria-atomic="true"></div>
 </body>
 </html>
