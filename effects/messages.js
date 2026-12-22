@@ -13,7 +13,7 @@ const designs = [
   ['Action', 'The message stays until dismissed. Select Error to test the Retry button.'],
   ['Classic', 'The blue notification from the earlier ver02 design.'],
   ['Halo', 'The original Focus style with a larger icon and a dimmed background.'],
-  ['Arena Classic', 'An Arena popup with just the short Classic message. Tap Close or the backdrop to dismiss.']
+  ['Arena Classic', 'Classic with Arena colors and shadow. Disappears automatically after 2.5 seconds.']
 ]
 const messages = {
   copy: ['Link copied', 'Your invitation link is ready to share.', 'M5 12.5 9.5 17 19 7'],
@@ -34,12 +34,12 @@ export function messagePreview(params, render) {
   let choice = open ? Math.max(0, designs.findIndex((_, i) => number(i) === params.get('style'))) : 0
   let kind = open && Object.hasOwn(messages, params.get('kind')) ? params.get('kind') : 'copy'
   let still, slow, timer
-  const isArena = () => ['01', '13'].includes(number(choice))
+  const isClassic = style => style === '11' || style === '13'
   const scene = byId('scene')
   const field = scene.querySelector('.sample-link')
   const liveHome = live.parentElement
   const starts = ['scale(.96)', 'none', 'translateY(8px)', 'translateY(-22px)', 'translateY(16px)', 'translateY(6px)',
-    'translateY(-8px) scale(.94)', 'translateX(26px)', 'translateY(4px)', 'translateY(12px)', 'none', 'scale(.9)', 'scale(.96)']
+    'translateY(-8px) scale(.94)', 'translateX(26px)', 'translateY(4px)', 'translateY(12px)', 'none', 'scale(.9)', 'none']
   designs.forEach(([name], i) => {
     const button = document.createElement('button')
     button.innerHTML = '<i aria-hidden="true"><em></em></i><span><small>' + number(i) + '</small>' + name + '</span>'
@@ -63,18 +63,18 @@ export function messagePreview(params, render) {
     target.dataset.style = number(choice)
     target.dataset.kind = sample
     const style = target.dataset.style
-    const times = { '02': focusDuration[sample], '07': 2200, '08': 3200, '09': 2000, '11': 2500, '12': 2000 }
-    const duration = (slow ? 2 : 1) * (times[style] || 2400)
+    const times = { '02': focusDuration[sample], '07': 2200, '08': 3200, '09': 2000, '12': 2000 }
+    const duration = (slow ? 2 : 1) * (isClassic(style) ? 2500 : times[style] || 2400)
     target.style.setProperty('--time', duration + 'ms')
     const icon = '<i aria-hidden="true"><svg viewBox="0 0 24 24"><path d="' + path + '"/></svg></i>'
     const close = target === modal ? '<button autofocus>Close</button>' : '<span>Close</span>'
     const action = sample === 'error' ? 'Retry' : 'Dismiss'
     const control = target === live ? '<button>' + action + '</button>' : '<span>' + action + '</span>'
     const ring = style === '07' ? '<svg class="timer-ring" aria-hidden="true" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10" pathLength="100"/></svg>' : ''
-    target.innerHTML = '<div class="message-card">' + (!isArena() && style !== '11' ? icon : '') +
+    target.innerHTML = '<div class="message-card">' + (choice && !isClassic(style) ? icon : '') +
       '<div><b' + (target === modal ? ' id="message-title"' : '') + '>' + title + '</b>' +
       '<p' + (target === modal ? ' id="message-detail"' : '') + '>' + detail + '</p></div>' +
-      (style === '10' ? control : isArena() ? close : ring) + '</div>'
+      (style === '10' ? control : choice ? ring : close) + '</div>'
     if (target === modal) target.querySelector('button').onclick = () => modal.close()
     if (style === '10' && target === live) {
       const button = target.querySelector('button')
@@ -89,7 +89,7 @@ export function messagePreview(params, render) {
         }
       }
     }
-    if (!still && target.firstChild.animate && style !== '11') {
+    if (!still && target.firstChild.animate && !isClassic(style)) {
       const start = starts[choice]
       target.firstChild.animate([{ opacity: 0, transform: start }, { opacity: 1, transform: 'none' }],
         { duration: (choice === 1 ? 110 : 195) * (slow ? 2 : 1), easing: 'cubic-bezier(.16,1,.3,1)' })
@@ -108,9 +108,7 @@ export function messagePreview(params, render) {
   function replay() {
     clear()
     preview.hidden = true
-    if (isArena()) {
-      if (number(choice) === '13') modal.removeAttribute('aria-describedby')
-      else modal.setAttribute('aria-describedby', 'message-detail')
+    if (!choice) {
       draw(modal)
       modal.showModal()
       modal.querySelector('button').focus({ preventScroll: true })
@@ -126,7 +124,7 @@ export function messagePreview(params, render) {
     if (live.dataset.style === '10') return
     const card = live.firstChild
     timer = setTimeout(() => {
-      if (live.dataset.style === '11' || still || !card.animate) return clear()
+      if (isClassic(live.dataset.style) || still || !card.animate) return clear()
       const fade = card.animate({ opacity: [1, 0] }, { duration: slow ? 290 : 145, fill: 'both' })
       fade.onfinish = () => { if (card.isConnected) clear() }
     }, duration)
@@ -140,7 +138,7 @@ export function messagePreview(params, render) {
   window.addEventListener('scroll', dismissFocus, { passive: true })
   play.onclick = replay
   scene.onclick = event => {
-    if (isArena() && event.target.closest('.message-card > span')) preview.hidden = true
+    if (!choice && event.target.closest('.message-card > span')) preview.hidden = true
     else replay()
   }
   scene.onkeydown = event => {
