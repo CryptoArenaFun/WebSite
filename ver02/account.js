@@ -9,6 +9,11 @@ import {sheetMotion} from '../ver01/gestures.js'
 import {makeSample,example,slot,anchor,sum,time} from '../ver01/sample.js'
 
 const paths = {
+  success:'M5 12.5 9.5 17 19 7',
+  updated:'M4 10a8 8 0 1 1 1 7M4 4v6h6',
+  info:'M12 11v7m0-12v.5',
+  warning:'M12 3 2 20h20L12 3Zm0 6v5m0 3v.1',
+  error:'M12 5v9m0 4v1',
   overview:'M3 3h7v7H3zM14 3h7v7h-7zM3 14h7v7H3zM14 14h7v7h-7z',
   shield:'M12 2l9 3v6q0 7-9 11Q3 18 3 11V5z',
   copy:'M8 8h13v13H8zM15 5V3H3v12h2',
@@ -77,7 +82,7 @@ function readSaved(){
 export function mount({logo,css,openWallet,qr,shouldDismiss,afterTap=(_,show)=>show(),book=createPractice()}){
   const host=document.createElement('div')
   const root=host.attachShadow({mode:'open'})
-  root.innerHTML=`<style>${css}</style><main></main><dialog aria-labelledby="modal-heading"></dialog><div class="toast" role="status" hidden></div>`
+  root.innerHTML=`<style>${css}</style><main></main><dialog aria-labelledby="modal-heading"></dialog><div class="toast halo" role="status" aria-atomic="true" hidden></div>`
   document.body.prepend(host)
   const find=s=>root.querySelector(s), main=find('main'), dialog=find('dialog'), notice=find('.toast')
   const saved=readSaved(), aliases=saved.aliases||{}, prefs=saved.prefs||[true,true,true]
@@ -106,7 +111,7 @@ export function mount({logo,css,openWallet,qr,shouldDismiss,afterTap=(_,show)=>s
   }
   let address='', funds, refresh, mode='guest', page='home', id=128456, user=0, scoped=null, f=fresh(), q='',limit=0
   let inArena=true, session, connectingFromPreview=false
-  let timer, step=0, read=false
+  let step=0, read=false
   const isSample=()=>inArena?book.enabled:mode==='sample'
   const wallet=()=>isSample()?example:address
   const balance=()=>isSample()?(book.ready?num(book.balance()/100):'—'):funds&&funds!=='error'?esc(funds.usdt):'—'
@@ -125,10 +130,24 @@ export function mount({logo,css,openWallet,qr,shouldDismiss,afterTap=(_,show)=>s
   function persist(){
     try{localStorage.setItem(storeKey,JSON.stringify({aliases,prefs}));return true}catch{return false}
   }
-  function toast(s){
-    clearTimeout(timer);notice.textContent=s;notice.hidden=false
-    timer=setTimeout(()=>notice.hidden=true,2500)
+  // The Halo preview is a passive status layer. Never capture the next tap.
+  let haloTimer
+  function dismissHalo(){
+    clearTimeout(haloTimer)
+    notice.hidden=true
+    notice.replaceChildren()
   }
+  function toast(title,detail,tone='success'){
+    clearTimeout(haloTimer)
+    notice.dataset.tone=tone
+    notice.innerHTML='<div class="halo-card">'+icon(tone)+'<div><b>'+esc(title)+'</b><p>'+esc(detail)+'</p></div></div>'
+    notice.hidden=false
+    haloTimer=setTimeout(dismissHalo,window.matchMedia('(prefers-reduced-motion: reduce)').matches?2000:2145)
+  }
+  const hideNotice=()=>{if(notice&&!notice.hidden)dismissHalo()}
+  document.addEventListener('pointerdown',hideNotice,{capture:true,passive:true})
+  document.addEventListener('keydown',hideNotice,true)
+  document.addEventListener('visibilitychange',()=>{if(document.hidden)hideNotice()})
   const routes=navigation(window,capture,display)
   const tabKeys=Object.keys(tabs)
   // Rebuild only across the existing layout boundary. Keep route, filters and list state.
@@ -169,6 +188,7 @@ export function mount({logo,css,openWallet,qr,shouldDismiss,afterTap=(_,show)=>s
     step++;finishClose()
   }
   function sheet(title,body,reopen=false){
+    hideNotice()
     step++;slides?.reset()
     const nested=dialog.open
     if(!reopen){
@@ -227,6 +247,7 @@ export function mount({logo,css,openWallet,qr,shouldDismiss,afterTap=(_,show)=>s
     return state
   }
   function display(state){
+    hideNotice()
     if(dialog.open){step++;finishClose(false)}
     connectingFromPreview=false
     inArena=state.mode==='arena'||(state.mode==='wallet'&&!address)
@@ -403,14 +424,14 @@ export function mount({logo,css,openWallet,qr,shouldDismiss,afterTap=(_,show)=>s
   }
   async function disconnectWallet(){
     if(!address||isSample())return
-    if(!session?.disconnect)return toast('Wallet session unavailable. Try again.')
+    if(!session?.disconnect)return toast('Wallet session unavailable','Try connecting your wallet again.','error')
     const control=find('[data-a="disconnect"]')
     if(control)control.disabled=true
     try{
       const revoked=await session.disconnect()
-      if(revoked===false)toast('Disconnected here. Check connected apps in your wallet to remove access.')
+      if(revoked===false)toast('Disconnected here','Remove access in your wallet’s connected apps.','warning')
     }catch{
-      toast('Check the connection in your wallet.')
+      toast('Disconnect failed','Check the connection in your wallet.','error')
     }finally{
       if(control)control.disabled=false
     }
@@ -863,7 +884,11 @@ export function mount({logo,css,openWallet,qr,shouldDismiss,afterTap=(_,show)=>s
       case 'registration':return sheet('Referral record',row('Inviter',me)+row('Wallet',p.id)+row('Status',p.status)+row('Date · UTC',date(p.t))+inside('Sample direct referral. An alias is never part of a public record.'))
       case 'alias':return sheet('Private alias',tag('Saved only in this browser for '+p.id)+`<input id="alias" maxlength="30" aria-label="Private alias" placeholder="Nickname" value="${esc(alias(p))}">`+primary('save','Save alias')+(alias(p)?act('remove','Remove alias','link red'):'')) 
       case 'remove':return sheet('Remove alias?',tag('The wallet ID and earnings will stay the same.')+primary('save:remove','Remove alias')+btn('alias','Cancel'))
-      case 'save':aliases[p.id]=arg?'':find('#alias').value.trim();close();render();return toast(persist()?'Alias updated':'Browser storage unavailable · Temporary only')
+      case 'save':
+        aliases[p.id]=arg?'':find('#alias').value.trim()
+        close();render()
+        return persist()?toast('Alias updated',arg?'Your private alias was removed.':'Saved in this browser.','updated'):
+          toast('Temporary alias change','Browser storage is unavailable.','warning')
       case 'roundGuide':return sheet('Verify a round',explain([
         ['Entry and settlement','Open the round to review the two records separately. Live transaction receipts are not connected yet.'],
         ['Check the result','Compare the open and close of the BTC/USDT 15-minute candle on Binance Spot for the same UTC interval.'],
@@ -898,7 +923,8 @@ export function mount({logo,css,openWallet,qr,shouldDismiss,afterTap=(_,show)=>s
           if(token!==step||button?.isConnected===false)return
           if(!ok)return sheet('Copy manually',inside('<span class="address">'+esc(text)+'</span>')+tag('Select and copy the text above.'))
           if(dialog.open)close()
-          toast(arg==='link'?'Link copied':'Address copied')
+          if(arg==='link')toast('Link copied','Your invitation link is ready to share.')
+          else toast('Address copied','The wallet address is on your clipboard.')
         }
         return button?afterTap(button,finishCopy):finishCopy()
       }
@@ -929,8 +955,8 @@ export function mount({logo,css,openWallet,qr,shouldDismiss,afterTap=(_,show)=>s
       }
       case 'alerts':return sheet('Notifications',()=>(isSample()&&hasAlerts()?alerts()+btn('read',read?'All read':'Mark all as read'):'<p>No notifications.</p>')+act('prefs','Notification settings'))
       case 'prefs':return sheet('Notification settings',keys.map((k,i)=>`<label class="row"><span>${k}</span><input type="checkbox" data-pref="${i}" ${prefs[i]?'checked':''}></label>`).join('')+tag('In-app previews only. Settings are saved in this browser.')+primary('donePrefs','Done'))
-      case 'donePrefs':close();render();if(!persist())toast('Temporary settings only');return
-      case 'read':read=true;close();render();return toast('Notifications marked as read')
+      case 'donePrefs':close();render();if(!persist())toast('Temporary settings only','Browser storage is unavailable.','warning');return
+      case 'read':read=true;close();render();return toast('All caught up','Notifications marked as read.','info')
       case 'wallet':return displayWallet()
       case 'disconnect':return disconnectWallet()
       case 'sample':return switchMode('sample',tabKeys.includes(page)?page:'home')
@@ -938,14 +964,19 @@ export function mount({logo,css,openWallet,qr,shouldDismiss,afterTap=(_,show)=>s
       case 'practiceAccount':return switchMode('sample')
       case 'retryMarket':
         if(!Number.isFinite(book.now())){
-          if(!retryClock)return toast('Waiting for Binance time…')
+          if(!retryClock)return toast('Waiting for Binance','Syncing the round clock.','clock')
           const retry=retryClock
           retryClock=undefined
           render()
           return retry()
         }
         return book.refresh()
-      case 'refresh':close();if(isSample())return book.refresh().then(()=>toast(book.error||!book.ready?'Waiting for Binance…':'Practice balance updated'));return refresh?.()
+      case 'refresh':
+        close()
+        if(isSample())return book.refresh().then(()=>book.error||!book.ready
+          ?toast('Waiting for Binance','Market data is not available yet.','clock')
+          :toast('Balance updated','Your latest practice balance is now visible.','updated'))
+        return refresh?.()
       case 'connect':
         if(address)return switchMode('wallet')
         connectingFromPreview=isSample()
@@ -953,7 +984,11 @@ export function mount({logo,css,openWallet,qr,shouldDismiss,afterTap=(_,show)=>s
       case 'native':close(true);return openWallet()
       case 'privacy':return sheet('Privacy & local data',explain([['Private aliases','Sample names and notification preferences are stored in this browser.'],['Connected wallet','Balance requests use public BNB Smart Chain RPC endpoints. No private keys or signatures are requested by this preview.']])+btn('clearLocal','Clear aliases and settings'))
       case 'clearLocal':return sheet('Clear local preferences?',tag('This resets sample names and alerts only.')+primary('reset','Clear preferences')+btn('close','Cancel'))
-      case 'reset':for(const key of Object.keys(aliases))delete aliases[key];prefs.fill(true);close();render();return toast(persist()?'Preferences reset':'Storage unavailable')
+      case 'reset':
+        for(const key of Object.keys(aliases))delete aliases[key]
+        prefs.fill(true);close();render()
+        return persist()?toast('Preferences reset','Sample names and alerts are back to their defaults.','updated'):
+          toast('Storage unavailable','The reset could not be saved in this browser.','error')
     }
   }
   root.addEventListener('click',e=>{const b=e.target.closest('button[data-a]');if(!b)return
