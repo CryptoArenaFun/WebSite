@@ -63,7 +63,7 @@
   padding:0; background:none; border:none; overflow:visible; width:min(87vw,404px);
   max-width:none; color:var(--text); margin:auto
 }
-#message-modal::backdrop,#message-preview[data-style="01"] { background:#0009 }
+#message-modal::backdrop,#message-preview:is([data-style="01"],[data-style="13"]) { background:#0009 }
 :is(#message-modal,#message-study,#message-live) { --tone:#84bcff; --tint:#1f3a5a }
 :is(#message-modal,#message-study,#message-live)[data-kind=copy] { --tone:#48e4ae; --tint:#1d443f }
 :is(#message-modal,#message-study,#message-live)[data-kind=error] { --tone:#ff899b; --tint:#4c2b39 }
@@ -78,17 +78,17 @@
   color:var(--tone); background:var(--tint); border-radius:50%
 }
 .message-card svg { stroke-width:2.4; width:19px; height:19px }
-[data-style="01"] .message-card {
+:is([data-style="01"],[data-style="13"]) .message-card {
   width:min(100%,404px); border-radius:10px; padding:20px; display:block; position:relative;
   box-shadow:0 7px 27px #eef2f733
 }
-[data-style="01"] .message-card b { padding-right:52px; font-size:16px; line-height:24px }
-[data-style="01"] .message-card p { margin-top:16px; color:#eef2f7 }
-[data-style="01"] .message-card :is(button,span) {
+:is([data-style="01"],[data-style="13"]) .message-card b { padding-right:52px; font-size:16px; line-height:24px }
+:is([data-style="01"],[data-style="13"]) .message-card p { margin-top:16px; color:#eef2f7 }
+:is([data-style="01"],[data-style="13"]) .message-card :is(button,span) {
   position:absolute; top:10px; right:14px; display:grid; place-items:center; min-width:48px; height:44px;
   color:var(--blue); font-size:13px; font-weight:600
 }
-[data-style="01"] .message-card button:active { font-size:14px; filter:none; background:none }
+:is([data-style="01"],[data-style="13"]) .message-card button:active { font-size:14px; filter:none; background:none }
 #message-preview[data-style="02"] { background:none }
 [data-style="02"] .message-card {
   flex-direction:column; width:fit-content; max-width:100%; min-width:min(128px,100%);
@@ -211,7 +211,7 @@ body:not(.still) #message-live .timer-ring { animation:ring-time var(--time) lin
   align-self:end; width:max-content; max-width:90%; background:#214375; border:1px solid #3873b5;
   padding:11px 18px; border-radius:12px; box-shadow:0 6px 15px #09111c
 }
-[data-style="11"] .message-card b { font-size:14px; font-weight:400; letter-spacing:normal }
+:is([data-style="11"],[data-style="13"]) .message-card b { font-size:14px; font-weight:400; letter-spacing:normal }
 #message-live[data-style="11"] { padding-bottom:calc(70px + env(safe-area-inset-bottom)) }
 [data-style="12"]:is(#message-preview,#message-live) { background:#02081387 }
 [data-style="12"] .message-card {
@@ -236,4 +236,21 @@ body:not(.still) #message-live .timer-ring { animation:ring-time var(--time) lin
   #message-presets i { transform:scale(.70) }
   #message-play { padding:0 9px }
   #message-speed { width:46px }
+}
+
+#message-presets button:nth-child(13) {
+  grid-column:1/-1; height:58px; flex-direction:row; gap:12px
+}
+#message-presets button:nth-child(13) i { height:36px }
+#message-presets button:nth-child(13) em { width:66px; height:18px; border-radius:4px; background:#17222e }
+#message-presets button:nth-child(13) em::before,
+#message-presets button:nth-child(13) em::after {
+  top:7px; height:2px; left:5px; width:30px; border-radius:2px; background:#eef2f7
+}
+#message-presets button:nth-child(13) em::after { left:auto; right:5px; width:12px; background:var(--blue) }
+[data-style="13"] .message-card { width:min(100%,304px); margin:auto }
+[data-style="13"] .message-card p { display:none }
+@media(max-width:760px) {
+  #message-presets button:nth-child(13) { height:44px; gap:2px }
+  #message-study:has([data-style="13"]) #message-play { padding-inline:8px }
 }
