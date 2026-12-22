@@ -95,7 +95,7 @@ export function entryFlow({book,sheet,close,toast,retryTime,account,ui}){
       row('Game fee',usd(0))+inside('The practice pool became one-sided. Your full entry was returned automatically. No claim is needed.')+
       primary('round:'+pick.id,'View refund')+btn('close','Back to Arena'))
     close()
-    toast('Practice entry confirmed · #'+pick.id)
+    toast('Practice entry confirmed','Round #'+pick.id)
   }
   function submit(outcome){
     if(!guard())return
