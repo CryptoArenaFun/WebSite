@@ -26,6 +26,7 @@
         <button id="list-lab" aria-pressed="false">Lists</button>
         <button id="tab-lab" aria-pressed="false">Tabs</button>
         <button id="message-lab" aria-pressed="false">Messages</button>
+        <button id="chart-lab" aria-pressed="false">Chart</button>
       </div>
     </div>
     <p id="intro">Tap near the center, then try a corner.</p>
@@ -166,6 +167,10 @@
       <p id="tab-description" aria-live="polite"></p>
       <p class="note">Sample data · Copy link to share your choice.</p>
     </div>
+    <div id="chart-study" hidden>
+      <a href="/motion-preview/" target="_blank" rel="noopener">Open full chart ↗</a>
+      <iframe title="Bitcoin chart motion preview"></iframe>
+    </div>
     <div id="message-study" hidden>
       <div>
         <div id="message-presets" role="group" aria-label="Message style"></div>
@@ -174,6 +179,8 @@
           <button data-kind="update">Updated</button>
           <button data-kind="error">Error</button>
           <button data-kind="info">Info</button>
+          <button data-kind="pending">Pending</button>
+          <button data-kind="warning">Warning</button>
         </div>
       </div>
       <div class="message-demo">
@@ -185,12 +192,12 @@
         <div id="message-scene" role="button" tabindex="0" aria-label="Test selected message">
           <div class="message-sample">
             <div class="row"><b>Invite friends</b><span>How it works ›</span></div>
-            <code>cryptoarena.fun/ver02/?ref=CA-KP82X</code>
+            <div class="sample-link"><code>cryptoarena.fun/ver02/?ref=CA-KP82X</code></div>
             <div class="sample-actions"><span>Copy link</span><span>Share &amp; QR</span></div>
           </div>
-          <div id="message-preview"></div>
+          <div id="message-preview" aria-hidden="true"></div>
         </div>
-        <p id="message-description"></p>
+        <p id="message-description" aria-live="polite"></p>
         <p class="note">Sample messages only · Copy link shares this style.</p>
       </div>
     </div>

@@ -24,7 +24,9 @@ const [styleA, styleB] = document.querySelectorAll('#duel select')
 let slow = params.get('speed') === 'half'
 const reduced = matchMedia('(prefers-reduced-motion: reduce)')
 let still = reduced.matches
+const chart = $('#chart-study iframe')
 const labs = {
+  chart: ['#chart-lab', '#chart-study', 'Chart motion', 'Switch between a smooth line and candles in the live BTC/USDT preview.'],
   buttons: ['#button-lab', '.layout', 'Button effects', 'Tap near the center, then try a corner.'],
   lists: ['#list-lab', '#list-study', 'List effects', 'Pick a style. Tap the center or edge of a row.'],
   messages: ['#message-lab', '#message-study', 'Message styles', 'Choose a style and message, then tap Test live.'],
@@ -133,7 +135,12 @@ function render() {
   $('#intro').textContent = labs[lab][3]
   const url = new URL('/effects/', location.origin)
   messageDemo.clear()
-  if (lab === 'messages') {
+  // Start the market feed only while the chart itself is visible.
+  if (lab !== 'chart' && chart.hasAttribute('src')) chart.removeAttribute('src')
+  if (lab === 'chart') {
+    if (!chart.hasAttribute('src')) chart.src = '/motion-preview/'
+    url.searchParams.set('view', 'chart')
+  } else if (lab === 'messages') {
     messageDemo.update(url.searchParams, slow, still)
   } else if (lab === 'lists') {
     listDemo.update(url.searchParams, slow, still)
@@ -148,7 +155,7 @@ function render() {
     if (view !== 'buttons') url.searchParams.set('view', view)
     if (view === 'ab' || reference !== 1) url.searchParams.set('ref', number(reference))
   }
-  if (lab !== 'buttons' && slow) url.searchParams.set('speed', 'half')
+  if (lab !== 'buttons' && lab !== 'chart' && slow) url.searchParams.set('speed', 'half')
   if (lab === 'tabs' && tabSize !== '0') url.searchParams.set('size', tabSize)
   history.replaceState(null, '', url)
   $('#copy span').textContent = 'Copy link'
@@ -160,6 +167,7 @@ function play(button, event) {
 }
 
 function replay() {
+  if (lab === 'chart') return
   if (lab === 'messages') return messageDemo.replay()
   if (lab === 'tabs') return tabDemo.replay()
   if (lab === 'lists') return listDemo.replay()
