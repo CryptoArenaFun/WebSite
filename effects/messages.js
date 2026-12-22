@@ -2,7 +2,7 @@ import './messages.css'
 
 const designs = [
   ['Arena', 'A centered popup like the Arena help panel. Tap Close or the backdrop to dismiss.'],
-  ['Focus', 'A centered confirmation with a soft backdrop. Fades after 2 seconds.'],
+  ['Focus', 'A brief, centered message. Tap or scroll to keep going.'],
   ['Glass', 'A compact, translucent card in the center. The page stays interactive.'],
   ['Banner', 'A notification at the top with a countdown line.'],
   ['Capsule', 'A small confirmation above the bottom navigation.'],
@@ -11,8 +11,10 @@ const designs = [
 const messages = {
   copy: ['Link copied', 'Your invitation link is ready to share.', 'M5 12.5 9.5 17 19 7'],
   update: ['Balance updated', 'Your latest practice balance is now visible.', 'M4 10a8 8 0 1 1 1 7M4 4v6h6'],
-  error: ['Couldn’t copy link', 'Try again or select the link to copy it manually.', 'M12 5v9m0 4v1']
+  error: ['Couldn’t copy link', 'Try again or select the link to copy it manually.', 'M12 5v9m0 4v1'],
+  info: ['Practice mode', 'Your entries use a simulated balance.', 'M12 11v7m0-12v.5']
 }
+const focusDuration = { copy: 1200, update: 1500, info: 1600, error: 2400 }
 const number = i => String(i + 1).padStart(2, '0')
 const byId = id => document.getElementById('message-' + id)
 
@@ -43,7 +45,8 @@ export function messagePreview(params, render) {
     const [title, detail, path] = messages[kind]
     target.dataset.style = number(choice)
     target.dataset.kind = kind
-    target.style.setProperty('--time', (slow ? 2 : 1) * (choice === 1 ? 2000 : 2400) + 'ms')
+    const duration = (slow ? 2 : 1) * (choice === 1 ? focusDuration[kind] : 2400)
+    target.style.setProperty('--time', duration + 'ms')
     const icon = '<i aria-hidden="true"><svg viewBox="0 0 24 24"><path d="' + path + '"/></svg></i>'
     const close = target === modal ? '<button autofocus>Close</button>' : '<span>Close</span>'
     target.innerHTML = '<div class="message-card">' + (choice ? icon : '') +
@@ -52,10 +55,11 @@ export function messagePreview(params, render) {
       (choice ? '' : close) + '</div>'
     if (target === modal) target.querySelector('button').onclick = () => modal.close()
     if (!still && target.firstChild.animate) {
-      const start = ['scale(.96)', 'scale(.9)', 'translateY(8px)', 'translateY(-22px)', 'translateY(16px)', 'translateY(6px)'][choice]
+      const start = ['scale(.96)', 'none', 'translateY(8px)', 'translateY(-22px)', 'translateY(16px)', 'translateY(6px)'][choice]
       target.firstChild.animate([{ opacity: 0, transform: start }, { opacity: 1, transform: 'none' }],
-        { duration: slow ? 390 : 195, easing: 'cubic-bezier(.16,1,.3,1)' })
+        { duration: (choice === 1 ? 110 : 195) * (slow ? 2 : 1), easing: 'cubic-bezier(.16,1,.3,1)' })
     }
+    return duration
   }
   function positionBubble() {
     if (live.dataset.style !== '06') return
@@ -75,15 +79,22 @@ export function messagePreview(params, render) {
       modal.querySelector('button').focus({ preventScroll: true })
       return
     }
-    draw(live)
+    const duration = draw(live)
     positionBubble()
     const card = live.firstChild
     timer = setTimeout(() => {
       if (still || !card.animate) return clear()
       const fade = card.animate({ opacity: [1, 0] }, { duration: slow ? 290 : 145, fill: 'both' })
       fade.onfinish = () => { if (card.isConnected) clear() }
-    }, (choice === 1 ? 2000 : 2400) * (slow ? 2 : 1))
+    }, duration)
   }
+  function dismissFocus() {
+    if (live.dataset.style === '02') clear()
+  }
+  // Keep the first interaction available to the control beneath the message.
+  document.addEventListener('pointerdown', dismissFocus, { capture: true, passive: true })
+  document.addEventListener('keydown', dismissFocus, true)
+  window.addEventListener('scroll', dismissFocus, { passive: true })
   play.onclick = replay
   const scene = byId('scene')
   scene.onclick = event => {
