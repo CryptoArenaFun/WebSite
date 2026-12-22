@@ -1,7 +1,7 @@
 import './lists.css'
 
 const presets = [
-  ['Current', 135, 'Soft Finish as it appears on ver02.'],
+  ['Soft finish', 135, 'The soft, feathered highlight from the original motion preview.'],
   ['Bloom', 310, 'Light spreads from your tap to both ends of the row.'],
   ['Wash', 260, 'The entire row lights up at once and fades evenly.'],
   ['Wave', 340, 'Two soft bands travel out from your tap.'],
@@ -10,6 +10,9 @@ const presets = [
   ['Echo', 390, 'A second, lighter bloom follows the first.'],
   ['Ripple', 330, 'A soft oval ring expands past the corners.'],
   ['Merge', 320, 'Light flows inward from both ends and meets at your tap.'],
+  ['Press', 135, 'The original press briefly shrinks the row as the light expands.'],
+  ['Wash+', 260, 'The ver02 wash reaches across both dividers and fades at the sides.'],
+  ['Outline', 280, 'A fine border brightens around the row without moving its content.'],
 ]
 const number = n => String(n).padStart(2, '0')
 const title = id => number(id) + '  ' + presets[id - 1][0]
@@ -33,7 +36,7 @@ const samples = {
     '<span>' + name + '</span>' + arrow),
 }
 
-// Animate the light alone. Always remove the previous layers on a repeated tap.
+// Only the archived Press sample moves the row itself.
 function illuminate(row, id, { u, v, slow, still, width, height, gutter, bottom, wallet, divider }) {
   // Extend behind both separators. Their opaque strokes cover the center,
   // leaving the light visible only at the two ends. Keep 01 as the reference.
@@ -41,6 +44,7 @@ function illuminate(row, id, { u, v, slow, still, width, height, gutter, bottom,
   const top = id === 1 ? divider : 0
   const bottomInset = id === 1 ? bottom : (row.nextElementSibling ? -divider : 0)
   row.querySelector('.row-light')?.remove()
+  row.getAnimations().find(animation => animation.id === 'archive-press')?.cancel()
   const light = document.createElement('i')
   light.className = 'row-light'
   light.style.inset = top + 'px ' + inset + 'px ' + bottomInset + 'px'
@@ -69,14 +73,29 @@ function illuminate(row, id, { u, v, slow, still, width, height, gutter, bottom,
     ), { duration, fill: 'both' })
   }
   let base
-  if (id === 1) {
+  if (id === 10) {
+    const d = 2.2 * Math.hypot(reach, Math.max(y, h-y))
+    const spot = document.createElement('i')
+    Object.assign(spot.style, { width:d+'px', height:d+'px', top:y-d/2+'px', left:x-d/2+'px',
+      background:'radial-gradient(closest-side,#cbe4ff,transparent)' })
+    light.append(spot)
+    spot.animate({ transform:['scale(.06)','scale(1)'] }, { duration:300*(slow ? 2 : 1), easing:'cubic-bezier(.2,0,0,1)' })
+    light.animate([{opacity:.44},{opacity:.26,offset:.34},{opacity:0}], { duration:380*(slow ? 2 : 1), easing:'ease-out' })
+    base = row.animate([{ transform:'scale(1)', filter:'brightness(1)' },
+      { transform:'scale(.966)', filter:'brightness(1.23)', offset:.4 },
+      { transform:'scale(.966)', filter:'brightness(1.23)' }], { duration, id:'archive-press' })
+  } else if (id === 12) {
+    light.classList.add('outline')
+    base = light.animate([{opacity:0}, {opacity:.9,offset:.22}, {opacity:0}],{duration})
+  } else if (id === 1) {
     light.classList.add('original')
     base = layer('radial-gradient(ellipse closest-side,#cbe4ff,#8dc6ff80 48%,transparent)',
       Math.max(.6 * (width - 2 * gutter),155) * 2, h * 2.2, x, y,
       [[0,.06,.4],[.27,.19,.82],[.64,.08],[1,0,1.15]])
   } else {
     // All new styles have a full-width base so an edge tap still lights the far side.
-    const peak = id === 3 ? .28 : id === 2 ? .16 : .135
+    if (id === 11) light.classList.add('over-dividers')
+    const peak = id === 3 || id === 11 ? .28 : id === 2 ? .16 : .135
     base = layer(ink, w, h, w/2, h/2, [[0,.05],[.16,peak],[.4,peak*.88],[.76,peak*.3],[1,0]])
     const bloom = [[0,.27,.12],[.2,.33,.52],[.5,.21,1],[.8,.075,1.15],[1,0,1.22]]
     const band = 'linear-gradient(90deg,transparent,#a6d9ff90 30%,#e0f5ff 50%,#a6d9ff90 70%,transparent)'

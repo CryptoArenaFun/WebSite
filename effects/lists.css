@@ -24,6 +24,9 @@
 #list-presets button:nth-child(7) i { background-image:repeating-radial-gradient(ellipse 34% 72%,var(--ray),#204573 65%,var(--ray)) }
 #list-presets button:nth-child(8) i { background-image:radial-gradient(ellipse 54% 76%,#32547f 31%,var(--ray) 53%,transparent 86%) }
 #list-presets button:nth-child(9) i { background-image:linear-gradient(90deg,var(--ray),#356eaa 26%,#26394e 50%,#356eaa 74%,var(--ray)) }
+#list-presets button:nth-child(10) i { background-image:radial-gradient(circle,#b8deff,#426d98 18%,transparent 42%) }
+#list-presets button:nth-child(11) i { background:#539bea; border-block:1px solid #a4d5ff }
+#list-presets button:nth-child(12) i { border:1px solid #8cc9ff }
 #list-description { color:var(--blue); margin:14px 0 0; font-size:13px }
 #list-study .tab-controls { margin:0 0 12px }
 #list-compare { padding:0 16px; margin-right:auto; border:1px solid var(--line); background:var(--card) }
@@ -80,6 +83,10 @@
   --feather:linear-gradient(transparent,#000 23%,#000 77%,transparent);
 }
 .row-light i { position:absolute }
+#list-samples button:has(.over-dividers) { z-index:1 }
+#list-samples button .row-light.over-dividers { z-index:1; --feather:var(--sides) }
+#list-samples button:last-child .row-light.over-dividers { --feather:var(--sides) }
+#list-samples .row-light.outline { border-radius:9px; box-shadow:inset 0 0 0 1px #8cc9ff,inset 0 0 12px #5599ff38 }
 @media(max-width:900px) {
   #list-study { display:block; margin:16px auto 0; max-width:620px }
   #list-presets { gap:6px }
