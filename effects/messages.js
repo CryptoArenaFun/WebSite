@@ -11,8 +11,9 @@ const designs = [
   ['Edge', 'A side notification with a colored edge and a short explanation.'],
   ['Inline', 'The message replaces the link inside the sample card for a moment.'],
   ['Action', 'The message stays until dismissed. Select Error to test the Retry button.'],
-  ['Classic', 'The blue notification currently used in ver02.'],
-  ['Halo', 'The original Focus style with a larger icon and a dimmed background.']
+  ['Classic', 'The blue notification from the earlier ver02 design.'],
+  ['Halo', 'The original Focus style with a larger icon and a dimmed background.'],
+  ['Arena Classic', 'An Arena popup with just the short Classic message. Tap Close or the backdrop to dismiss.']
 ]
 const messages = {
   copy: ['Link copied', 'Your invitation link is ready to share.', 'M5 12.5 9.5 17 19 7'],
@@ -33,11 +34,12 @@ export function messagePreview(params, render) {
   let choice = open ? Math.max(0, designs.findIndex((_, i) => number(i) === params.get('style'))) : 0
   let kind = open && Object.hasOwn(messages, params.get('kind')) ? params.get('kind') : 'copy'
   let still, slow, timer
+  const isArena = () => ['01', '13'].includes(number(choice))
   const scene = byId('scene')
   const field = scene.querySelector('.sample-link')
   const liveHome = live.parentElement
   const starts = ['scale(.96)', 'none', 'translateY(8px)', 'translateY(-22px)', 'translateY(16px)', 'translateY(6px)',
-    'translateY(-8px) scale(.94)', 'translateX(26px)', 'translateY(4px)', 'translateY(12px)', 'none', 'scale(.9)']
+    'translateY(-8px) scale(.94)', 'translateX(26px)', 'translateY(4px)', 'translateY(12px)', 'none', 'scale(.9)', 'scale(.96)']
   designs.forEach(([name], i) => {
     const button = document.createElement('button')
     button.innerHTML = '<i aria-hidden="true"><em></em></i><span><small>' + number(i) + '</small>' + name + '</span>'
@@ -69,10 +71,10 @@ export function messagePreview(params, render) {
     const action = sample === 'error' ? 'Retry' : 'Dismiss'
     const control = target === live ? '<button>' + action + '</button>' : '<span>' + action + '</span>'
     const ring = style === '07' ? '<svg class="timer-ring" aria-hidden="true" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10" pathLength="100"/></svg>' : ''
-    target.innerHTML = '<div class="message-card">' + (choice && style !== '11' ? icon : '') +
+    target.innerHTML = '<div class="message-card">' + (!isArena() && style !== '11' ? icon : '') +
       '<div><b' + (target === modal ? ' id="message-title"' : '') + '>' + title + '</b>' +
       '<p' + (target === modal ? ' id="message-detail"' : '') + '>' + detail + '</p></div>' +
-      (style === '10' ? control : choice ? ring : close) + '</div>'
+      (style === '10' ? control : isArena() ? close : ring) + '</div>'
     if (target === modal) target.querySelector('button').onclick = () => modal.close()
     if (style === '10' && target === live) {
       const button = target.querySelector('button')
@@ -106,7 +108,9 @@ export function messagePreview(params, render) {
   function replay() {
     clear()
     preview.hidden = true
-    if (!choice) {
+    if (isArena()) {
+      if (number(choice) === '13') modal.removeAttribute('aria-describedby')
+      else modal.setAttribute('aria-describedby', 'message-detail')
       draw(modal)
       modal.showModal()
       modal.querySelector('button').focus({ preventScroll: true })
@@ -136,7 +140,7 @@ export function messagePreview(params, render) {
   window.addEventListener('scroll', dismissFocus, { passive: true })
   play.onclick = replay
   scene.onclick = event => {
-    if (!choice && event.target.closest('.message-card > span')) preview.hidden = true
+    if (isArena() && event.target.closest('.message-card > span')) preview.hidden = true
     else replay()
   }
   scene.onkeydown = event => {
