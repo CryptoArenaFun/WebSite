@@ -2,6 +2,23 @@
 
 [Handbook](../README.md) · [Interface contract](interface.md) · [Quality checks](../quality/checks.md)
 
+[Phase 6 interaction handoff](https://www.figma.com/design/5rKwp9vnJOHsIlN0QMfWwU/CryptoArena?node-id=191-2009) · 23 December 2026. Spec 39 retains its frame IDs and now includes Preview wallet approval. The supplementary pairs below are outside the original register.
+
+| Added state | Mobile | Desktop |
+| --- | --- | --- |
+| Entry confirmed notice | 189:1911 | 189:2348 |
+| Wallet simulation | 189:2235 | 189:2671 |
+| Practice scenarios | 189:2257 | 189:2692 |
+| Pending | 189:2270 | 189:2704 |
+| Request declined | 189:2282 | 189:2715 |
+| Failed | 189:2294 | 189:2725 |
+| Canceled | 189:2306 | 189:2735 |
+| Offline | 189:2325 | 189:2753 |
+| Pool imbalance | 189:2337 | 189:2764 |
+| Referral record press | 191:2039 | 191:2187 |
+| Level progress press | 191:2369 | 191:2590 |
+| Referred wallet press | 191:2837 | 191:2876 |
+
 **78 specs · 23 paired views · 55 overlay patterns · 155 distinct viewport frames**
 
 Open the project file and select **00 · Start here | CryptoArena**. On **ver02 · Product & handoff** (`159:2`), use the screen index (`167:1882`) for 01–23 and the dialog index (`167:1883`) for 24–78. Search by **Spec NN**. The IDs below come from the actual links on each specification. They identify nodes within that file. Access stays with the design team.
@@ -19,7 +36,7 @@ Spec 33 points to the Overview wallet card on mobile. That frame is already coun
 
 For the wallet button in specs 01 and 07, see **Header  /  Wallet states · ver01** (`185:1931`) for connected and preview examples. Use the [shared header measurements](interface.md#input-and-motion) from ver01.
 
-[Arena](../../src/fast/main.tsx) · [Amount picker](../../src/theme/useAmountPicker.ts) · [Chart](../../src/fast/live-chart.ts)
+[Arena](../../home-ui/arena/main.tsx) · [Amount picker](../../src/theme/useAmountPicker.ts) · [Chart](../../src/fast/live-chart.ts)
 
 | Spec | State | Specification ID | Phone | Desktop |
 | --- | --- | --- | --- | --- |
@@ -34,7 +51,7 @@ For the wallet button in specs 01 and 07, see **Header  /  Wallet states · ver0
 
 For the Won and Lost shortcuts, exchange time recovery and connected balance states, see the [account review](../ACCOUNT-REVIEW.md).
 
-[Account panel](../../ver02/account.js) · [List input](../../ver02/listInput.js) · [Mobile filters](../../ver02/mobile.css)
+[Account panel](../../home-ui/account.js) · [List input](../../home-ui/listInput.js) · [Mobile filters](../../home-ui/mobile.css)
 
 | Spec | State | Specification ID | Phone | Desktop |
 | --- | --- | --- | --- | --- |
@@ -45,7 +62,7 @@ For the Won and Lost shortcuts, exchange time recovery and connected balance sta
 
 ## Round state and payouts
 
-[Practice book](../../ver01/market.js) · [Round detail and claims](../../ver02/account.js)
+[Practice book](../../home-ui/market.js) · [Round detail and claims](../../home-ui/account.js)
 
 | Spec | State | Specification ID | Phone | Desktop |
 | --- | --- | --- | --- | --- |
@@ -59,7 +76,7 @@ For the Won and Lost shortcuts, exchange time recovery and connected balance sta
 
 ## Referrals, earnings and XP
 
-[Directory](../../ver02/directory.js) · [Sample data](../../ver01/sample.js) · [Account panel](../../ver02/account.js)
+[Directory](../../home-ui/directory.js) · [Sample data](../../ver01/sample.js) · [Account panel](../../home-ui/account.js)
 
 | Spec | State | Specification ID | Phone | Desktop |
 | --- | --- | --- | --- | --- |
@@ -72,7 +89,7 @@ For the Won and Lost shortcuts, exchange time recovery and connected balance sta
 
 ## Dates and filters
 
-[Filters](../../ver02/account.js) · [Desktop layout](../../ver02/desktop.css)
+[Filters](../../home-ui/account.js) · [Desktop layout](../../home-ui/desktop.css)
 
 | Spec | State | Specification ID | Phone | Desktop |
 | --- | --- | --- | --- | --- |
@@ -83,7 +100,7 @@ For the Won and Lost shortcuts, exchange time recovery and connected balance sta
 
 ## Market information
 
-[Market](../../src/fast/main.tsx) · [Archive](../../src/fast/RecentRounds.tsx)
+[Market](../../home-ui/arena/main.tsx) · [Archive](../../src/fast/RecentRounds.tsx)
 
 | Spec | State | Specification ID | Phone | Desktop |
 | --- | --- | --- | --- | --- |
@@ -94,7 +111,7 @@ For the Won and Lost shortcuts, exchange time recovery and connected balance sta
 
 ## Wallet, alerts and privacy
 
-[Wallet picker](../../test/WalletButton.tsx) · [Panel](../../ver02/account.js)
+[Wallet picker](../../test/WalletButton.tsx) · [Panel](../../home-ui/account.js)
 
 | Spec | State | Specification ID | Phone | Desktop |
 | --- | --- | --- | --- | --- |
@@ -107,7 +124,7 @@ For the Won and Lost shortcuts, exchange time recovery and connected balance sta
 
 ## Practice and verification
 
-[Market validation](../../ver01/market.js) · [Receipts and comparison](../../ver02/account.js)
+[Market validation](../../home-ui/market.js) · [Receipts and comparison](../../home-ui/account.js)
 
 | Spec | State | Specification ID | Phone | Desktop |
 | --- | --- | --- | --- | --- |
@@ -122,7 +139,7 @@ For the Won and Lost shortcuts, exchange time recovery and connected balance sta
 
 ## Claim review and outcomes
 
-[Claim dialogs](../../ver02/account.js) · [Local claim recording](../../ver01/market.js)
+[Claim dialogs](../../home-ui/account.js) · [Local claim recording](../../home-ui/market.js)
 
 | Spec | State | Specification ID | Phone | Desktop |
 | --- | --- | --- | --- | --- |
@@ -139,7 +156,7 @@ For the Won and Lost shortcuts, exchange time recovery and connected balance sta
 
 ## Invitations and entry outcomes
 
-[Invitation and entry actions](../../ver02/account.js) · [Sample records](../../ver01/sample.js)
+[Invitation and entry actions](../../home-ui/account.js) · [Sample records](../../ver01/sample.js)
 
 | Spec | State | Specification ID | Phone | Desktop |
 | --- | --- | --- | --- | --- |
@@ -157,7 +174,7 @@ For the Won and Lost shortcuts, exchange time recovery and connected balance sta
 
 ## Directory and rewards
 
-[Directory filters](../../ver02/directory.js) · [Commission detail](../../ver02/account.js)
+[Directory filters](../../home-ui/directory.js) · [Commission detail](../../home-ui/account.js)
 
 | Spec | State | Specification ID | Phone | Desktop |
 | --- | --- | --- | --- | --- |
@@ -172,7 +189,7 @@ For the Won and Lost shortcuts, exchange time recovery and connected balance sta
 
 ## Activity and levels
 
-[XP calculations](../../ver02/account.js) · [Activity fixtures](../../ver01/sample.js)
+[XP calculations](../../home-ui/account.js) · [Activity fixtures](../../ver01/sample.js)
 
 | Spec | State | Specification ID | Phone | Desktop |
 | --- | --- | --- | --- | --- |

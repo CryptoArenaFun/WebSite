@@ -7,7 +7,7 @@
 ```mermaid
 flowchart TD
   V["Vite home mode"] --> A["React Arena"]
-  V --> B["ver02 wallet adapter"]
+  V --> B["Home wallet adapter"]
   A --> C["Exchange clock and chart"]
   B --> D["Account panel in shadow DOM"]
   B --> E["Wallet session"]
@@ -22,10 +22,10 @@ flowchart TD
 | Boundary | Code | Responsibility |
 | --- | --- | --- |
 | Build | [Fast config](../vite.fast.config.ts) | Maps deployment mode to UI, base URL, aliases, public metadata, assets and worker cache. |
-| Arena | [main.tsx](../src/fast/main.tsx) · [chart](../src/fast/live-chart.ts) · [recent rounds](../src/fast/RecentRounds.tsx) | React 19 renders the market, amount controls and recent candles. Counters subscribe to time independently of the page. |
-| Integration | [Wallet.jsx](../ver02/Wallet.jsx) · [practice bridge](../src/fast/practice.ts) · [overlay bridge](../src/fast/overlayHistory.ts) | Mounts the account once, forwards address and formatted balances, and installs the practice book and history adapter. |
-| Account | [account.js](../ver02/account.js) · [directory](../ver02/directory.js) · [list input](../ver02/listInput.js) | Imperative rendering in an open shadow root. Owns routes, dialogs, delegated actions, filtering and sample state. |
-| Shared behavior | [market](../ver01/market.js) · [fixtures](../ver01/sample.js) · [gestures](../ver01/gestures.js) · [navigation](../ver01/navigation.js) | Practice calculations, clock synchronization, fixtures, motion and browser history. The directory name predates the root release. |
+| Arena | [main.tsx](../home-ui/arena/main.tsx) · [chart](../src/fast/live-chart.ts) · [recent rounds](../src/fast/RecentRounds.tsx) | React 19 renders the market, amount controls and recent candles. Counters subscribe to time independently of the page. |
+| Integration | [Wallet.jsx](../home-ui/Wallet.jsx) · [practice bridge](../src/fast/practice.ts) · [overlay bridge](../src/fast/overlayHistory.ts) | Mounts the account once, forwards address and formatted balances, and installs the practice book and history adapter. |
+| Account | [account.js](../home-ui/account.js) · [directory](../home-ui/directory.js) · [list input](../home-ui/listInput.js) | Imperative rendering in an open shadow root. Owns routes, dialogs, delegated actions, filtering and sample state. |
+| Shared behavior | [market](../home-ui/market.js) · [fixtures](../ver01/sample.js) · [gestures](../ver01/gestures.js) · [navigation](../ver01/navigation.js) | Practice calculations, clock synchronization, fixtures, motion and browser history. The directory name predates the root release. |
 | Wallet | [Picker](../test/WalletButton.tsx) · [providers](../test/providers.ts) · [relay](../test/relay.ts) · [balance](../test/balance.ts) | Connection lifecycle and public reads. The root imports these modules from the wallet experiment. |
 | Hosting | [Wrangler](../wrangler.jsonc) · [worker](../src/fast/worker.js) | Cloudflare serves static output. The browser service worker manages the local shell. These are separate responsibilities. |
 
@@ -35,10 +35,12 @@ flowchart TD
 
 | URL | Development command | Effective UI | Output |
 | --- | --- | --- | --- |
-| `/` | `npm run dev` | ver02, home scope | `dist/index.html` |
+| `/` | `npm run dev` | home-ui snapshot of #125 | `dist/index.html` |
 | `/ver02/` | `npm run dev:ver02` | ver02, preview scope | `dist/ver02/` |
 | `/ver01/` | `npm run dev:ver01` | ver01 | `dist/ver01/` |
 | `/test6/` | `npm run dev:test6` | Earlier fast preview | `dist/test6/` |
+
+The home and preview builds use separate Arena entry points. [ADR 0004](DECISIONS/0004-home-snapshot.md) explains the release guard. The `/effects/` lab is independent.
 
 The [wallet build](../vite.wallet.config.ts) targets `/test/` and `/test2/`. The [theme build](../vite.theme.config.ts) targets `/theme/`. The other test and motion studies are [historical references](archive/README.md).
 

@@ -9,7 +9,7 @@ const icons = Object.fromEntries(['BitcoinBadge','CryptoArenaLogo','Notification
   [name,'data:image/svg+xml;base64,'+readFileSync(name==='CryptoArenaLogo' ? 'src/fast/CryptoArena-CA-Compact.svg' : 'public/test4-assets/img'+name+'.svg').toString('base64')]));
 export default defineConfig(({mode}) => {
   const home = mode === 'home';
-  // Keep the published theme flags, but pin production to the approved #99 sources.
+  // Keep the published theme flags, but pin production to the approved #125 sources.
   const ui = home ? 'ver02' : mode;
   const source = home ? 'home-ui' : mode;
   const optimized = ui === 'ver02';
@@ -20,6 +20,8 @@ export default defineConfig(({mode}) => {
     name: 'account-scope',
     enforce: 'pre',
     transform(code, id) {
+      if (home && id.endsWith('/home-ui/market.js'))
+        return code.replaceAll('ca.ver02.practice.', 'ca.home.practice.');
       if (home && id.endsWith('/home-ui/account.js'))
         return code.replace('cryptoarena.fun/ver02/', 'cryptoarena.fun/').replace('ca.ver02.sample', 'ca.home.sample');
       if (optimized && id.endsWith('/ver01/navigation.js'))
@@ -98,7 +100,7 @@ export default defineConfig(({mode}) => {
     }
   };
   return {
-    root:mode==='ver02' ? 'ver02/arena' : 'src/fast',base,
+    root:optimized ? source+'/arena' : 'src/fast',base,
     publicDir:home ? false : resolve('src/fast/public'),plugins:[react(),shell,account && accountScope],
     resolve:account ? {alias:{
       '../../test/WalletButton':resolve(source+'/Wallet.jsx'),

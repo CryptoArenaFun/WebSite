@@ -4,8 +4,12 @@
 
 CryptoArena is a responsive BTC/USDT prediction interface. Each 15-minute round uses Binance Spot prices. Visitors can explore an account, practice a prediction for the next round and inspect the candle that determined the result.
 
-**Approved scope · 20 December 2026**  
-The mobile and desktop interface from [#94](https://github.com/CryptoArenaFun/WebSite/pull/94) is the default experience at `/` as of [#95](https://github.com/CryptoArenaFun/WebSite/pull/95). The application baseline is [dbd8cab](https://github.com/CryptoArenaFun/WebSite/commit/dbd8cabf24916cbe3e14effe418b01aa1a3fe133). The design milestone covers presentation and practice flows. Real-money execution remains outside this release.
+**Phase 6 · 23 December 2026**
+
+The root ships a pinned copy of the interface approved through [PR #125](https://github.com/CryptoArenaFun/WebSite/pull/125). See the [Phase 6 release record](docs/quality/phase-6.md), [Figma interaction states](https://www.figma.com/design/5rKwp9vnJOHsIlN0QMfWwU/CryptoArena?node-id=191-2009) and [practice mode](https://cryptoarena.fun/?practice=1). Further work in `ver02/` stays isolated from the production source snapshot.
+
+**Previous milestone · 20 December 2026**
+The mobile and desktop interface from [#94](https://github.com/CryptoArenaFun/WebSite/pull/94) became the default experience at `/` in [#95](https://github.com/CryptoArenaFun/WebSite/pull/95). That application baseline was [dbd8cab](https://github.com/CryptoArenaFun/WebSite/commit/dbd8cabf24916cbe3e14effe418b01aa1a3fe133). The design milestone covers presentation and practice flows. Real-money execution remains outside this release.
 
 | What you see | Where it comes from |
 | --- | --- |
@@ -42,4 +46,4 @@ The check runs lint, Node tests, the complete multi-entry build and preview isol
 | Investigate wallet behavior | [Wallet integration](docs/engineering/wallet.md) · [Trust boundaries](docs/SECURITY.md) |
 | Prepare a change | [Contributing](CONTRIBUTING.md) · [Decisions](docs/DECISIONS/README.md) · [Open questions](docs/ROADMAP.md) |
 
-The root app starts in [src/fast/main.tsx](src/fast/main.tsx). Several files under `test/` and `ver01/` also ship at the root. Check the [build map](docs/ARCHITECTURE.md) before treating a directory as obsolete.
+The root app starts in [home-ui/arena/main.tsx](home-ui/arena/main.tsx). Several files under `test/` and `ver01/` also ship at the root. Check the [build map](docs/ARCHITECTURE.md) before treating a directory as obsolete.

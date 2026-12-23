@@ -6,16 +6,29 @@ import {pairingIssue} from '../ver01/pairing.js'
 import {overlayHistory} from '../src/fast/overlayHistory'
 import {practice} from '../src/fast/practice'
 import {afterTap} from '../src/fast/feedback'
-import {feedback} from '../ver01/gestures.js'
+import {feedback} from './feedback.js'
 import {mount} from './account.js'
 import css from '../ver01/panel.css?inline'
 import mobileCss from './mobile.css?inline'
 import desktopCss from './desktop.css?inline'
 import '../ver01/arena.css'
+import './list-feedback.css'
+import listCss from './list-feedback.css?inline'
 
 feedback(document)
+// These local controls can unmount or move on the very next render.
+// Leave wallet activation, clipboard, and pending cancellations synchronous.
+document.addEventListener('click',event=>{
+  if(!event.isTrusted||event.defaultPrevented)return
+  const button=event.target.closest?.('.wa-close,.wa-more,.wa-alert button,.rr>small button,.rr-list button:not(:has([data-tone]))')
+  if(!button?.hasAttribute('data-pressed'))return
+  const picker=button.closest('.wa-body')?.querySelector('.wa-tabs')
+  if(button.matches('.wa-close')&&!picker)return
+  event.stopPropagation()
+  afterTap(button,()=>{if(!picker||picker.isConnected)button.click()})
+},true)
 const panel = mount({
-  css: css + mobileCss + desktopCss, shouldDismiss, afterTap, logo: __INLINE_ICONS__.CryptoArenaLogo,
+  css: css + mobileCss + desktopCss + listCss, shouldDismiss, afterTap, logo: __INLINE_ICONS__.CryptoArenaLogo,
   openWallet: () => document.querySelector('#root .header .connect').click(),
   qr: async link => (await import('qrcode')).default.toDataURL(link,{width:420,margin:3})
 })

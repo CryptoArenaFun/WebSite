@@ -11,7 +11,7 @@ All market requests below refer to Binance Spot BTCUSDT. The UTC round length is
 | [Clock](../src/home/round-clock.ts) | GET `/api/v3/time` on `data-api.binance.vision` | Estimate offset from the midpoint of the request using the monotonic clock. Tick every 250 ms, resync after 60 s, retry after 5 s and refresh on visibility or network return. |
 | [Chart](../src/fast/live-chart.ts) | REST klines at 1s and 15m, plus `wss://data-stream.binance.vision/ws/btcusdt@aggTrade` | Request up to 900 seconds and one round candle. The feed can report Waiting at 5 s without updates and reconnect at 10 s. Inspecting the last 10 seconds changes the viewport only. |
 | [Recent rounds](../src/fast/RecentRounds.tsx) | 15m klines ending before the requested boundary | Paginate completed market intervals. This list can include rounds the visitor never entered. |
-| [Practice](../ver01/market.js) | Exact 15m klines with start, inclusive end and count | Seed sample history, load opening prices and resolve manual entries. A live trade cannot finalize a result. |
+| [Practice](../home-ui/market.js) | Exact 15m klines with start, inclusive end and count | Seed sample history, load opening prices and resolve manual entries. A live trade cannot finalize a result. |
 
 ## Timing and state
 
@@ -40,7 +40,7 @@ For **25 USDT Up**, the total is 1,000 USDT and the chosen pool is 500 USDT.
 | Down wins | 0.00 | −25.00 | No claim |
 | Tie | 25.00 | 0.00 | Refunded |
 
-A confirmed entry reserves the stake. On claim, the book checks selection uniqueness, previous claims and exact amounts. Referral rewards have a separate grouped sample item. A claim releases the eligible amount to the practice balance and leaves profit unchanged. A blocked one-sided entry reserves nothing.
+A confirmed entry reserves the stake. On claim, the book checks selection uniqueness, previous claims and exact amounts. Referral rewards have a separate grouped sample item. A claim releases the eligible amount to the practice balance and leaves profit unchanged. A blocked one-sided entry reserves nothing. In the canceled-round scenario after entry, the book marks the amount Refunded with zero profit and no claim. The reservation cannot be replayed after reload.
 
 ## Reproduce a price comparison
 

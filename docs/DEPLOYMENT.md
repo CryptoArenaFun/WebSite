@@ -2,6 +2,8 @@
 
 [Handbook](README.md) · [Build map](ARCHITECTURE.md) · [Verification](quality/checks.md) · [Incident history](archive/README.md)
 
+[Phase 6 evidence and rollback](quality/phase-6.md) · [Source promotion policy](DECISIONS/0004-home-snapshot.md)
+
 ## Delivery configuration
 
 | Setting | Repository reference |

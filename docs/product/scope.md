@@ -22,6 +22,10 @@ The approved interface supports a guest, a connected wallet and a sample account
 5. In Round Details, compare the entry record with the settlement record. Use **Verify on Binance** to compare the matching 15-minute Spot candle. The candle verifies a price interval only.
 6. For a win or tie, inspect the payout or refund, review the selected amounts and complete the simulated claim. A loss has no claimable amount. Claiming changes the available balance without adding the same earnings again.
 
+## Practice approval
+
+**Preview wallet approval** opens a simulated request. Rejecting, closing while pending, losing connectivity or changing accounts leaves the stake unreserved. An entry canceled after acceptance is automatically refunded once. The sample transaction and cancellation paths are available under **Try other outcomes**. See [entry states](../../home-ui/entry.js).
+
 ## Read the account correctly
 
 | Metric | Definition in the sample |
@@ -35,4 +39,4 @@ The approved interface supports a guest, a connected wallet and a sample account
 
 [Sample fixtures](../../ver01/sample.js) create 3,564 directory rows, including 64 pending invitations. The example commission detail uses 1%. The sample BNB display starts at 0.0374 and decreases by 0.00001 per recorded claim. A private alias is stored on the current browser. No real referral graph, ownership claim or reward entitlement follows from these records.
 
-See [account rendering and actions](../../ver02/account.js), [market arithmetic](../LIVE_MARKET_DATA.md) and [wallet behavior](../engineering/wallet.md).
+See [account rendering and actions](../../home-ui/account.js), [market arithmetic](../LIVE_MARKET_DATA.md) and [wallet behavior](../engineering/wallet.md).

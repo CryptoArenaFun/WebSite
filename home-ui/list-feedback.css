@@ -1,0 +1,90 @@
+/* Shared by the ver02 document and its account shadow root. */
+[data-list-press] {
+  position:relative;
+  isolation:isolate;
+  transform:none !important;
+  filter:none !important;
+}
+#root .wa-row[href][data-list-press] { background:transparent }
+
+/* Cover the divider across its full width, including a border owned by
+   the next row. The translucent wash keeps the underlying rule visible. */
+[data-list-press] { z-index:1 }
+#results ~ .list-light { z-index:0 }
+#results:has(~ .list-light) button.line { isolation:auto;z-index:auto }
+#results:has(~ .list-light) button.line > * { position:relative;z-index:1 }
+.list-light {
+  position:absolute;
+  pointer-events:none;
+  z-index:-1;
+  background:#85beff;
+  inset:calc(-1 * var(--above)) calc(-1 * var(--right)) calc(-1 * var(--below)) calc(-1 * var(--left));
+  --start-rim:#0003,#0006 1px,#000b 2px,#000e 3px,#000 4px;
+  --end-rim:#000 calc(100% - 4px),#000e calc(100% - 3px),#000b calc(100% - 2px),#0006 calc(100% - 1px),#0003;
+  --sides:linear-gradient(to right,var(--start-rim),var(--end-rim));
+  -webkit-mask-image:var(--sides);
+  mask-image:var(--sides);
+  animation:row-wash 260ms linear both;
+}
+/* Feather both free edges without changing the tap area or animation. */
+.list-light.standalone {
+  --ends:linear-gradient(to bottom,var(--start-rim),var(--end-rim));
+  -webkit-mask-image:var(--sides),var(--ends);
+  -webkit-mask-composite:source-in;
+  mask-image:var(--sides),var(--ends);
+  mask-composite:intersect;
+}
+@keyframes row-wash {
+  0% { opacity:.05 }
+  16% { opacity:.28 }
+  40% { opacity:.2464 }
+  76% { opacity:.084 }
+  100% { opacity:0 }
+}
+@media (prefers-reduced-motion:reduce) {
+  .list-light { animation:none;background:#b7d9ff30 }
+}
+
+/* Show the full spread before a sheet can replace its contents at 135ms. */
+[data-a^="copy:"] > .ink::before,
+#root .rr>small button > .wave::before,
+dialog :is(button,a) > .ink::before,
+#root :is(dialog,.dialog,.percent-picker) button > .wave::before {
+  animation-duration:115ms;
+  animation-timing-function:cubic-bezier(.15,.55,.25,1);
+}
+
+/* Glide the existing wallet selection without resizing the track. */
+#root .wa-tabs { position:relative;isolation:isolate;--label-size:14px }
+#root .wa-tabs::before {
+  content:"";position:absolute;inset:4px auto 4px 4px;
+  width:calc(50% - 6px);border-radius:10px;background:#205fe9;
+  pointer-events:none;z-index:-1
+}
+#root .wa-tabs:has(>button:last-child[aria-pressed=true])::before {
+  transform:translateX(calc(100% + 4px))
+}
+#root .wa-tabs button { background:transparent;font-size:var(--label-size);min-width:0 }
+#root .wa-tabs [aria-pressed=true] { font-size:calc(var(--label-size) * 1.08) }
+@media (max-width:440px) { #root .wa-tabs { --label-size:13px } }
+@media (prefers-reduced-motion:no-preference) {
+  html:not([data-still]) #root .wa-tabs::before { transition:transform 255ms cubic-bezier(.33333,1,.66667,1) }
+  html:not([data-still]) #root .wa-tabs button { transition:font-size 255ms cubic-bezier(.33333,1,.66667,1),color 255ms }
+}
+
+/* The native picker or external app may take over before click can paint. */
+#root .wa [data-contact],dialog [data-contact] {
+  background-image:linear-gradient(to right,#85beff12,#85beff47 4px,#85beff47 calc(100% - 4px),#85beff12);
+}
+
+/* Only the Close label grows. Its hit box and the heading stay fixed.
+   Footer actions such as Done and Cancel keep their own button feedback. */
+:is(dialog>.heading>[data-a="close"],#root .rr-sheet header button[aria-label="Close"],
+    #root .wa .wa-close,#root .dialog .close,#root .percent-picker .amount-close):is(:active,[data-pressed]) {
+  font-size:14px;
+  padding-inline:0;
+  transform:none !important;
+  filter:none !important;
+  transition:none;
+  background:transparent;
+}

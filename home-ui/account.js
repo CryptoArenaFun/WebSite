@@ -1,8 +1,11 @@
+import {entryFlow} from './entry.js'
 import {listInput} from './listInput.js'
 import {directoryRows} from './directory.js'
-import {createPractice,candleURL,fetchCandles,roundId,pool} from '../ver01/market.js'
+import {createPractice,candleURL,fetchCandles,roundId,pool} from './market.js'
 import {navigation} from '../ver01/navigation.js'
-import {feedback,pager,sheetMotion} from '../ver01/gestures.js'
+import {feedback,paint} from './feedback.js'
+import {pager,desktopGlide} from './pager.js'
+import {sheetMotion} from '../ver01/gestures.js'
 import {makeSample,example,slot,anchor,sum,time} from '../ver01/sample.js'
 
 const paths = {
@@ -59,7 +62,7 @@ const grid=(l,r,top='',bottom='')=>`<div class="grid">${top}${stack(l)}${stack(r
 const pages={home:'Overview',rounds:'My Rounds',round:'Round Details',refs:'Referrals',list:'My Referrals',person:'Referral Details',ledger:'Earnings History',claim:'Claim Rewards',xp:'XP & Level'}
 const tabs={home:'Overview',rounds:'Rounds',refs:'Referrals',xp:'XP'}
 const group={round:'rounds',list:'refs',person:'refs',ledger:'refs',claim:'home'}
-const options={period:['All time','Today','Last 7 days','Last 30 days','Custom dates'],status:['All statuses','Won','Lost','Tied','Queued','Live','Settling','Claimable','Paid','Refunded'],filter:['Confirmed','Active','Inactive','Pending','New this week','100+ rounds','No earnings'],order:['Highest earnings','Most rounds','Newest first','Last active','Wallet ID'],fee:['All statuses','Claimable','Paid','Pending'],activity:['All activity','Rounds','Invites','Zero XP']}
+const options={period:['All time','Today','Last 7 days','Last 30 days','Custom dates'],status:['All statuses','Won','Lost','Tied','Canceled','Queued','Live','Settling','Claimable','Paid','Refunded'],filter:['Confirmed','Active','Inactive','Pending','New this week','100+ rounds','No earnings'],order:['Highest earnings','Most rounds','Newest first','Last active','Wallet ID'],fee:['All statuses','Claimable','Paid','Pending'],activity:['All activity','Rounds','Invites','Zero XP']}
 const fresh=()=>Object.fromEntries(Object.entries(options).map(([k,v])=>[k,v[0]]))
 const pick=(k,label,compact=false)=>act('pick:'+k,esc(label)+icon('down'),'select'+(compact?' short':''))
 const me='CA-KP82X'
@@ -74,7 +77,7 @@ function readSaved(){
 export function mount({logo,css,openWallet,qr,shouldDismiss,afterTap=(_,show)=>show(),book=createPractice()}){
   const host=document.createElement('div')
   const root=host.attachShadow({mode:'open'})
-  root.innerHTML=`<style>${css}</style><main></main><dialog aria-labelledby="modal-heading"></dialog><div class="toast" role="status" hidden></div>`
+  root.innerHTML=`<style>${css}</style><main></main><dialog aria-labelledby="modal-heading"></dialog><div class="toast" role="status" aria-atomic="true" hidden></div>`
   document.body.prepend(host)
   const find=s=>root.querySelector(s), main=find('main'), dialog=find('dialog'), notice=find('.toast')
   const saved=readSaved(), aliases=saved.aliases||{}, prefs=saved.prefs||[true,true,true]
@@ -122,10 +125,17 @@ export function mount({logo,css,openWallet,qr,shouldDismiss,afterTap=(_,show)=>s
   function persist(){
     try{localStorage.setItem(storeKey,JSON.stringify({aliases,prefs}));return true}catch{return false}
   }
-  function toast(s){
-    clearTimeout(timer);notice.textContent=s;notice.hidden=false
-    timer=setTimeout(()=>notice.hidden=true,2500)
+  function hideNotice(){
+    clearTimeout(timer)
+    if(notice)notice.hidden=true
   }
+  function toast(text){
+    clearTimeout(timer)
+    notice.textContent=text
+    notice.hidden=false
+    timer=setTimeout(hideNotice,2500)
+  }
+  document.addEventListener('visibilitychange',()=>{if(document.hidden)hideNotice()})
   const routes=navigation(window,capture,display)
   const tabKeys=Object.keys(tabs)
   // Rebuild only across the existing layout boundary. Keep route, filters and list state.
@@ -133,21 +143,26 @@ export function mount({logo,css,openWallet,qr,shouldDismiss,afterTap=(_,show)=>s
   const resizeAccount=()=>{if(!inArena)render()}
   if(desktop.addEventListener)desktop.addEventListener('change',resizeAccount)
   else desktop.addListener(resizeAccount)
+  const tabLabel=text=>'<span class="tab-label">'+text+'</span>'
   function desktopMenu(){
     const icons={home:'overview',rounds:'history',refs:'people',xp:'star'}
     const active=group[page]||page
-    const links=tabKeys.map(key=>act(key,icon(icons[key])+tabs[key],key===active?'on':'')).join('')
+    const links=tabKeys.map(key=>act(key,icon(icons[key])+tabLabel(tabs[key])+(key===active?'<span class="tab-marker"></span>':''),key===active?'on':'')).join('')
     return '<aside class="account-nav"><div><div><h2>My Account</h2><nav aria-label="Account">'+links+
       '</nav></div></div><footer>'+act('privacy',icon('shield')+'Privacy & local data')+'</footer></aside>'
   }
   const suppress=feedback(root)
   const slides=suppress&&pager(main,dialog,tabKeys,previewTab,nav,suppress,back,previous)
   const input=suppress&&listInput(main,(expected,key,button)=>{
-    if(!inArena&&!dialog.open&&page===expected)action(key,button)
+    if(inArena||dialog.open||page!==expected)return
+    paint(button,{},true)
+    afterTap(button,()=>{if(!inArena&&!dialog.open&&page===expected)action(key,button)})
   })
-  const motion=suppress&&sheetMotion(dialog,shouldDismiss,suppress,()=>step++,finishClose)
-  let overflow='',refreshSheet
+  const motion=suppress&&sheetMotion(dialog,shouldDismiss,suppress,()=>{step++;entry.reset();claimInFlight=false},finishClose)
+  let overflow='',refreshSheet,claimInFlight=false
   function finishClose(sync=true){
+    entry.reset()
+    claimInFlight=false
     refreshSheet=undefined
     motion?.reset()
     if(dialog.open){
@@ -161,9 +176,17 @@ export function mount({logo,css,openWallet,qr,shouldDismiss,afterTap=(_,show)=>s
     step++;finishClose()
   }
   function sheet(title,body,reopen=false){
+    hideNotice()
     step++;slides?.reset()
     const nested=dialog.open
-    if(!reopen)routes.overlay('account',()=>sheet(title,body,true),()=>{step++;finishClose(false)})
+    if(!reopen){
+      // Forward navigation must never resurrect a canceled request or a stale approval.
+      const reopenSheet=entry.active
+        ? ()=>sheet('Practice prediction','<p>Review the current round in the Arena to start again.</p>'+btn('close','Back to Arena'),true)
+        : claimInFlight ? ()=>sheet('Claim interrupted','<p>Check available rewards before trying again.</p>'+btn('close','Done'),true)
+        : ()=>sheet(title,body,true)
+      routes.overlay('account',reopenSheet,()=>{step++;finishClose(false)})
+    }
     const dynamic=typeof body==='function'
     let content=dynamic?body():body
     refreshSheet=dynamic?()=>{
@@ -212,6 +235,7 @@ export function mount({logo,css,openWallet,qr,shouldDismiss,afterTap=(_,show)=>s
     return state
   }
   function display(state){
+    hideNotice()
     if(dialog.open){step++;finishClose(false)}
     connectingFromPreview=false
     inArena=state.mode==='arena'||(state.mode==='wallet'&&!address)
@@ -261,7 +285,7 @@ export function mount({logo,css,openWallet,qr,shouldDismiss,afterTap=(_,show)=>s
     const walletAction=inArena?(book.enabled?'practiceAccount':address?'account':'native'):'wallet'
     return `<div class="top"><header><button class="brand" data-a="arena"><img alt="" src="${logo}"><span>Crypto<b>Arena</b></span></button>
       ${inArena?'':act(returnAction,returnLabel,'chip desktop')}
-      <button class="chip bell ${isSample()&&!read&&prefs.some(Boolean)?'unread':''}" aria-label="Notifications" data-a="alerts">${icon('bell')}</button>
+      <button class="chip bell ${isSample()&&!read&&hasAlerts()?'unread':''}" aria-label="Notifications" data-a="alerts">${icon('bell')}</button>
       ${act(walletAction,mark+'<span class="wallet-label">'+label+'</span>'+(address&&!isSample()?icon('down'):''),'chip wallet-chip')}</header></div>`
   }
   let retryClock
@@ -314,7 +338,7 @@ export function mount({logo,css,openWallet,qr,shouldDismiss,afterTap=(_,show)=>s
       '<h1 class="mobile">My Account</h1><h1 class="desktop">'+pageTitle()+'</h1>'
     const title=`<div class="title">${mainTitle}${sub?tag(page==='round'?'#'+id:'Preview','fine'):tag(isSample()?'Preview · Binance Spot':'BNB Smart Chain','desktop sub')}</div>`
     const index=tabKeys.indexOf(page)
-    const menu=sub?'':`<nav class="tabs" aria-label="Account">${Object.entries(tabs).map(([k,v])=>act(k,v+(page===k?'<span class="tab-line"></span>':''),page===k?'tab-button on':'tab-button')).join('')}</nav>`
+    const menu=sub?'':`<nav class="tabs" aria-label="Account">${Object.entries(tabs).map(([k,v])=>act(k,tabLabel(v)+(page===k?'<span class="tab-line"></span>':''),page===k?'tab-button on':'tab-button')).join('')}</nav>`
     const body=sub?content():`<div class="tab-area">${menu}<div class="pager" data-index="${index}"><div>${content()}</div></div></div>`
     return title+body
   }
@@ -325,6 +349,7 @@ export function mount({logo,css,openWallet,qr,shouldDismiss,afterTap=(_,show)=>s
       main.innerHTML=top()
       return
     }
+    const previousTab=desktop.matches&&main.querySelector('.account-nav nav .on')?.dataset.a
     const sidebar=desktop.matches?desktopMenu():`<aside><h2>My Account</h2>${Object.entries(pages).filter(([k])=>isSample()||tabs[k]).map(([k,v])=>act(k,v+(page===k?'':arrow),k===page?'on':'')).join('')}<hr><footer>BNB Smart Chain${small(isSample()?'Sample wallet':address?'Wallet connected':'Disconnected')}${act(isSample()?'connect':'sample',isSample()?address?'Show my wallet':'Connect wallet':'View sample')}</footer></aside>`
     const sub=!tabs[page]
     const returnAction=sub?'back':'arena'
@@ -333,7 +358,7 @@ export function mount({logo,css,openWallet,qr,shouldDismiss,afterTap=(_,show)=>s
     const body=sub?'<div class="detail-view"><div>'+surface()+'</div></div>':surface()
     document.title=pageTitle()+' · CryptoArena'
     main.innerHTML='<div class="page-body">'+top(returnAction,returnLabel)+`<div class="layout">${sidebar}<div>${body}</div></div></div>`+dock
-    if(desktop.matches)main.querySelector('aside .on')?.setAttribute('aria-current','page')
+    if(desktop.matches)desktopGlide(main,previousTab)
     main.querySelector?.('.tabs .on')?.setAttribute('aria-current','page')
     fill()
     if(page==='rounds'||page==='round')updateLive()
@@ -387,7 +412,7 @@ export function mount({logo,css,openWallet,qr,shouldDismiss,afterTap=(_,show)=>s
   }
   async function disconnectWallet(){
     if(!address||isSample())return
-    if(!session?.disconnect)return toast('Wallet session unavailable. Try again.')
+    if(!session?.disconnect)return toast('Wallet session unavailable')
     const control=find('[data-a="disconnect"]')
     if(control)control.disabled=true
     try{
@@ -433,7 +458,7 @@ export function mount({logo,css,openWallet,qr,shouldDismiss,afterTap=(_,show)=>s
   function liveCard(){
     const current=roundId(book.now()),t=time(current)
     const entry=isSample()&&book.entryAt(t)
-    const position=entry?pickSide(entry)+arrow+small(usd(entry.entry)):
+    const position=entry?.status==='Canceled'?'Refunded':entry?pickSide(entry)+arrow+small(usd(entry.entry)):
       !isSample()?'—':book.ready?'Not entered':'Checking…'
     const body=Number.isFinite(t)?
       roundHeader(tag('● Current round','badge'),current)+
@@ -493,13 +518,13 @@ export function mount({logo,css,openWallet,qr,shouldDismiss,afterTap=(_,show)=>s
   function roundLine(r){
     const status=r.status==='Queued'?'Next · Entered':r.status==='Live'?'Live · Entered':r.status
     if(desktop.matches){
-      const profit=r.close!=null?tag((r.pl>0?'+':'')+num(r.pl/100),r.pl>0?'green':r.pl<0?'red':''):
+      const profit=r.close!=null||r.status==='Canceled'?tag((r.pl>0?'+':'')+num(r.pl/100),r.pl>0?'green':r.pl<0?'red':''):
         r.status==='Settling'?'—':timerAt(r.status==='Queued'?r.t:r.t+slot)
       return act('round:'+r.id,'<b>#'+r.id+'</b>'+tag(period(r.t),'')+
         '<b>'+(r.side==='Up'?'↑ ':'↓ ')+r.side+'</b>'+tag(num(r.entry/100),'')+
         '<b>'+profit+'</b>'+tag(status+(r.claim?' · '+r.claim:''),'sub')+arrow,'line history-row')
     }
-    return line('round:'+r.id,'#'+r.id,r.close!=null?cash(r.pl,true):r.status==='Settling'?'—':timerAt(r.status==='Queued'?r.t:r.t+slot),
+    return line('round:'+r.id,'#'+r.id,r.close!=null||r.status==='Canceled'?cash(r.pl,true):r.status==='Settling'?'—':timerAt(r.status==='Queued'?r.t:r.t+slot),
       period(r.t),status+(r.claim?' · '+r.claim:''),'<span class="middle">'+r.side+small(usd(r.entry))+'</span>')
   }
   const getRound=()=>rounds.find(r=>r.id===id)
@@ -516,6 +541,12 @@ export function mount({logo,css,openWallet,qr,shouldDismiss,afterTap=(_,show)=>s
   function detail(){
     const r=getRound()
     if(!r)return empty('Round unavailable','Choose a round in your practice history.',btn('rounds','My Rounds'))
+    if(r.status==='Canceled')return grid(
+      card(roundHeader(tag('Canceled','badge'))+inside(date(r.t)+' · '+period(r.t)+' UTC')+
+        heading('Your Prediction',pickSide(r))+row('Entry amount',usd(r.entry))+row('Refund',cash(r.entry))+
+        row('Game fee',usd(0))+row('Round profit/loss',usd(0))),
+      card(heading('Refunded')+inside('The practice pool became one-sided. Your entry was returned to your practice balance automatically. No claim or network fee is required.')+
+        row('Entry transaction','Entry record','entry')+row('Round settlement','Refund record','settle')+small('Simulated records · No blockchain transfers')))
     const waiting=r.close==null,delta=r.close-r.open,won=r.status==='Won',due=r.claim==='Claimable'
     const live=r.status==='Live',queued=r.status==='Queued'
     const open=live?'<span data-open="'+r.t+'">'+priceText(r.open||book.liveOpen(r.t))+'</span>':priceText(r.open)
@@ -535,7 +566,9 @@ export function mount({logo,css,openWallet,qr,shouldDismiss,afterTap=(_,show)=>s
       row(tag('Practice USDT'),won?act('math','How it’s calculated '+arrow):tag(r.claim||'')))
     const records=heading('Blockchain Records',tag('Preview'))+row('Entry transaction','Entry record','entry')+
       row('Round settlement',waiting?'Pending':'Settlement record','settle')+small('Simulated records · No blockchain transfers')
-    const pending='<p>Waiting for the completed Binance candle. Your entry is reserved.</p>'
+    const pending=book.error&&r.status==='Settling'?
+      '<p role="status">Closing price unavailable. Your practice entry stays reserved until the candle is verified.</p>'+btn('retryMarket','Retry'):
+      '<p>Waiting for the completed Binance candle. Your entry is reserved.</p>'
     if(active)return grid(prices+pred,card(records+'<hr>'+pending))
     const status=due?card(row(won?'Claimable payout':'Refund due',cash(r.entry+r.pl))+'<hr>'+primary('single:'+r.id,won?'View Payout':'View Refund')):
       card(heading(r.claim||r.status)+(waiting?pending:'<p>'+(r.status==='Lost'?'The entry amount is included in rounds profit/loss.':'Credited to the practice balance.')+'</p>'+act('log','Claim History')))
@@ -544,7 +577,7 @@ export function mount({logo,css,openWallet,qr,shouldDismiss,afterTap=(_,show)=>s
   function proof(which){
     const r=getRound(),entry=which==='entry', no=r.claim==='No debit'
     sheet(entry?'Entry transaction':'Round settlement',()=>{
-      const pending=!entry&&r.close==null
+      const pending=!entry&&r.close==null&&r.status!=='Canceled'
       return row('Round','#'+r.id)+row('Wallet',short(example))+row('Network','BNB Smart Chain')+
       row('Stage',no?'Not submitted':pending?'Pending':entry?'Accepted · Sample':r.status)+
       row(entry?'Amount':'Return incl. entry',pending?'—':usd(no?0:r.entry+(entry?0:r.pl)))+
@@ -720,21 +753,31 @@ export function mount({logo,css,openWallet,qr,shouldDismiss,afterTap=(_,show)=>s
     if(!items.length)return sheet('Choose rewards','<p>Select at least one amount.</p>'+btn('editSelection','Choose Amounts'))
     sheet('Claim summary',items.map(x=>row(payoutLabel(x),usd(x.value))).join('')+'<hr>'+row('Sample address',short(example))+row('Network','BNB Smart Chain')+row('You receive',cash(sum(items,'value')))+row('Simulated gas',gas)+primary('sign','Claim')+btn('editSelection','Change Amounts')+act('gas','Insufficient BNB example'))
   }
+  function claimOffline(){
+    claimInFlight=false
+    sheet('Connection lost','<p role="status">No claim was recorded. Your rewards are still available.</p>'+primary('review','Review Claim'))
+  }
   function finish(){
-    sheet('Processing sample','<p>Waiting for simulated confirmation…</p>')
+    if(globalThis.navigator?.onLine===false)return claimOffline()
+    if(claimInFlight)return
+    claimInFlight=true
+    sheet('Processing sample','<p role="status">Waiting for simulated confirmation… Close to cancel.</p>')
     const token=step
     setTimeout(()=>{
-      if(step!==token)return
+      if(step!==token||!claimInFlight)return
+      claimInFlight=false
+      if(globalThis.navigator?.onLine===false)return claimOffline()
       const items=claimable().filter(x=>selected.has(x.k)),value=sum(items,'value')
-      if(!value)return
-      if(!book.record(items))return close()
+      if(!value||items.length!==selected.size||!book.record(items))return sheet('Rewards changed','<p>Check your remaining rewards.</p>'+btn('close','Done'))
       render()
       sheet('Sample claim complete',amount('+'+usd(value),'green')+row('New sample balance',balance()+' USDT')+row('Still available',usd(total()))+'<p>Only the sample balance changed. Total profit/loss stays the same.</p>'+primary('home','Back to overview')+btn('log','Claim History'))
     },850)
   }
+  const showAlert=r=>r.status==='Canceled'?prefs[2]:r.claim==='Claimable'&&prefs[r.status==='Tied'?2:0]
+  function hasAlerts(){return prefs[1]||rounds.some(showAlert)}
   function alerts(){
-    const list=rounds.filter(r=>r.claim==='Claimable'&&prefs[r.status==='Tied'?2:0]).slice(0,5).map(r=>
-      line('round:'+r.id,r.status==='Tied'?'Refund available':'Payout available',usd(r.entry+r.pl),'Round #'+r.id))
+    const list=rounds.filter(showAlert).slice(0,5).map(r=>
+      line('round:'+r.id,r.status==='Canceled'?'Entry refunded':r.status==='Tied'?'Refund available':'Payout available',usd(r.entry+r.pl),'Round #'+r.id))
     if(prefs[1])list.push(line('person:5','Referral confirmed','+50 XP','CA-782A'))
     return list.join('')
   }
@@ -770,45 +813,19 @@ export function mount({logo,css,openWallet,qr,shouldDismiss,afterTap=(_,show)=>s
   const explain=rows=>rows.map(([t,d])=>'<div><h3>'+t+'</h3><p>'+d+'</p></div>').join('')
   let accepted=false, entryAmount='25.00',entrySide='Up'
   const inviter=new URLSearchParams(location.search).get('ref')
-  let pendingPick,entryRound
-  async function preparePractice(retry=false){
-    if(new URLSearchParams(location.search).get('pool')==='awaiting')
-      return sheet('Pool imbalance','<p>Both sides need funds. No practice funds were reserved.</p>'+btn('close','Done'))
-    sheet('Practice prediction','<p>Checking Binance time and prices…</p>')
-    const token=step
-    if(retry)await book.refresh()
-    else await book.activate()
-    if(step!==token)return
-    if(!book.ready||book.error||!Number.isFinite(book.now()))
-      return sheet('Waiting for Binance','<p>No practice funds were reserved. Check your connection and retry.</p>'+primary('practiceRetry','Retry')+btn('close','Cancel'))
-    const entry=Number(entryAmount)*100
-    pendingPick={id:Number.isFinite(entryRound)?entryRound:roundId(book.now())+1,side:entrySide,entry:Math.abs(entry-Math.round(entry))<1e-8?Math.round(entry):NaN}
-    const reason=book.issue(pendingPick)
-    if(reason)return stopped(reason)
-    const t=time(pendingPick.id)
-    const details=row('BTC/USDT','#'+pendingPick.id)+row(date(t),period(t)+' UTC')+
-      row('Your pick',pickSide(pendingPick))+row('Entry',usd(pendingPick.entry))+
-      row('Payout if you win',usd(pool(entrySide,pendingPick.entry).payout))+
-      inside('Practice USDT only. No wallet or transfer required. Your prediction stays in this tab.')+
-      primary('practiceConfirm','Confirm practice entry')+btn('close','Cancel')
-    sheet('Practice prediction',()=>book.now()<t?details:
-      '<p>Entry closed. Review the next round.</p>'+btn('close','Done'))
-  }
-  function stopped(reason){
-    return sheet('Entry unavailable','<p>'+esc(reason)+'</p>'+btn('close','Done'))
-  }
-  function confirmPractice(button){
-    // Record against the current exchange clock, defer only dismissal.
-    if(!pendingPick)return
-    const pick=pendingPick
-    const reason=book.enter(pick)
-    if(reason)return stopped(reason)
-    pendingPick=null
-    refreshSheet=undefined
-    afterTap(button,()=>close())
-  }
+  const entry=entryFlow({
+    book,sheet,close,toast,account:()=>address,
+    retryTime:()=>retryClock?.(),
+    ui:{row,inside,primary,btn,act,usd,date,period,pickSide}
+  })
+  window.addEventListener?.('offline',()=>{
+    if(!dialog.open)return
+    if(claimInFlight)claimOffline()
+    else entry.update()
+  })
   function action(a,button){
     const [key,arg,val]=a.split(':')
+    if(key.startsWith('practice')&&key!=='practiceAccount')return entry.handle(key)
     if(Object.hasOwn(pages,key))return nav(key,arg)
     const p=people?.[user], r=getRound()
     switch(key){
@@ -855,7 +872,7 @@ export function mount({logo,css,openWallet,qr,shouldDismiss,afterTap=(_,show)=>s
       case 'registration':return sheet('Referral record',row('Inviter',me)+row('Wallet',p.id)+row('Status',p.status)+row('Date · UTC',date(p.t))+inside('Sample direct referral. An alias is never part of a public record.'))
       case 'alias':return sheet('Private alias',tag('Saved only in this browser for '+p.id)+`<input id="alias" maxlength="30" aria-label="Private alias" placeholder="Nickname" value="${esc(alias(p))}">`+primary('save','Save alias')+(alias(p)?act('remove','Remove alias','link red'):'')) 
       case 'remove':return sheet('Remove alias?',tag('The wallet ID and earnings will stay the same.')+primary('save:remove','Remove alias')+btn('alias','Cancel'))
-      case 'save':aliases[p.id]=arg?'':find('#alias').value.trim();close();render();return toast(persist()?'Alias updated':'Browser storage unavailable · Temporary only')
+      case 'save':aliases[p.id]=arg?'':find('#alias').value.trim();close();render();return toast(persist()?'Alias updated':'Temporary alias change')
       case 'roundGuide':return sheet('Verify a round',explain([
         ['Entry and settlement','Open the round to review the two records separately. Live transaction receipts are not connected yet.'],
         ['Check the result','Compare the open and close of the BTC/USDT 15-minute candle on Binance Spot for the same UTC interval.'],
@@ -868,14 +885,31 @@ export function mount({logo,css,openWallet,qr,shouldDismiss,afterTap=(_,show)=>s
         qr(invite).then(url=>{const img=new Image();img.src=url;img.alt='Invitation QR code';box.replaceChildren(img)}).catch(()=>box.textContent='QR unavailable. Use the link below.')
         return
       }
-      case 'device':
+      case 'device':{
         if(!navigator.share)return sheet('Share unavailable',inside(invite)+primary('copy:link','Copy link'))
-        return navigator.share({title:'CryptoArena preview',url:invite}).then(()=>close()).catch(e=>{if(e.name!=='AbortError')action('copy:link')})
+        const token=step
+        return navigator.share({title:'CryptoArena preview',url:invite}).then(()=>{
+          if(step===token)close()
+        }).catch(e=>{if(step===token&&e.name!=='AbortError')action('copy:link',button)})
+      }
       case 'copy':{
         const text=arg==='link'?invite:arg==='person'?p.address:wallet()
-        const fallback=()=>sheet('Copy manually',inside('<span class="address">'+esc(text)+'</span>')+tag('Select and copy the text above.'))
-        if(!navigator.clipboard)return fallback()
-        return navigator.clipboard.writeText(text).then(()=>{close();toast(arg==='link'?'Link copied':'Address copied')}).catch(fallback)
+        const token=step
+        // Start the write in the original activation. Only the UI waits
+        // for the ink, including denied access and unsupported browsers.
+        async function write(){
+          try{await navigator.clipboard.writeText(text);return true}
+          catch{return false}
+        }
+        const copied=write()
+        const finishCopy=async()=>{
+          const ok=await copied
+          if(token!==step||button?.isConnected===false)return
+          if(!ok)return sheet('Copy manually',inside('<span class="address">'+esc(text)+'</span>')+tag('Select and copy the text above.'))
+          if(dialog.open)close()
+          toast(arg==='link'?'Link copied':'Address copied')
+        }
+        return button?afterTap(button,finishCopy):finishCopy()
       }
       case 'consent':return sheet('Referral invitation',row('Invited by',me)+row('Your wallet','Sample guest')+inside('The link remains pending until your first eligible round. A confirmed relationship may be public on-chain. The inviter may earn a share of the fee.')+primary('accept','Accept sample invite')+btn('decline','Continue without a referral')+act('existing','Already registered?'))
       case 'existing':return sheet('Existing referral',tag('An existing referral cannot be replaced by opening a new link.')+btn('close','Continue'))
@@ -895,35 +929,32 @@ export function mount({logo,css,openWallet,qr,shouldDismiss,afterTap=(_,show)=>s
       case 'sign':return sheet('Simulated approval',tag('Choose a preview outcome. No wallet request will be sent.')+primary('success','Approve sample')+btn('rejected','Reject')+act('failed','Simulate a failed transaction'))
       case 'success':return finish()
       case 'failed':case 'rejected':return sheet(key==='failed'?'Sample transaction failed':'Request declined',tag(key==='failed'?'Rewards remain available. A real failed transaction may still cost gas.':'No transaction submitted or gas spent.')+btn('review','Back to summary'))
-      case 'log':return sheet('Claim History',claims.map((x,i)=>row('Practice claim #'+(claims.length-i),cash(x.value))).join('')+rounds.filter(r=>['Refunded','Paid'].includes(r.claim)&&!book.claimed(r.id)).slice(0,5).map(r=>line('round:'+r.id,r.status==='Tied'?'Refund':'Payout',usd(r.entry+r.pl),'#'+r.id,r.claim)).join('')+btn('paid','Paid commissions')+small('Practice funds only · No blockchain receipts'))
+      case 'log':return sheet('Claim History',claims.map((x,i)=>row('Practice claim #'+(claims.length-i),cash(x.value))).join('')+rounds.filter(r=>['Refunded','Paid'].includes(r.claim)&&!book.claimed(r.id)).slice(0,5).map(r=>line('round:'+r.id,r.claim==='Refunded'?'Refund':'Payout',usd(r.entry+r.pl),'#'+r.id,r.claim)).join('')+btn('paid','Paid commissions')+small('Practice funds only · No blockchain receipts'))
       case 'rules':return sheet('XP rules · Preview',row('Completed round','+25 XP')+row('Confirmed referral','+50 XP')+row('Tied or canceled','0 XP')+row('Level interval','1,000 XP')+inside('XP has no cash value.')+(isSample()?primary('levels','See level progress'):primary('sample','View sample XP')))
       case 'levels':return sheet('Level progress',()=>Array.from({length:5},(_,i)=>rank+i-2).map(i=>row('Level '+i+(i===rank?' · Current':''),num(i*1000,0)+' XP')).join('')+tag(remaining)+btn('rules','XP rules'))
       case 'activity':{
         const x=xp[arg]
         return sheet(x.title,row('Date · UTC',date(x.t)+' · '+clock(x.t))+row('Points','+'+x.value+' XP')+inside(x.value?'Included in your sample season total.':'Tied or canceled rounds do not earn XP.')+btn(x.round?'round:'+x.round:'person:'+x.person,x.round?'View round #'+x.round:'View referral'))
       }
-      case 'alerts':return sheet('Notifications',()=>(isSample()&&prefs.some(Boolean)?alerts()+btn('read',read?'All read':'Mark all as read'):'<p>No notifications.</p>')+act('prefs','Notification settings'))
-      case 'prefs':return sheet('Notification settings',keys.map((k,i)=>`<label class="row">${k}<input type="checkbox" data-pref="${i}" ${prefs[i]?'checked':''}></label>`).join('')+tag('In-app previews only. Settings are saved in this browser.')+primary('donePrefs','Done'))
+      case 'alerts':return sheet('Notifications',()=>(isSample()&&hasAlerts()?alerts()+btn('read',read?'All read':'Mark all as read'):'<p>No notifications.</p>')+act('prefs','Notification settings'))
+      case 'prefs':return sheet('Notification settings',keys.map((k,i)=>`<label class="row"><span>${k}</span><input type="checkbox" data-pref="${i}" ${prefs[i]?'checked':''}></label>`).join('')+tag('In-app previews only. Settings are saved in this browser.')+primary('donePrefs','Done'))
       case 'donePrefs':close();render();if(!persist())toast('Temporary settings only');return
-      case 'read':read=true;close();render();return toast('Notifications marked as read')
+      case 'read':read=true;close();render();return toast('All caught up')
       case 'wallet':return displayWallet()
       case 'disconnect':return disconnectWallet()
       case 'sample':return switchMode('sample',tabKeys.includes(page)?page:'home')
       case 'guest':book.activate(false);return address?switchMode('wallet'):arena()
       case 'practiceAccount':return switchMode('sample')
-      case 'practiceStart':return preparePractice()
-      case 'practiceRetry':return preparePractice(true)
-      case 'practiceConfirm':return confirmPractice(button)
       case 'retryMarket':
         if(!Number.isFinite(book.now())){
-          if(!retryClock)return toast('Waiting for Binance time…')
+          if(!retryClock)return toast('Waiting for Binance')
           const retry=retryClock
           retryClock=undefined
           render()
           return retry()
         }
         return book.refresh()
-      case 'refresh':close();if(isSample())return book.refresh().then(()=>toast(book.error||!book.ready?'Waiting for Binance…':'Practice balance updated'));return refresh?.()
+      case 'refresh':close();if(isSample())return book.refresh().then(()=>toast(book.error||!book.ready?'Waiting for Binance':'Balance updated'));return refresh?.()
       case 'connect':
         if(address)return switchMode('wallet')
         connectingFromPreview=isSample()
@@ -938,16 +969,21 @@ export function mount({logo,css,openWallet,qr,shouldDismiss,afterTap=(_,show)=>s
     if(b.classList?.contains('tab-button')&&slides?.tap(b.dataset.a))return
     const a=b.dataset.a
     const key=a.split(':')[0]
-    if((key==='close'&&!window.matchMedia?.('(prefers-reduced-motion: reduce)').matches)||
-      ['copy','device','native','connect','practiceConfirm','retryMarket'].includes(key))
+    // Preserve user activation for native APIs and immediate cancellation
+    // of pending requests. Let ordinary sheet actions paint before dismissal.
+    if((key==='close'&&(entry.active||claimInFlight||b.closest?.('.heading')))||
+      key==='copy'||(key==='device'&&navigator.share)||
+      (!dialog.open&&['native','connect'].includes(key)))
       return action(a,b)
     // Opening the connected account replaces the header. Let its ink paint first.
-    const wasOpen=dialog.open
-    afterTap(b,()=>{if(dialog.open===wasOpen)action(a,b)})
+    const wasOpen=dialog.open,token=step
+    return afterTap(b,()=>{if(dialog.open===wasOpen&&step===token)return action(a,b)})
   })
   root.addEventListener('input',e=>{if(e.target.type==='search'){q=e.target.value;limit=0;fill();if(desktop.matches)find('#results')?.scrollTo(0,0)}})
   root.addEventListener('change',e=>{
     if(e.target.type!=='checkbox')return
+    const label=e.target.closest?.('label.row')
+    if(label)paint(label,e,true)
     const {pref}=e.target.dataset
     if(pref!=null)prefs[pref]=e.target.checked
     else selected[e.target.checked?'add':'delete'](Number(e.target.value))
@@ -956,6 +992,11 @@ export function mount({logo,css,openWallet,qr,shouldDismiss,afterTap=(_,show)=>s
   // next view only after the tapped button has had time to show feedback.
   document.addEventListener('click',e=>{
     if(!inArena)return
+    const result=e.target.closest('#root [data-result]')
+    if(result){
+      const target=Number(result.dataset.result)
+      return afterTap(result,()=>{if(inArena&&!dialog.open&&book.enabled&&rounds.some(r=>r.manual&&r.id===target))nav('round',target)})
+    }
     const predict=e.target.closest('#root .predict')
     if(!predict||predict.disabled||e.defaultPrevented)return
     const id=predict.dataset.entry
@@ -968,11 +1009,9 @@ export function mount({logo,css,openWallet,qr,shouldDismiss,afterTap=(_,show)=>s
         if(book.enabled&&rounds.some(r=>r.manual&&r.id===Number(id)))nav('round',Number(id))
         return
       }
-      entryRound=next
-      entryAmount=value
+      entryAmount=Number(value).toFixed(2)
       entrySide=side==='DOWN'?'Down':'Up'
-      if(book.enabled)preparePractice()
-      else sheet('Practice prediction','<p>Try the next BTC/USDT round with practice funds. No wallet, signature or transfer required.</p>'+primary('practiceStart','Use practice USDT')+btn('close','Cancel'))
+      entry.start(value,entrySide,next)
     })
   })
   function updateClock(){
@@ -980,6 +1019,7 @@ export function mount({logo,css,openWallet,qr,shouldDismiss,afterTap=(_,show)=>s
       retryClock=undefined
       if(!inArena&&isSample()&&!book.ready&&needsHistory())render()
     }
+    if(dialog.open)entry.update()
     if(inArena||document.hidden)return
     if(page==='rounds'||page==='round')updateLive()
     for(const timer of root.querySelectorAll?.('[data-timer]')||[]){
@@ -988,7 +1028,11 @@ export function mount({logo,css,openWallet,qr,shouldDismiss,afterTap=(_,show)=>s
   }
   book.onTick(updateClock)
   document.addEventListener('visibilitychange',updateClock)
+  let lastAlert
   book.subscribe(()=>{
+    const nextAlert=rounds.find(r=>r.manual&&showAlert(r))?.id
+    if(nextAlert&&nextAlert!==lastAlert)read=false
+    lastAlert=nextAlert
     if(people)recalculate()
     if(dialog.open)refreshSheet?.()
     if(isSample()||inArena){
@@ -1014,6 +1058,7 @@ export function mount({logo,css,openWallet,qr,shouldDismiss,afterTap=(_,show)=>s
     const changed=address!==(next||''),updated=JSON.stringify(funds)!==JSON.stringify(values)
     address=next||'';funds=values
     if(changed){
+      if(dialog.open)entry.update()
       routes.forgetWallet()
       // Connecting or restoring a session should never navigate away from the game.
       if(inArena){mode=address?'wallet':'guest';render()}

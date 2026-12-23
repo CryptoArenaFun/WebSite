@@ -1,4 +1,4 @@
-// Production release #99. Fail the full build before publication if any route
+// Production release for Phase 6 (#125 UI). Fail the full build before publication if any route
 // outside /ver02/ and the standalone /effects/ lab changed, even via a transitive import or a public file.
 import {createHash} from 'node:crypto'
 import {readFileSync,readdirSync} from 'node:fs'
@@ -21,6 +21,23 @@ for(const path of paths){
   const digest=createHash('sha256').update(readFileSync(join(root,path))).digest('hex')
   hash.update(path+'\0'+digest+'\n')
 }
-const expected='8bb67cba89fb6166695b41e0fa05391fb228ee40c968c056cedee65ff8f3cec9'
-assert.equal(hash.digest('hex'),expected,'Protected output changed since #99. Inspect the diff before release.')
-console.log('Verified '+paths.length+' protected files against release #99.')
+const expected='3576406bd1efa82676f23701437ce7c398ed289a09832d43387af9debf1f1d68'
+assert.equal(hash.digest('hex'),expected,'Protected output changed since Phase 6 (#125 UI). Inspect the diff before release.')
+console.log('Verified '+paths.length+' protected files against Phase 6 (#125 UI).')
+
+// Preview releases must never inherit production storage or leak their routes into home.
+const read=path=>readFileSync(join(root,path),'utf8')
+const home=read('index.html')
+assert.match(home,/rel="canonical" href="https:\/\/cryptoarena\.fun\/"/)
+assert.doesNotMatch(home,/noindex/)
+const manifest=JSON.parse(read('manifest.webmanifest'))
+for(const key of ['id','start_url','scope'])assert.equal(manifest[key],'/')
+const worker=read('sw.js')
+assert.ok(worker.includes('ca-home-shell-'))
+const js=readdirSync(join(root,'assets')).filter(path=>path.endsWith('.js')&&worker.includes('assets/'+path))
+assert.ok(js.length)
+const entry=js.map(path=>read('assets/'+path)).join('\n')
+for(const token of ['ca.home.sample','ca.home.practice.v1','cryptoarena.home.wc','cryptoarena.fun/?ref=','caHome'])
+  assert.ok(entry.includes(token),token)
+assert.doesNotMatch(home+entry+worker,/ca\.ver0[12]\.|cryptoarena\.ver0[12]\.|\/ver0[12]\//)
+console.log('Verified production identity, wallet and practice isolation.')
