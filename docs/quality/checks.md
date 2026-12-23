@@ -15,7 +15,9 @@ From the repository root, install from the lockfile with `npm ci`. Run `npm run 
 | `npm run build` | TypeScript project build and all Vite targets | A successful build alone cannot verify the served route. |
 | `node qa/ver02.mjs` | [Preview assertions](../../qa/ver02.mjs) for both versions, manifests, scripts, assets, worker, storage, URLs and cache header | Does not exercise the final root page. Run after the full build. |
 
-**Baseline result · 20 December 2026**  
+**Phase 6 · 23 December 2026** · [Results and limitations](phase-6.md)
+
+**Earlier baseline result · 20 December 2026**
 Source [dbd8cab](https://github.com/CryptoArenaFun/WebSite/commit/dbd8cabf24916cbe3e14effe418b01aa1a3fe133) passed the complete check locally with Node 24.24.0, npm 11.21.3 and lockfile dependencies installed offline with lifecycle scripts disabled. All 91 tests passed. ESLint reported two existing `react-hooks/exhaustive-deps` warnings for `dismiss` in [src/home/RecentRounds.tsx](../../src/home/RecentRounds.tsx) and [test5/RecentRounds.tsx](../../test5/RecentRounds.tsx). The documentation change leaves both sources untouched.
 
 Root output inspection also confirmed indexable HTML, canonical URL, manifest scope, home cache prefix, home storage markers, app pairing prefix and root referral URL. These are local build results. The manual scenarios below are a test plan, with no new device certification implied.

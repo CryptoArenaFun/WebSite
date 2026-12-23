@@ -2,7 +2,7 @@
 
 [Handbook](../README.md) · [All 78 specifications](catalog.md) · [Acceptance matrix](../quality/checks.md)
 
-The reference page in Figma is **ver02 · Product & handoff**. Its measured layouts represent PR 94. PR 95 promoted the same UI to the root. Start in **00 · Start here | CryptoArena** for engineering links. Earlier Homepage and My Account studies preserve exploration history.
+The reference page in Figma is **ver02 · Product & handoff**. The [Phase 6 handoff](https://www.figma.com/design/5rKwp9vnJOHsIlN0QMfWwU/CryptoArena?node-id=191-2009) supplements the original PR 94 layouts. PR 95 promoted the same UI to the root. Start in **00 · Start here | CryptoArena** for engineering links. Earlier Homepage and My Account studies preserve exploration history.
 
 ## Layout and typography
 
@@ -25,7 +25,7 @@ Use Inter Variable with the existing fallback stack. The account base is 14 px w
 | Secondary text / action | `#AFBECF` / `#77B7FF` | `#AFBECF` / `#79C3FF` |
 | Gain / loss | `#32E594` / `#FF7584` | `#21E6A3` / `#FF6975` |
 
-Read [base panel CSS](../../ver01/panel.css), [mobile overrides](../../ver02/mobile.css) and [desktop overrides](../../ver02/desktop.css) in that order. The `.page-body` desktop overrides do not automatically apply to every dialog. For the Arena inspect [fast.css](../../src/fast/fast.css) and [arena.css](../../ver01/arena.css).
+Read [base panel CSS](../../ver01/panel.css), [mobile overrides](../../home-ui/mobile.css) and [desktop overrides](../../home-ui/desktop.css) in that order. The `.page-body` desktop overrides do not automatically apply to every dialog. For the Arena inspect [fast.css](../../src/fast/fast.css) and [arena.css](../../ver01/arena.css).
 
 ## State and copy
 
@@ -41,6 +41,12 @@ The wallet button uses the [ver01 header styles](../../ver01/panel.css) across A
 
 The connected wallet chip on the Arena and the chip in Overview (spec 07) share the same press treatment. Allow 135 ms of feedback before replacing the Arena header. With reduced motion, show a static color change. Keep the guest picker’s own launch timing and immediate provider clicks.
 
-[Gesture code](../../ver01/gestures.js) reserves a 12 px gap between adjacent panes. Travel under 7 px stays pending. Horizontal movement must exceed 1.25 times vertical movement. A completed swipe normally crosses 27% of the width or passes 24 px with speed above 0.5 px/ms. Cancellation and a recent reverse flick can veto the change.
+[Gesture code](../../ver01/gestures.js) reserves a 12 px gap between adjacent panes. The [touch wrapper](../../home-ui/feedback.js) keeps travel under 12 px pending before delegating to the 7 px gesture threshold. Horizontal movement must exceed 1.25 times vertical movement. A completed swipe normally crosses 27% of the width or passes 24 px with speed above 0.5 px/ms. Cancellation and a recent reverse flick can veto the change.
 
-[Sheet dismissal](../../src/fast/geometry.ts) accepts travel over 70 px or a recent downward flick over 24 px and 0.55 px/ms, subject to cancellation and reversal checks. Keep an explicit **Close** control. Respect reduced motion, preserve soft press feedback and verify the first tap after Back. [List input](../../ver02/listInput.js) must reject a stale row or canceled press when market data refreshes.
+[Sheet dismissal](../../src/fast/geometry.ts) accepts travel over 70 px or a recent downward flick over 24 px and 0.55 px/ms, subject to cancellation and reversal checks. Keep an explicit **Close** control. Respect reduced motion, preserve soft press feedback and verify the first tap after Back. [List input](../../home-ui/listInput.js) must reject a stale row or canceled press when market data refreshes.
+
+### Phase 6 interaction details
+
+- [Glide](../../home-ui/pager.js) scales the selected label to 108% and updates the indicator over 255 ms for a full-width move. Under reduced motion the destination appears immediately.
+- [Row press](../../home-ui/list-feedback.css) runs for 260 ms with a 28% opacity peak. Preserve list boundaries. Feather all four sides over 4 px on the referral record, level progress, verification guide, referral guide, XP rules and referred wallet actions. Only the Close label grows to 14 px.
+- Arena Classic uses Inter Regular 14 px at 1.35 line height, 11 × 18 px padding and a 12 px radius. Keep the message at least 70 px above the safe area and 6 px clear of the Arena dock. Announce as status, pass taps through and clear after 2.5 seconds.

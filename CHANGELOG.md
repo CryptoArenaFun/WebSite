@@ -2,6 +2,12 @@
 
 [Engineering handbook](docs/README.md) · [Full history](https://github.com/CryptoArenaFun/WebSite/commits/main/)
 
+## Phase 6 · 23 December 2026
+
+- Promote the [PR #125](https://github.com/CryptoArenaFun/WebSite/pull/125) Arena and account snapshot into `home-ui/`. Preserve production identity, returning sessions and the existing preview routes.
+- Include practice approval scenarios, automatic sample refunds, Glide tabs, row highlights, Close label feedback and Arena Classic notices.
+- Check the home URL, storage keys, service worker and wallet prefix on each build. [Verification and recovery](docs/quality/phase-6.md).
+
 ## Wallet appearance · 21 December 2026
 
 Restored the ver01 header wallet button on the Arena and account screens, including Inter, icon gaps and button dimensions. Wide mobile addresses can use the side insets. Tap feedback and wallet actions are unchanged.

@@ -22,3 +22,42 @@
 @media (prefers-reduced-motion:reduce) {
   header .wallet-chip[data-pressed]{background:#263e56;border-color:#629ede}
 }
+
+/* Scale the label independently of the hit area and underline. */
+.tab-label { display:inline-block;pointer-events:none }
+.on .tab-label { transform:scale(1.08) }
+.account-nav .tab-label { transform-origin:left }
+.account-nav nav .on { background:transparent;isolation:isolate }
+.tab-marker {
+  position:absolute;inset:0;pointer-events:none;z-index:-1;
+  background:#193759;border-radius:inherit
+}
+
+/* Arena Classic 13. Keep the compact Classic geometry and leave taps untouched. */
+.toast {
+  bottom:calc(70px + env(safe-area-inset-bottom,0px));
+  max-width:calc((100% - 28px) * .9);
+  background:#17222e; border-color:#364453; box-shadow:0 7px 27px #eef2f733;
+  font-size:14px; font-weight:400; line-height:1.35; letter-spacing:normal;
+  pointer-events:none; text-align:center;
+}
+:host([data-arena]) .toast {
+  bottom:max(calc(70px + env(safe-area-inset-bottom,0px)),calc(var(--dock-height,0px) + 6px))
+}
+
+/* Keep real buttons and labels clickable through the surrounding whitespace.
+   Only move their contents, so a press cannot reflow the list or its rules. */
+:is(button.line,button.row.full,label.row,button[data-a^="set:"]) {
+  position:relative;
+  isolation:isolate;
+}
+:is(button.line,button.row.full,label.row,button[data-a^="set:"])::before {
+  content:"";
+  position:absolute;
+  inset:var(--row-hit,0);
+  z-index:-1;
+}
+:is(button.line,button.row.full,label.row,button[data-a^="set:"]) > :not(.list-light) {
+  position:relative;
+  top:var(--row-shift,0);
+}

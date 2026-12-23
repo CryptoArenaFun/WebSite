@@ -4,7 +4,7 @@
 
 ## Connection lifecycle
 
-1. The [account adapter](../../ver02/Wallet.jsx) opens the shared [picker](../../test/WalletButton.tsx). The [warmup](../../src/fast/feedback.ts) can load relay and QR modules on user intent. Pairing requires an explicit action.
+1. The [account adapter](../../home-ui/Wallet.jsx) opens the shared [picker](../../test/WalletButton.tsx). The [warmup](../../src/fast/feedback.ts) can load relay and QR modules on user intent. Pairing requires an explicit action.
 2. [Injected providers](../../test/providers.ts) use EIP-6963 discovery and EIP-1193 requests. The client requests accounts, reads the chain and can request a switch to BNB Smart Chain. A valid session requires chain 56 and a 20-byte hex address.
 3. [WalletConnect](../../test/relay.ts) supplies the [directory namespace](../../test/directory.ts) as an optional namespace with `eip155:56`, account and chain events, and an empty methods list. The session must yield a supported account. A connection is insufficient to authenticate ownership.
 4. App pairing supplies a universal return URL. QR pairing may involve a second device and omits the redirect. [Return metadata](../../test/return.ts) and session prefixes depend on the target build. The wallet and OS control whether the browser reopens automatically.

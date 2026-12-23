@@ -2,7 +2,9 @@
 
 [Repository home](../README.md) · [Release history](../CHANGELOG.md) · [Contributing](../CONTRIBUTING.md)
 
-**Baseline** · [Root release #95](https://github.com/CryptoArenaFun/WebSite/pull/95) · [Visual reference #94](https://github.com/CryptoArenaFun/WebSite/pull/94) · Reviewed 20 December 2026
+**Phase 6 · 23 December 2026** · [Release evidence](quality/phase-6.md) · [Source isolation](DECISIONS/0004-home-snapshot.md)
+
+**Earlier baseline** · [Root release #95](https://github.com/CryptoArenaFun/WebSite/pull/95) · [Visual reference #94](https://github.com/CryptoArenaFun/WebSite/pull/94) · Reviewed 20 December 2026
 
 | Area | Document | Use it to answer |
 | --- | --- | --- |
