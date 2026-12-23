@@ -26,6 +26,14 @@
   mask-image:var(--sides);
   animation:row-wash 260ms linear both;
 }
+/* Feather both free edges without changing the tap area or animation. */
+.list-light.standalone {
+  --ends:linear-gradient(to bottom,var(--start-rim),var(--end-rim));
+  -webkit-mask-image:var(--sides),var(--ends);
+  -webkit-mask-composite:source-in;
+  mask-image:var(--sides),var(--ends);
+  mask-composite:intersect;
+}
 @keyframes row-wash {
   0% { opacity:.05 }
   16% { opacity:.28 }

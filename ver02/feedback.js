@@ -150,13 +150,22 @@ function observeRows(root){
   }).observe(root,{childList:true,subtree:true})
 }
 
+// These actions stand alone between static details, even inside a sheet.
+const standaloneRows=[
+  '.card > button.row.full:is([data-a="registration"],[data-a="levels"],[data-a="roundGuide"],[data-a="guide"],[data-a="rules"])',
+  '.sheet-content button.row.full[data-a^="person:"]'
+].join(',')
+
 function wash(button,state,rect){
   const light=document.createElement('i')
   state.ink=light
   light.className='list-light'
   light.setAttribute('aria-hidden','true')
   const {feed,scrolling,box,upper,lower,above,below,left,right}=rowLayout(button,rect)
-  const startRadius=(upper.radius||0)+'px',endRadius=(lower.radius||0)+'px'
+  const standalone=button.matches(standaloneRows)
+  if(standalone)light.classList.add('standalone')
+  const fallback=standalone?(upper.radius||lower.radius||10):0
+  const startRadius=(upper.radius||fallback)+'px',endRadius=(lower.radius||fallback)+'px'
   light.style.borderRadius=[startRadius,startRadius,endRadius,endRadius].join(' ')
   if(scrolling){
     const bounds=box.getBoundingClientRect()
