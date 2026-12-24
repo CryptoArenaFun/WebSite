@@ -7,6 +7,14 @@ The root is pinned to the approved #125 snapshot under `home-ui/`, including its
 - `npm run check` builds the full hosting artifact and checks the protected output against Phase 6. [The release guard](../qa/protected-output.mjs) covers paths and bytes for every file outside `dist/ver02/` and `dist/effects/`. A mismatch stops the build. Investigate it before publishing. Changing the protected baseline or promoting a preview requires explicit approval.
 - The Cloudflare project serves one artifact. Check served HTML, scripts, styles, manifests and worker scope at the root and versioned URLs after release.
 
+## First tap after a swipe
+
+The mobile pager takes ownership of a single horizontal drag only after direction lock. Browser scrolling, zoom and cancellation remain available. On a committed tab change or a return inside the account, the destination becomes live as it slides into place. The departing pane is inert. Back to Arena keeps the mounted chart and its existing scroll handoff. Copy, share, wallet and approval controls still require native activation.
+
+Run `npm run build:ver02`, then `node --test ver02/listInput.test.mjs` and `node ver02/firstTap.qa.mjs`. The latter requires Playwright 1.48+ and Chromium, as a separate QA dependency. Set `CHROMIUM_PATH` to use an installed Chromium executable. It serves the local build in memory, supplies price fixtures and counts clipboard writes inside the test page.
+
+On Android and iOS, use the [sample account](https://cryptoarena.fun/ver02/?preview=1). Swipe quickly from Rounds to Referrals and tap Copy link once as soon as it is visible. Paste into a blank field and check the preview URL and referral ID. Repeat after returning from My Referrals and inside Share & QR. Check filters, search, alerts and the chart after Back. A canceled swipe or vertical scroll must never copy, navigate or open a sheet. Repeat with reduced motion, then check mouse and keyboard on desktop.
+
 ## Review on phone and desktop
 
 The test route is [Arena practice](https://cryptoarena.fun/ver02/?practice=1). The connected address and public balances remain read-only. Practice confirmation uses only a local record in the current tab. The wallet preview never requests a signature or transfer.

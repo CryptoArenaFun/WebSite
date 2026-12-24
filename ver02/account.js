@@ -248,6 +248,7 @@ export function mount({logo,css,openWallet,qr,shouldDismiss,afterTap=(_,show)=>s
       document.body.dataset.panel=''
       restore({f:fresh(),q:'',limit:0,scoped:null,id:128456,user:0,...state})
     }
+    const resume=!inArena&&slides?.returning()
     if(!inArena)book.activate(mode==='sample')
     render()
     if(!inArena&&desktop.matches){
@@ -255,6 +256,7 @@ export function mount({logo,css,openWallet,qr,shouldDismiss,afterTap=(_,show)=>s
       if(state.listY)find('#results')?.scrollTo(0,state.listY)
     }
     window.scrollTo(0,state.y||0)
+    if(resume)resume()
     input?.arrived(inArena?'arena':page)
   }
   function previous(){
