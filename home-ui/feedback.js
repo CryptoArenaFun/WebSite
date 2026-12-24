@@ -1,11 +1,11 @@
 import {swipeIntent} from '../ver01/gestures.js'
 
-// A small finger shift can still produce a native tap. Use the same threshold
+// Touch jitter of 12–14 CSS pixels can still yield a tap. Use the same threshold
 // for row activation, press feedback and pager direction lock. Actual scrolling
 // and pointer cancellation always take precedence.
 export function gestureIntent(e,start){
   const x=e.clientX-start.x,y=e.clientY-start.y
-  if(e.pointerType==='touch'&&Math.hypot(x,y)<12)return 'pending'
+  if(e.pointerType==='touch'&&Math.hypot(x,y)<16)return 'pending'
   return swipeIntent(x,y)
 }
 

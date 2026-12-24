@@ -6,7 +6,7 @@ CryptoArena is a responsive BTC/USDT prediction interface. Each 15-minute round 
 
 **Phase 6 · 23 December 2026**
 
-The root ships a pinned copy of the interface approved through [PR #125](https://github.com/CryptoArenaFun/WebSite/pull/125). See the [Phase 6 release record](docs/quality/phase-6.md), [Figma interaction states](https://www.figma.com/design/5rKwp9vnJOHsIlN0QMfWwU/CryptoArena?node-id=191-2009) and [practice mode](https://cryptoarena.fun/?practice=1). Further work in `ver02/` stays isolated from the production source snapshot.
+The root ships a pinned copy of the interface approved through [PR #125](https://github.com/CryptoArenaFun/WebSite/pull/125), including the [first-tap fix](https://github.com/CryptoArenaFun/WebSite/pull/127) promoted on 25 December. See the [Phase 6 release record](docs/quality/phase-6.md), [Figma interaction states](https://www.figma.com/design/5rKwp9vnJOHsIlN0QMfWwU/CryptoArena?node-id=191-2009) and [practice mode](https://cryptoarena.fun/?practice=1). Further work in `ver02/` stays isolated from the production source snapshot.
 
 **Previous milestone · 20 December 2026**
 The mobile and desktop interface from [#94](https://github.com/CryptoArenaFun/WebSite/pull/94) became the default experience at `/` in [#95](https://github.com/CryptoArenaFun/WebSite/pull/95). That application baseline was [dbd8cab](https://github.com/CryptoArenaFun/WebSite/commit/dbd8cabf24916cbe3e14effe418b01aa1a3fe133). The design milestone covers presentation and practice flows. Real-money execution remains outside this release.

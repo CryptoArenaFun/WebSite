@@ -57,14 +57,14 @@ export function pager(main,dialog,keys,preview,commit,suppress,back,previous){
     for(const label of labels)label.removeAttribute('style')
     if(refresh)queueMicrotask(()=>{if(current.isConnected)refresh()})
   }
-  function start(detail=false){
+  function start(detail=false,full=false){
     const local=main.querySelector(detail?'.detail-view':'.pager')
     if(!local||dialog.open||!local.offsetWidth)return false
     if(detail?window.innerWidth>=960:!main.querySelector('.tabs').offsetWidth)return false
     // A clipped card strip cannot represent a different header/scroll position.
     const prior=detail?previous():null
     const game=prior?.mode==='arena'?document.getElementById('root'):null
-    const whole=!!(game||window.scrollY||prior?.y)
+    const whole=!!(full||game||window.scrollY||prior?.y)
     const view=whole?main:local
     const index=detail?0:Number(local.dataset.index)
     const bar=detail||whole?null:main.querySelector('.tab-line')
@@ -113,9 +113,59 @@ export function pager(main,dialog,keys,preview,commit,suppress,back,previous){
       r.labels.forEach((label,i)=>Object.assign(label.style,labelStyle(i===r.index?1-t:i===target?t:0)))
     }
   }
+  // Continue the same motion on live controls. Only the outgoing page is
+  // inert. Never translate a coordinate on a preview into a button action.
+  function land(source,y){
+    const {current,whole,dir,index,offset}=source
+    current.classList.add('neighbour')
+    current.setAttribute('aria-hidden','true')
+    current.setAttribute('inert','')
+    for(const node of current.querySelectorAll('[id]'))node.removeAttribute('id')
+    if(whole)current.style.top=(window.scrollY-y)+'px'
+    run.view.append(current)
+    const target=source.detail?1:index
+    Object.assign(run,{target,dir:-dir,other:current,landing:true})
+    draw((offset+dir*100)*run.width/100,target)
+  }
+  // history.go may finish later. Capture the old pane before render resets
+  // the pager and resume only once display has restored the real page.
+  function returning(){
+    const source=run
+    if(!source?.waiting||source.game||quiet())return
+    const y=window.scrollY
+    return ()=>{
+      const view=source.whole?main:main.querySelector('.layout>div')
+      if(!view||view.offsetWidth!==source.width||window.innerWidth>=960)return
+      view.classList.add('moving')
+      run={view,current:view.firstElementChild,whole:source.whole,detail:true,
+        labels:[],animations:[],width:source.width,index:0}
+      land(source,y)
+      settle(false)
+    }
+  }
   function settle(change,after){
+    const animate=!quiet()&&!!run.current.animate
+    if(change&&run.detail){
+      run.other.dataset.arriving=''
+      // The Arena chart is already mounted outside the account. Keep its
+      // existing scroll and footer handoff until the two layers align.
+      if(!run.game){
+        run.waiting=true
+        if(back()===false)reset()
+        return
+      }
+    }
+    if(change&&!run.detail){
+      const source=run,y=window.scrollY
+      reset()
+      commit(keys[source.target])
+      // A pending history traversal can decline a tab visit.
+      if(source.current.isConnected)return
+      if(!animate||!start(false,source.whole))return after?.()
+      land(source,y)
+      change=false
+    }
     const r=run
-    if(change && r.other)r.other.dataset.arriving=''
     const done=()=>{
       if(run!==r)return
       if(change&&r.detail){
@@ -126,9 +176,9 @@ export function pager(main,dialog,keys,preview,commit,suppress,back,previous){
         return
       }
       reset()
-      if(change){commit(keys[r.target]);after?.()}
+      after?.()
     }
-    if(quiet()||!r.current.animate){
+    if(!animate){
       if(change)draw(-r.dir*r.width,r.target)
       return done()
     }
@@ -142,6 +192,15 @@ export function pager(main,dialog,keys,preview,commit,suppress,back,previous){
       const fx=node.animate({transform:[from,node.style.transform]},timing)
       r.animations.push(fx)
       return fx
+    }
+    // A tab page has a title and tab strip as siblings inside the layout.
+    if(r.landing&&r.detail&&!r.whole){
+      const tabs=r.view.querySelector(':scope > .tab-area')
+      if(tabs){
+        tabs.style.transform=r.current.style.transform
+        play(tabs,offset)
+        tabs.style.transform=''
+      }
     }
     if(r.other)play(r.other,offset+100*r.dir)
     if(r.game)play(r.game,offset+100*r.dir)
@@ -160,8 +219,13 @@ export function pager(main,dialog,keys,preview,commit,suppress,back,previous){
     if(run||dialog.open||e.button!==0||e.target.closest(ignored))return
     const detail=!!e.target.closest('.detail-view')
     if(!detail&&!e.target.closest('.tab-area'))return
-    drag={detail,id:e.pointerId,x:e.clientX,y:e.clientY,last:e.clientX,at:e.timeStamp,speed:0}
+    drag={detail,touch:e.pointerType==='touch',id:e.pointerId,x:e.clientX,y:e.clientY,last:e.clientX,at:e.timeStamp,speed:0}
   })
+  // A native horizontal fling can consume the next independent tap. Only
+  // claim moves after this pager has locked a single-finger horizontal drag.
+  main.addEventListener('touchmove',e=>{
+    if(drag?.touch&&run&&e.touches.length===1&&e.cancelable)e.preventDefault()
+  },{passive:false})
   window.addEventListener('pointermove',e=>{
     const d=drag
     if(!d||d.id!==e.pointerId)return
@@ -185,8 +249,9 @@ export function pager(main,dialog,keys,preview,commit,suppress,back,previous){
     drag=null
     if(run)settle(!!run.other&&(!d.detail||d.last>d.x)&&swipeCommit(d.last-d.x,run.width,d.speed,e.timeStamp-d.at,name!=='pointerup'))
   })
+  window.addEventListener('blur',()=>{if(drag)reset()})
   window.addEventListener('resize',()=>{if(run&&run.width!==run.view.offsetWidth)reset()})
-  return {reset,defer(fn){
+  return {reset,returning,defer(fn){
     if(!run)return false
     run.refresh=fn
     return true
@@ -196,7 +261,8 @@ export function pager(main,dialog,keys,preview,commit,suppress,back,previous){
     if(quiet()||!start())return false
     const target=keys.indexOf(key)
     if(target===run.index){reset();return true}
-    draw(0,target);settle(true,after)
+    Object.assign(run,{target,dir:Math.sign(target-run.index),offset:0})
+    settle(true,after)
     return true
   }}
 }

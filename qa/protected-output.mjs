@@ -1,4 +1,4 @@
-// Production release for Phase 6 (#125 UI). Fail the full build before publication if any route
+// Production release for Phase 6 (#127 first-tap promotion). Fail the full build before publication if any route
 // outside /ver02/ and the standalone /effects/ lab changed, even via a transitive import or a public file.
 import {createHash} from 'node:crypto'
 import {readFileSync,readdirSync} from 'node:fs'
@@ -21,9 +21,9 @@ for(const path of paths){
   const digest=createHash('sha256').update(readFileSync(join(root,path))).digest('hex')
   hash.update(path+'\0'+digest+'\n')
 }
-const expected='3576406bd1efa82676f23701437ce7c398ed289a09832d43387af9debf1f1d68'
-assert.equal(hash.digest('hex'),expected,'Protected output changed since Phase 6 (#125 UI). Inspect the diff before release.')
-console.log('Verified '+paths.length+' protected files against Phase 6 (#125 UI).')
+const expected='8b1108f9ff54567cfb35772a2989ea21209b1f3c9749e557d2bb6b563323bab5'
+assert.equal(hash.digest('hex'),expected,'Protected output changed since Phase 6 (#127 first-tap promotion). Inspect the diff before release.')
+console.log('Verified '+paths.length+' protected files against Phase 6 (#127 first-tap promotion).')
 
 // Preview releases must never inherit production storage or leak their routes into home.
 const read=path=>readFileSync(join(root,path),'utf8')

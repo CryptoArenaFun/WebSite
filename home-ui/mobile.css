@@ -1,4 +1,6 @@
 @media (width < 960px) {
+  /* Clip both layers during a return to a live account page. */
+  .layout>div.moving { position:relative;overflow:hidden;overflow:clip;overflow-anchor:none }
   .rounds { --round-picker-width:118px }
   .round-filters {
     grid-template-columns:minmax(0,1fr) var(--round-picker-width);

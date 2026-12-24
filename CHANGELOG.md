@@ -2,6 +2,12 @@
 
 [Engineering handbook](docs/README.md) · [Full history](https://github.com/CryptoArenaFun/WebSite/commits/main/)
 
+## Account input · 25 December 2026
+
+- Promote the [tested first-tap behavior](https://github.com/CryptoArenaFun/WebSite/pull/127) to the root. Keep the existing account layout, scroll restoration, wallet flow and production referral URLs.
+- Extend the [browser check](ver02/firstTap.qa.mjs) to cover the home build with `--home`. See [UI-05](docs/quality/checks.md) for reproduction.
+- For rollback, revert the promotion together with its protected output digest. The [pre-release snapshot](https://github.com/CryptoArenaFun/WebSite/commit/1d49d29a426bd3dcb1402ff3ab03aaef52456239) preserves the previous root and the fixed preview.
+
 ## Phase 6 · 23 December 2026
 
 - Promote the [PR #125](https://github.com/CryptoArenaFun/WebSite/pull/125) Arena and account snapshot into `home-ui/`. Preserve production identity, returning sessions and the existing preview routes.
