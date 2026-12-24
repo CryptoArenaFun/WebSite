@@ -1,6 +1,6 @@
 # Arena preview · phase 2
 
-The root is pinned to the approved #125 snapshot under `home-ui/`, including its own Arena entry. See the [Phase 6 release record](../docs/quality/phase-6.md). The preview owns its [Arena entry](arena/main.tsx), [account](account.js), [entry flow](entry.js) and [practice book](market.js). Shared styles, chart helpers and wallet discovery are read-only dependencies for preview development. If a change needs a different shared implementation, provide a preview-specific module.
+The root retains the approved #125 layout with the #127 first-tap behavior under `home-ui/`, including its own Arena entry. See the [Phase 6 release record](../docs/quality/phase-6.md). The preview owns its [Arena entry](arena/main.tsx), [account](account.js), [entry flow](entry.js) and [practice book](market.js). Shared styles, chart helpers and wallet discovery are read-only dependencies for preview development. If a change needs a different shared implementation, provide a preview-specific module.
 
 - `npm run dev:ver02` serves the preview.
 - `npm run build:ver02` clears and rebuilds only `dist/ver02/`.
@@ -11,7 +11,7 @@ The root is pinned to the approved #125 snapshot under `home-ui/`, including its
 
 The mobile pager takes ownership of a single horizontal drag only after direction lock. Browser scrolling, zoom and cancellation remain available. On a committed tab change or a return inside the account, the destination becomes live as it slides into place. The departing pane is inert. Back to Arena keeps the mounted chart and its existing scroll handoff. Copy, share, wallet and approval controls still require native activation.
 
-Run `npm run build:ver02`, then `node --test ver02/listInput.test.mjs` and `node ver02/firstTap.qa.mjs`. The latter requires Playwright 1.48+ and Chromium, as a separate QA dependency. Set `CHROMIUM_PATH` to use an installed Chromium executable. It serves the local build in memory, supplies price fixtures and counts clipboard writes inside the test page.
+Run `npm run build:ver02`, then `node --test ver02/listInput.test.mjs` and `node ver02/firstTap.qa.mjs`. Append `--home` to the browser command to check the production build and its invitation path. The browser check requires Playwright 1.48+ and Chromium, as a separate QA dependency. Set `CHROMIUM_PATH` to use an installed Chromium executable. It serves the local build in memory, supplies price fixtures and counts clipboard writes inside the test page.
 
 On Android and iOS, use the [sample account](https://cryptoarena.fun/ver02/?preview=1). Swipe quickly from Rounds to Referrals and tap Copy link once as soon as it is visible. Paste into a blank field and check the preview URL and referral ID. Repeat after returning from My Referrals and inside Share & QR. Check filters, search, alerts and the chart after Back. A canceled swipe or vertical scroll must never copy, navigate or open a sheet. Repeat with reduced motion, then check mouse and keyboard on desktop.
 

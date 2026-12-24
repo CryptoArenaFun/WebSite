@@ -1,4 +1,4 @@
-// Browser regression for the built preview. No wallet, network or OS clipboard.
+// Browser regression for the built preview or production root (--home). No wallet, network or OS clipboard.
 import assert from 'node:assert/strict'
 import {chromium} from 'playwright'
 import {fileURLToPath} from 'node:url'
@@ -10,12 +10,13 @@ try{
   page.setDefaultTimeout(5000)
   const errors=[]
   page.on('pageerror',e=>errors.push(e.message))
+  const base=process.argv.includes('--home')?'/':'/ver02/'
   const origin='http://127.0.0.1:4173'
   await page.routeWebSocket('**/*',()=>{})
   await page.route('**/*',route=>{
     const {origin:host,pathname,searchParams:q}=new URL(route.request().url())
-    if(host===origin&&pathname.startsWith('/ver02/')){
-      const path=pathname==='/ver02/'?pathname+'index.html':pathname
+    if(host===origin&&pathname.startsWith(base)){
+      const path=pathname===base?pathname+'index.html':pathname
       return route.fulfill({path:fileURLToPath(new URL('../dist'+path,import.meta.url))})
     }
     const serverTime=1797423600000,headers={'Access-Control-Allow-Origin':'*'}
@@ -61,7 +62,10 @@ try{
     expected+=delta
     assert.equal(writes.length,expected)
     for(const [text,active] of writes){
-      assert.match(text,/^https:\/\/cryptoarena\.fun\/ver02\/\?ref=CA-[\w-]+$/)
+      const url=new URL(text)
+      assert.equal(url.origin+url.pathname,'https://cryptoarena.fun'+base)
+      assert.match(url.search,/^\?ref=CA-[\w-]+$/)
+      assert.equal(url.hash,'')
       assert.ok(active)
     }
     assert.equal(await page.locator('.moving,.neighbour').count(),0)
@@ -75,7 +79,7 @@ try{
     await page.touchscreen.tap(x,y)
     await check(1)
   }
-  await page.goto(origin+'/ver02/?preview=1',{waitUntil:'domcontentloaded'})
+  await page.goto(origin+base+'?preview=1',{waitUntil:'domcontentloaded'})
   await live('myRounds').waitFor()
   await tap('rounds')
   await drag({x:316,y:283},-178)

@@ -4,6 +4,8 @@
 
 [Phase 6 interaction handoff](https://www.figma.com/design/5rKwp9vnJOHsIlN0QMfWwU/CryptoArena?node-id=191-2009) · 23 December 2026. Spec 39 retains its frame IDs and now includes Preview wallet approval. The supplementary pairs below are outside the original register.
 
+25 December 2026 · [Account input](../quality/checks.md) · The arriving account controls accept a native tap during the glide. Frame IDs, resting layouts and visual states are unchanged.
+
 | Added state | Mobile | Desktop |
 | --- | --- | --- |
 | Entry confirmed notice | 189:1911 | 189:2348 |
