@@ -1053,7 +1053,7 @@ export function mount({logo,css,openWallet,qr,shouldDismiss,afterTap=(_,show)=>s
   display({mode:'arena'})
   routes.start(new URLSearchParams(location.search).get('preview')==='1'?()=>switchMode('sample'):null)
   if(inviter===me||inviter==='DEMO')action('consent')
-  return {routes,book,onClockError,update(next,values,reload,controls){
+  return {root,routes,book,onClockError,update(next,values,reload,controls){
     const providerChanged=session?.name!==controls?.name
     session=controls
     refresh=reload

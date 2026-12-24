@@ -8,6 +8,7 @@ import {practice} from '../src/fast/practice'
 import {afterTap} from '../src/fast/feedback'
 import {feedback} from './feedback.js'
 import {mount} from './account.js'
+import {installViewport} from './viewport.js'
 import css from '../ver01/panel.css?inline'
 import mobileCss from './mobile.css?inline'
 import desktopCss from './desktop.css?inline'
@@ -33,6 +34,7 @@ const panel = mount({
   qr: async link => (await import('qrcode')).default.toDataURL(link,{width:420,margin:3})
 })
 
+installViewport(panel.root)
 overlayHistory.current=panel.routes
 practice.current=panel.book
 practice.onClockError=panel.onClockError

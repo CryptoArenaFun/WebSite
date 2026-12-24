@@ -63,3 +63,25 @@
   position:relative;
   top:var(--row-shift,0);
 }
+
+/* Interpolating a filter on an activated tab descendant can crash WebKit
+   when a modal opens. Keep native activation, press scale and radial ink. */
+button,a {transition-property:transform}
+@media (width < 960px) {
+  :host([data-editing]) .return-dock {display:none}
+  .layout input[type=search] {scroll-margin-block:16px}
+}
+:host([data-editing]) dialog[open] {
+  bottom:var(--view-bottom,0px);
+  max-height:var(--view-height,90dvh);
+  /* Keep the grip and Close in the visible viewport when the OS pans. */
+  top:var(--view-top,0px);
+}
+:host([data-editing]) .sheet-content {padding-bottom:14px}
+@media (width >= 960px) {
+  :host([data-editing]) .page-body {height:var(--view-height,100dvh)}
+}
+
+@media (any-pointer:coarse) {
+  .page-body input:is([type=search],[type=date],#alias) {font-size:16px}
+}

@@ -122,6 +122,12 @@ const Market = memo(function Market({start,participant}:Round) {
     </section>;
 });
 
+const wide = matchMedia('(min-width:960px)');
+function watchLayout(update: () => void) {
+  wide.addEventListener('change',update);
+  return () => wide.removeEventListener('change',update);
+}
+const wideScreen = () => wide.matches;
 export function App() {
   const start = useSyncExternalStore(subscribe,round);
   const recent = useSyncExternalStore(subscribe,accountPreview?historyStart:round);
@@ -143,7 +149,9 @@ export function App() {
   const side = queued ? (queued.side==='Up' ? 'UP' : 'DOWN') : selectedSide;
   const availableBalance = book ? (book.ready ? book.balance()/100 : 0) : known ? Number(known.usdt / 10n**16n) / 100 : 0;
   const availableText = book ? (book.ready ? ticks.format(availableBalance) : '—') : known ? formatUnits(known.usdt,2) : '—';
-  const [expanded,setExpanded] = useState(true);
+  const desktop = useSyncExternalStore(watchLayout,wideScreen);
+  const [poolPreference,setPoolPreference] = useState<boolean>();
+  const expanded = poolPreference ?? !desktop;
   const [dialog,setDialog] = useState<'help'|'notifications'|'payout'|'profit'|null>(null);
   function openInfo(topic:NonNullable<typeof dialog>){
     const show=()=>setDialog(topic);
@@ -215,7 +223,7 @@ export function App() {
         <hr/>{funded ? <div className="payout-row"><span className="estimate-label"><button type="button" className="help-link estimate-info" aria-haspopup="dialog" aria-label="About estimated profit" onClick={e=>afterTap(e.currentTarget,()=>openInfo('profit'))}><Icon name="PoolInfoIcon"/>Estimated profit</button></span><strong className="profit">{payout === undefined ? '—' : '+' + (payout - stake).toFixed(2) + ' USDT'}</strong></div> : <><h3>Waiting for the opposite side</h3><p>Both sides need funds for the round to run.</p></>}
       </div>
       {!funded && <p className="payout-note"><Icon name="PoolInfoIcon"/>Payout appears once both sides have funds.</p>}
-      <div className="pool box" data-expanded={accountPreview ? expanded : undefined}><button className="pool-heading" aria-expanded={expanded} aria-controls="pool-details" onClick={() => setExpanded(v => !v)}>Pool details &amp; fees<Icon name="ChevronUp" className={expanded ? '' : 'collapsed'}/></button>{(accountPreview || expanded) && <div id="pool-details" aria-hidden={accountPreview ? !expanded : undefined} className="pool-details"><hr/><p>Next round · {nextRound}</p><div className="pool-balance-card">
+      <div className="pool box" data-expanded={accountPreview ? expanded : undefined}><button className="pool-heading" aria-expanded={expanded} aria-controls="pool-details" onClick={() => setPoolPreference(!expanded)}>Pool details &amp; fees<Icon name="ChevronUp" className={expanded ? '' : 'collapsed'}/></button>{(accountPreview || expanded) && <div id="pool-details" aria-hidden={accountPreview ? !expanded : undefined} className="pool-details"><hr/><p>Next round · {nextRound}</p><div className="pool-balance-card">
           <div className="pool-balance-total"><span>Total pool</span><strong>{(upPool + downPool).toFixed(2)} USDT</strong></div>
           <div className="pool-balance-track" aria-hidden="true">
             <span className="pool-balance-up" style={{width: (upPool + downPool > 0 ? upPool / (upPool + downPool) * 100 : 0) + '%'}}/>
