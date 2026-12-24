@@ -33,3 +33,28 @@ The test route is [Arena practice](https://cryptoarena.fun/ver02/?practice=1). T
 | View outcome | A loss has no payout. A win or tie opens a payout or refund review. Interrupted claims leave the selected rewards available. Claiming twice is blocked. |
 
 Automatic cancellation refunds in this preview are a simulation choice. Production economics, oracle rules, signing, settlement and transaction receipts remain outside phase 2.
+
+## Adaptive viewport preview
+
+This release is confined to the versioned preview. The previous revision is [e332f24](https://github.com/CryptoArenaFun/WebSite/commit/e332f248c24ec5fc8108ca271923d0ccb6df93fa). To undo this release, revert its squash commit in a new branch, run the release guard and deploy through the normal build. No storage migration is required.
+
+| Surface | Behavior |
+| --- | --- |
+| Portrait phone | Retain the approved portrait chart and fixed action. Compact the spaces and choice row on short viewports. The lower cards remain scrollable. |
+| Landscape phone | Offer portrait orientation once per rotation. The user can continue horizontally. The hint never requests orientation lock or interrupts a focused editor or open approval. |
+| Tablet and desktop | Choose layout by available CSS width. Below 960 px the Arena is a centered column. From 960 px, market data and recent rounds appear beside the entry form. Pool details start folded for wide windows and respect an explicit toggle. The account keeps its desktop sidebar. |
+| Keyboard | Use visual viewport dimensions for account fields and wallet search. Keep the existing amount picker in control of its own scrolling. Hide the mobile return bar during account text entry. |
+| Account presses | Keep scale, ripple and native click handling. Avoid interpolating brightness when a press opens a sheet. The original filter transition triggered repeated failures in headless WebKit. |
+
+Run the following checks after building. The browser checks use the separate Playwright installation described above. An optional CHROMIUM_PATH, WEBKIT_PATH or FIREFOX_PATH selects a compatible executable.
+
+```sh
+npm run check
+node --test ver02/listInput.test.mjs
+node ver02/firstTap.qa.mjs
+node ver02/viewport.qa.mjs chromium
+node ver02/viewport.qa.mjs webkit
+node ver02/viewport.qa.mjs firefox
+```
+
+The test supplies deterministic candles and blocks external connections. Verify Safari and Chrome with their real software keyboards, collapsing browser bars, native wallet handoff and device rotation before promoting a preview to the root.

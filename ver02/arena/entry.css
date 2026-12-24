@@ -4,3 +4,105 @@
 
 /* The unmasked light reaches the actual radius in the Arena and account. */
 html body { --tap-edges:none }
+
+/* A sheet is allowed to scroll inside the space above the software keyboard. */
+html[data-wallet-input] #root .wa[open] {
+  top:var(--view-top,0px);bottom:var(--view-bottom,0px);margin-block:auto;
+  max-height:var(--view-height)
+}
+html[data-wallet-input] #root .wa-body {max-height:calc(var(--view-height) - 2px)}
+#root .wa input {font-size:16px}
+#root .wa .wa-close {
+  position:sticky;top:-10px;float:right;margin-block:-6px;right:auto;z-index:3;
+  background:#152230
+}
+#root .wa #wa-title {
+  position:sticky;top:-10px;z-index:2;background:#152230;
+  min-height:44px;margin-block:-6px 0;display:flex;align-items:center;box-shadow:0 -24px #152230
+}
+#root .shell {overflow-anchor:none}
+#root .plot {overflow:clip}
+#root .prediction #amount-error {font-size:max(12px,1.25rem)}
+#root .section-title .help-link {min-height:40px;font-size:max(11px,1.25rem)}
+#root .rr>header button {min-height:40px;margin-block:-10px;font-size:max(12px,1.5625rem)}
+#root .pool-heading {min-height:40px;margin-block:-8px;font-size:max(12px,1.5625rem)}
+#root .payout-row {height:auto;min-height:max(28px,2.4375rem)}
+#root .payout-row .estimate-info {font-size:max(11px,1.4375rem);line-height:1.28;min-height:36px;margin-block:-4px}
+#root .network-note {font-size:max(11px,1.25rem);height:auto;line-height:1.35}
+#root .amount-label span {font-size:max(11px,1.3125rem)}
+#root .amount-label label {font-size:max(12px,1.5625rem)}
+#root .amount-label {min-height:16px;height:auto;gap:6px;flex-wrap:wrap}
+#root .pool-details {font-size:max(11px,1.375rem)}
+#root .amount-input input {font-size:max(16px,1.875rem)}
+#root .choices span {font-size:max(11px,1.5rem)}
+#root .predict {overflow-wrap:anywhere}
+
+/* Keep the original frame and chart proportions. Reclaim vertical gaps on
+   shorter phones without tying the scale to every browser-bar scroll. */
+@media (width < 600px) and (orientation:portrait) {
+  #root .shell {
+    --trim:clamp(0px,calc((171vw + 30px + env(safe-area-inset-top,0px) + env(safe-area-inset-bottom,0px) - 100svh) / 10),6px)
+  }
+  #root .overview {margin-top:calc(1.375rem - var(--trim))}
+  #root .prediction {margin-top:calc(1.4375rem - var(--trim));gap:max(6px,1.3125rem - var(--trim))}
+  #root .prediction .choices {height:max(56px,10.625rem - 4 * var(--trim))}
+  #root .prediction .entry {gap:max(3px,.875rem - var(--trim))}
+  @media (min-aspect-ratio: 63/100) {
+    #root .prediction .timing {height:32px}
+    #root .prediction .timing strong {font-size:15px}
+    #root .prediction {padding-top:5px;gap:4px}
+    #root .overview {margin-top:2px}
+    #root .prediction .choices {height:50px}
+  }
+}
+@media (width < 360px) {
+  #root .section-title h2 {font-size:12px}
+  #root .section-title .help-link {font-size:10px}
+  #root .choices span {font-size:10px}
+  #root .payout-row .estimate-info {font-size:10px}
+}
+
+/* Mid-size portrait tablets and narrow windows keep the single-column form. */
+@media (520px <= width < 960px) {
+  :root {font-size:min(10.75px,max(7.5px,calc((100svh - 148px) / 72)),calc((100vw - env(safe-area-inset-left,0px) - env(safe-area-inset-right,0px)) / 54))}
+}
+@media (520px <= width < 960px) and (orientation:landscape) {
+  :root {font-size:min(max(7px,min(9px,calc((100svh - 150px) / 72))),calc((100vw - env(safe-area-inset-left,0px) - env(safe-area-inset-right,0px)) / 54))}
+}
+
+/* The account already uses desktop navigation from 960 CSS px. Keep the
+   chart and recent results together, with the order form alongside. */
+@media (min-width:960px) {
+  :root {font-size:min(12px,max(8.7px,calc((100svh - 104px - env(safe-area-inset-top,0px) - env(safe-area-inset-bottom,0px)) / 62)),calc((100vw - 24px - env(safe-area-inset-left,0px) - env(safe-area-inset-right,0px)) / 106))}
+  #root .shell {
+    display:grid;width:104.25rem;grid-template-columns:repeat(2,minmax(0,1fr));
+    grid-template-rows:auto auto 1fr auto;column-gap:2rem;
+    min-height:0;align-items:start;padding-block:2rem var(--amount-edit-extra,0px)
+  }
+  #root .shell>.panel {margin:0;width:100%;min-width:0}
+  #root .overview {grid-area:1/1}
+  #root .shell>.rr {grid-area:2/1;margin-top:2rem}
+  #root .prediction {grid-area:1/2/4;gap:1rem;align-self:stretch;justify-content:space-between}
+  #root .prediction .choices {height:8rem}
+  #root .prediction .amount-input {height:max(48px,4.6rem)}
+  #root .predict-dock {
+    grid-area:4/2;position:sticky;bottom:0;left:auto;transform:none;
+    width:100%;max-width:none;align-self:end
+  }
+  #root .predict-actions {padding-inline:0}
+  #root .predict-dock::before {display:none}
+  #root .shell[data-amount-editing=true] {padding-bottom:max(var(--amount-edit-extra,0px),var(--amount-keyboard-clearance,0px))}
+  #root .shell[data-amount-editing=true] .predict-dock {position:relative;bottom:auto}
+}
+
+#portrait-hint {
+  box-sizing:border-box;width:min(380px,90vw);max-height:calc(100dvh - 24px);
+  background:#17232f;border:1px solid #364858;border-radius:20px;
+  color:#eef3fa;padding:20px;text-align:center;font:500 14px/1.45 'Inter Variable',Arial,sans-serif
+}
+#portrait-hint::backdrop {background:#060d17d9}
+#portrait-hint svg {color:#77b7ff;width:40px;height:40px}
+#portrait-hint h2 {font-size:20px;margin:6px 0}
+#portrait-hint p {margin:0;color:#afbecf}
+#portrait-hint button {width:100%;min-height:44px;background:#0864ff;border:0;border-radius:10px;color:white;font:600 14px 'Inter Variable',Arial,sans-serif;margin-top:16px}
+html:has(#portrait-hint[open]) {overflow:hidden}
