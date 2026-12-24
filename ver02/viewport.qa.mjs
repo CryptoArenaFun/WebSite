@@ -74,7 +74,7 @@ try {
   assert.equal(await hint.count(),0)
   await resize(390,844)
   await page.waitForFunction(()=>Math.abs(scrollY-125)<3)
-  for(const [w,h] of [[360,560],[375,667],[390,640],[412,720],[430,932],[768,1024],[820,1180],[960,600],[1024,768],[1280,800],[1440,900]]){
+  for(const [w,h] of [[360,540],[360,560],[375,525],[375,537],[375,548],[375,575],[375,667],[390,640],[412,720],[430,932],[768,1024],[820,1180],[960,600],[1024,768],[1280,800],[1440,900]]){
     await resize(w,h)
     await page.evaluate(()=>scrollTo(0,0))
     assert.equal(await hint.count(),0)
@@ -84,11 +84,59 @@ try {
     await usable(page.locator('#amount'))
     const state=await page.evaluate(()=>{
       const box=s=>document.querySelector(s).getBoundingClientRect()
+      const field=box('.amount-input'), dock=box('.predict-dock')
       return [document.documentElement.scrollWidth<=innerWidth+1,
         box('.overview').right<=box('.prediction').left,
-        box('.amount-input').bottom<=box('.predict-dock').top+1]
+        field.bottom<=dock.top+.5,
+        !!document.elementFromPoint(field.left+field.width/2,field.bottom-5)?.closest('.amount-input'),
+        Math.abs(box('.chart').bottom-box('.axis-frame').bottom)<1,
+        box('.time-axis').bottom<=box('.metrics').top+1]
     })
-    assert.deepEqual(state,[true,w>=960,true],w+'x'+h)
+    assert.deepEqual(state,[true,w>=960,true,true,true,true],w+'x'+h)
+    if(h>=575) assert.equal(await page.locator('.shell[data-short],.shell[data-inline-action]').count(),0)
+  }
+  // Exercise the real lower edge of the field before the browser can auto-scroll.
+  // Run once with a resizing keyboard and once with a panned visual viewport.
+  for(const overlay of [false,true]){
+    const w=overlay?375:360, h=overlay?548:540
+    await resize(w,h)
+    await page.evaluate(()=>scrollTo(0,0))
+    const amount=page.locator('#amount')
+    const field=await page.locator('.amount-input').boundingBox()
+    await page.touchscreen.tap(field.x+field.width/2,field.y+field.height-5)
+    await page.waitForFunction(()=>document.activeElement?.id==='amount')
+    await amount.fill('17.42')
+    const pan=async open=>page.evaluate(active=>{
+      const vv=visualViewport
+      for(const [key,value] of [['height',270],['offsetTop',85]]){
+        if(active) Object.defineProperty(vv,key,{value,configurable:true})
+        else delete vv[key]
+      }
+      vv.dispatchEvent(new Event('resize'))
+      vv.dispatchEvent(new Event('scroll'))
+    },open)
+    if(overlay) await pan(true)
+    else await resize(w,270)
+    await page.waitForFunction(()=>{
+      const top=visualViewport.offsetTop, end=top+visualViewport.height
+      return document.querySelector('.shell').dataset.amountDensity==='tight' &&
+        document.querySelector('.amount-input').getBoundingClientRect().top>=top &&
+        document.querySelector('.payout').getBoundingClientRect().bottom<=end
+    })
+    for(const selector of ['#amount','.amount-close','.percent-range','.percent-picker-presets button:last-child','.profit']){
+      await usable(page.locator(selector))
+    }
+    assert.equal(await hint.count(),0)
+    assert.ok((await page.locator('.amount-close').boundingBox()).height>=44)
+    if(overlay) await pan(false)
+    else {
+      await page.locator('.amount-close').tap()
+      await resize(w,h)
+    }
+    await page.waitForFunction(()=>!document.querySelector('.shell').dataset.amountEditing && scrollY<2)
+    assert.equal(await amount.inputValue(),'17.42')
+    await usable(page.locator('.predict'))
+    await usable(amount)
   }
   await resize(390,844)
   await page.locator('.rr>header button').tap()

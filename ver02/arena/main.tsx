@@ -128,10 +128,93 @@ function watchLayout(update: () => void) {
   return () => wide.removeEventListener('change',update);
 }
 const wideScreen = () => wide.matches;
+
+// On shortened charts the badge is still full size. The chart writes both
+// coordinates in pixels relative to the same origin. Read only inline values
+// on a price update to avoid forcing layout in the chart's paint loop.
+function watchCompactTicks(shell: HTMLElement) {
+  const badge = shell.querySelector<HTMLElement>('.price-badge')!;
+  const axis = shell.querySelector<HTMLElement>('.price-axis')!;
+  const ticks = Array.from(axis.querySelectorAll('span'));
+  const gap = (badge.offsetHeight + parseFloat(getComputedStyle(axis).lineHeight)) / 2 + 2;
+  const update = () => {
+    const priceY = parseFloat(badge.style.translate.split(' ')[1]);
+    for (const tick of ticks) {
+      tick.toggleAttribute('data-near-badge', Math.abs(parseFloat(tick.style.top) - priceY) < gap);
+    }
+  };
+  const observer = new MutationObserver(update);
+  observer.observe(badge, {attributes:true,attributeFilter:['style']});
+  observer.observe(axis, {attributes:true,attributeFilter:['style'],subtree:true});
+  update();
+  return () => {
+    observer.disconnect();
+    for (const tick of ticks) tick.removeAttribute('data-near-badge');
+  };
+}
+
+// Measure at the document origin. Using the scrolled field position would
+// make the chart grow and shrink under a finger as the page scrolls.
+function fitShortPortrait(field: HTMLElement) {
+  const shell = field.closest<HTMLElement>('.shell')!;
+  const dock = shell.querySelector<HTMLElement>('.predict-dock')!;
+  const chart = shell.querySelector<HTMLElement>('.chart')!;
+  const phone = matchMedia('(width < 600px) and (orientation: portrait)');
+  let trim = 0, frame = 0;
+  let stopTicks: (() => void) | undefined;
+  const fit = () => {
+    frame = 0;
+    // The amount picker owns scrolling and viewport changes while editing.
+    if (shell.dataset.amountEditing || document.body.hasAttribute('data-panel')) return;
+    let needed = 0, inline = false;
+    if (phone.matches) {
+      const bottom = field.getBoundingClientRect().bottom + window.scrollY + trim;
+      const available = window.innerHeight - dock.getBoundingClientRect().height;
+      if (bottom > available) {
+        needed = Math.ceil(bottom - available) + 6;
+        // Keep a readable chart even in an unusually short split window.
+        if (chart.getBoundingClientRect().height + trim - needed < 64) {
+          needed = 0;
+          inline = true;
+        }
+      }
+    }
+    if (trim !== needed) {
+      stopTicks?.();
+      stopTicks = needed ? watchCompactTicks(shell) : undefined;
+      trim = needed;
+      if (trim) shell.style.setProperty('--chart-trim', trim + 'px');
+      else shell.style.removeProperty('--chart-trim');
+      shell.toggleAttribute('data-short', trim > 0);
+    }
+    shell.toggleAttribute('data-inline-action', inline);
+  };
+  const schedule = () => { if (!frame) frame = requestAnimationFrame(fit); };
+  const sizes = new ResizeObserver(schedule);
+  for (const target of [document.body, dock, field]) sizes.observe(target);
+  const state = new MutationObserver(schedule);
+  state.observe(shell, {attributes:true,attributeFilter:['data-amount-editing']});
+  state.observe(document.body, {attributes:true,attributeFilter:['data-panel']});
+  window.addEventListener('resize', schedule);
+  window.visualViewport?.addEventListener('resize', schedule);
+  fit();
+  return () => {
+    cancelAnimationFrame(frame);
+    stopTicks?.();
+    sizes.disconnect();
+    state.disconnect();
+    window.removeEventListener('resize', schedule);
+    window.visualViewport?.removeEventListener('resize', schedule);
+  };
+}
+
 export function App() {
   const start = useSyncExternalStore(subscribe,round);
   const recent = useSyncExternalStore(subscribe,accountPreview?historyStart:round);
   const {percentOpen,setPercentOpen,amountField,amountInput,percentPicker,payoutBox,captureAmountOrigin,openAmountPicker} = useAmountPicker();
+  useLayoutEffect(() => {
+    if (amountField.current) return fitShortPortrait(amountField.current);
+  }, [amountField]);
   const params = new URLSearchParams(window.location.search);
   const funded = params.get('pool') !== 'awaiting';
   const [selectedSide,setSide] = useState<'UP'|'DOWN'>(funded ? 'UP' : 'DOWN');

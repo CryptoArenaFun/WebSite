@@ -36,6 +36,16 @@ Automatic cancellation refunds in this preview are a simulation choice. Producti
 
 ## Adaptive viewport preview
 
+### Short portrait and keyboard clearance
+
+The rollback point for this follow-up is [c786215](https://github.com/CryptoArenaFun/WebSite/commit/c7862150bbd49f69b6057b8a367916e80b3f5e2d). Revert the follow-up squash commit and run the checks below. No persisted data or shared UI components changed.
+
+- In portrait windows below 600 CSS px wide, compare the unscrolled amount field with the space above the fixed action. Only a collision shortens the chart. The axes follow the canvas and crowded price ticks yield to the live badge. Below 64 px of available chart height, the action scrolls with the content.
+- When the amount picker reports a tight visual viewport, place Close alongside both labels and reduce vertical padding. The field, Close and percentage buttons retain their 44, 44 and 40 px heights.
+- Recheck 360×540, 375×525 and 375×548 with browser controls expanded. Tap the bottom of Amount, enter a decimal value, then dismiss the keyboard. Repeat at 270 px of available height with both an overlay and a resizing keyboard. Verify the complete payout card, return position and original spacing at 375×667 and larger heights. The automated test models viewport events. Also check the native bars and keyboards on physical devices.
+
+### Original adaptive release
+
 This release is confined to the versioned preview. The previous revision is [e332f24](https://github.com/CryptoArenaFun/WebSite/commit/e332f248c24ec5fc8108ca271923d0ccb6df93fa). To undo this release, revert its squash commit in a new branch, run the release guard and deploy through the normal build. No storage migration is required.
 
 | Surface | Behavior |
