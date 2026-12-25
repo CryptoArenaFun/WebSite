@@ -36,6 +36,14 @@ Automatic cancellation refunds in this preview are a simulation choice. Producti
 
 ## Adaptive viewport preview
 
+### First click in the two-column amount editor
+
+The [preview picker](arena/useAmountPicker.ts) is isolated from the shared hook at [#130](https://github.com/CryptoArenaFun/WebSite/commit/998f8a44c3678752c1c70b8f08ae8c3d8c1e5f69). Revert the amount editor fix as one commit to return to that revision. No data migration is needed.
+
+Opening the picker on focus can move the input before release. A click on the shared control still belongs to the editor. Outside buttons retain their native click. Only the mouse focus transfer is canceled, so WebKit can deliver a touch click and the chosen action runs once.
+
+Run the browser checks below. At 1440×900 with a mouse and 1180×820 with touch, press the center of Amount once and type a decimal without refocusing. Check that Close preserves the value. Reopen, select Down once, and verify that the direction changes and the editor closes. Open via the Amount label and press Escape. Retest the short phone viewports after any change to the picker.
+
 ### Short portrait and keyboard clearance
 
 The rollback point for this follow-up is [c786215](https://github.com/CryptoArenaFun/WebSite/commit/c7862150bbd49f69b6057b8a367916e80b3f5e2d). Revert the follow-up squash commit and run the checks below. No persisted data or shared UI components changed.
