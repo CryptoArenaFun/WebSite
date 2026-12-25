@@ -36,6 +36,16 @@ Automatic cancellation refunds in this preview are a simulation choice. Producti
 
 ## Adaptive viewport preview
 
+### Mobile parity with the root
+
+Below 520 CSS px the resting Arena inherits the root typography, row heights and spacing. Transparent hit regions keep the compact links usable. The wallet title and Close stay pinned on scroll without displacing search. The keyboard can still move a focused field into the visual viewport.
+
+In portrait, measure the unscrolled Amount field against the dock. When less than 6 px remain, tighten gaps before reducing chart height. The existing tablet sizing and the 960 px two-column breakpoint are unchanged.
+
+Run the checks below against a full build. The browser test compares the root and preview at the same size and in the same wallet state. Include 393×739 with the bottom bar visible and ensure the payout card clears the dock. Compare again after opening and closing Amount, scrolling the wallet list and dismissing search.
+
+To roll back, revert this change as one commit and run the release guard. The preview baseline is [#131](https://github.com/CryptoArenaFun/WebSite/commit/a60782c853ee4c658ab58f56859d39d0eecf3c21). No stored state changes.
+
 ### First click in the two-column amount editor
 
 The [preview picker](arena/useAmountPicker.ts) is isolated from the shared hook at [#130](https://github.com/CryptoArenaFun/WebSite/commit/998f8a44c3678752c1c70b8f08ae8c3d8c1e5f69). Revert the amount editor fix as one commit to return to that revision. No data migration is needed.

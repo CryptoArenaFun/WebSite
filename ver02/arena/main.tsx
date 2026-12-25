@@ -160,6 +160,7 @@ function fitShortPortrait(field: HTMLElement) {
   const dock = shell.querySelector<HTMLElement>('.predict-dock')!;
   const chart = shell.querySelector<HTMLElement>('.chart')!;
   const phone = matchMedia('(width < 600px) and (orientation: portrait)');
+  const narrow = matchMedia('(width < 520px)');
   let trim = 0, frame = 0;
   let stopTicks: (() => void) | undefined;
   const fit = () => {
@@ -167,9 +168,18 @@ function fitShortPortrait(field: HTMLElement) {
     // The amount picker owns scrolling and viewport changes while editing.
     if (shell.dataset.amountEditing || document.body.hasAttribute('data-panel')) return;
     let needed = 0, inline = false;
-    if (phone.matches) {
-      const bottom = field.getBoundingClientRect().bottom + window.scrollY + trim;
+    // Measure the home layout before tightening gaps. Otherwise a compact
+    // frame can hide its own collision and oscillate on every resize.
+    const portrait = phone.matches;
+    shell.toggleAttribute('data-compact', portrait && !narrow.matches);
+    if (portrait) {
+      const fieldBottom = () => field.getBoundingClientRect().bottom + window.scrollY + trim;
       const available = window.innerHeight - dock.getBoundingClientRect().height;
+      let bottom = fieldBottom();
+      if (narrow.matches && bottom > available - 6) {
+        shell.toggleAttribute('data-compact', true);
+        bottom = fieldBottom();
+      }
       if (bottom > available) {
         needed = Math.ceil(bottom - available) + 6;
         // Keep a readable chart even in an unusually short split window.
