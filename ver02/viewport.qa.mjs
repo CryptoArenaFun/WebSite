@@ -1,4 +1,4 @@
-// Run from the repository root after building ver02. No requests leave the browser.
+// Run from the repository root after npm run check (home and ver02). No requests leave the browser.
 import assert from 'node:assert/strict'
 import {chromium, firefox, webkit} from 'playwright'
 import {fileURLToPath} from 'node:url'
@@ -21,20 +21,21 @@ const browser = await ({chromium, webkit, firefox})[engine].launch({
 const origin = 'http://127.0.0.1:4173'
 const url = origin+'/ver02/'
 try {
-  const page = await browser.newPage({
+  const phonePage = () => browser.newPage({
     viewport:{width:390,height:844}, hasTouch:true, deviceScaleFactor:2,
     userAgent:engine==='webkit'?iphone:phone, serviceWorkers:'block',
     ...(engine==='firefox'?{}:{isMobile:true})
   })
+  const page = await phonePage()
   const errors = []
-  const prepare=async page=>{
+  const prepare=async (page,href=url)=>{
     page.on('pageerror', e=>errors.push(e.message))
     page.setDefaultTimeout(6000)
     await page.routeWebSocket('**/*',()=>{})
     await page.route('**/*',route=>{
       const {origin:host,pathname,searchParams:q} = new URL(route.request().url())
-      if(host===origin && pathname.startsWith('/ver02/')){
-        const path=pathname==='/ver02/'?pathname+'index.html':pathname
+      if(host===origin){
+        const path=pathname.endsWith('/')?pathname+'index.html':pathname
         return route.fulfill({path:fileURLToPath(new URL('../dist'+path,import.meta.url))})
       }
       const serverTime=1797423600000, headers={'Access-Control-Allow-Origin':'*'}
@@ -48,7 +49,7 @@ try {
       })
       return route.fulfill({json,headers})
     })
-    await page.goto(url)
+    await page.goto(href)
     await page.locator('.predict').waitFor()
     await page.evaluate(()=>document.fonts.ready)
   }
@@ -91,6 +92,45 @@ try {
     await checkAmount(view,touch)
     await view.close()
   }
+  // Use the same state and viewport on both builds. A minimum hit size must
+  // never push estimated profit beneath the dock in the approved phone view.
+  const baseline=await phonePage()
+  const preview=await phonePage()
+  for(const view of [baseline,preview]) await view.emulateMedia({reducedMotion:'reduce'})
+  await Promise.all([prepare(baseline,origin+'/'),prepare(preview)])
+  const sameLayout=async (selectors,label)=>{
+    const read=view=>view.evaluate(async selectors=>{
+      await document.fonts.ready
+      await new Promise(done=>requestAnimationFrame(()=>requestAnimationFrame(done)))
+      return selectors.map(selector=>{
+        const el=document.querySelector(selector)
+        const {x,y,width,height}=el.getBoundingClientRect()
+        return [selector,x,y,width,height,getComputedStyle(el).fontSize]
+      })
+    },selectors)
+    const [home,actual]=await Promise.all([read(baseline),read(preview)])
+    assert.deepEqual(actual,home,engine+' '+label)
+  }
+  assert.equal(new URL(baseline.url()).pathname,'/')
+  assert.equal(new URL(preview.url()).pathname,'/ver02/')
+  for(const [width,height] of [[360,800],[375,667],[393,659],[430,932],[393,739]]){
+    await Promise.all([baseline,preview].map(view=>view.setViewportSize({width,height})))
+    await sameLayout(['.overview','.chart','.metrics','.prediction','.section-title .help-link',
+      '.choices','.amount-label','.amount-input','.payout','.estimate-info','.profit',
+      '.pool-heading','.network-note','.rr','.rr>header button','.predict-dock','.predict'],width+'x'+height)
+  }
+  assert.ok(await preview.evaluate(()=>document.querySelector('.payout').getBoundingClientRect().bottom
+    < document.querySelector('.predict-dock').getBoundingClientRect().top))
+  for(const view of [baseline,preview]){
+    await view.locator('button[data-a="native"]:visible').first().tap()
+    await view.locator('.wa-search input').waitFor()
+    await view.waitForTimeout(420)
+  }
+  await sameLayout(['.wa','.wa-body','.wa-close','#wa-title','.wa-search input','.wa-tabs'],'wallet at rest')
+  await Promise.all([baseline.goto(origin+'/?practice=1'),preview.goto(url+'?practice=1')])
+  for(const view of [baseline,preview]) await view.locator('.predict').waitFor()
+  await sameLayout(['.amount-label','.amount-input','.payout','.profit','.predict-dock'],'practice')
+  await Promise.all([baseline.close(),preview.close()])
   await prepare(page)
   const resize=async(width,height)=>{
     await page.setViewportSize({width,height})
@@ -195,6 +235,8 @@ try {
   await resize(390,315)
   await usable(wallet)
   await usable(page.locator('.wa-close'))
+  assert.ok(await page.evaluate(()=>document.querySelector('.wa-close').getBoundingClientRect().bottom
+    <= document.querySelector('.wa-search input').getBoundingClientRect().top))
   await resize(390,844)
   await page.locator('.wa-close').tap()
   await page.goto(url+'?preview=1')

@@ -11,55 +11,89 @@ html[data-wallet-input] #root .wa[open] {
   max-height:var(--view-height)
 }
 html[data-wallet-input] #root .wa-body {max-height:calc(var(--view-height) - 2px)}
-#root .wa input {font-size:16px}
-#root .wa .wa-close {
-  position:sticky;top:-10px;float:right;margin-block:-6px;right:auto;z-index:3;
-  background:#152230
-}
-#root .wa #wa-title {
-  position:sticky;top:-10px;z-index:2;background:#152230;
-  min-height:44px;margin-block:-6px 0;display:flex;align-items:center;box-shadow:0 -24px #152230
-}
 #root .shell {overflow-anchor:none}
 #root .plot {overflow:clip}
-#root .prediction #amount-error {font-size:max(12px,1.25rem)}
-#root .section-title .help-link {min-height:40px;font-size:max(11px,1.25rem)}
-#root .rr>header button {min-height:40px;margin-block:-10px;font-size:max(12px,1.5625rem)}
-#root .pool-heading {min-height:40px;margin-block:-8px;font-size:max(12px,1.5625rem)}
-#root .payout-row {height:auto;min-height:max(28px,2.4375rem)}
-#root .payout-row .estimate-info {font-size:max(11px,1.4375rem);line-height:1.28;min-height:36px;margin-block:-4px}
-#root .network-note {font-size:max(11px,1.25rem);height:auto;line-height:1.35}
-#root .amount-label span {font-size:max(11px,1.3125rem)}
-#root .amount-label label {font-size:max(12px,1.5625rem)}
-#root .amount-label {min-height:16px;height:auto;gap:6px;flex-wrap:wrap}
-#root .pool-details {font-size:max(11px,1.375rem)}
-#root .amount-input input {font-size:max(16px,1.875rem)}
-#root .choices span {font-size:max(11px,1.5rem)}
-#root .predict {overflow-wrap:anywhere}
-
-/* Keep the original frame and chart proportions. Reclaim vertical gaps on
-   shorter phones without tying the scale to every browser-bar scroll. */
-@media (width < 600px) and (orientation:portrait) {
-  #root .shell {
-    --trim:clamp(0px,calc((171vw + 30px + env(safe-area-inset-top,0px) + env(safe-area-inset-bottom,0px) - 100svh) / 10),6px)
+/* Leave phone typography, spacing and row heights to the shared home styles.
+   Keep the preview's existing sizing on tablets and wide windows. */
+@media (width >= 520px) {
+  #root .wa input {font-size:16px}
+  #root .wa .wa-close {
+    position:sticky;top:-10px;float:right;margin-block:-6px;right:auto;z-index:3;
+    background:#152230
   }
-  #root .overview {margin-top:calc(1.375rem - var(--trim))}
-  #root .prediction {margin-top:calc(1.4375rem - var(--trim));gap:max(6px,1.3125rem - var(--trim))}
-  #root .prediction .choices {height:max(56px,10.625rem - 4 * var(--trim))}
-  #root .prediction .entry {gap:max(3px,.875rem - var(--trim))}
-  @media (min-aspect-ratio: 63/100) {
-    #root .prediction .timing {height:32px}
-    #root .prediction .timing strong {font-size:15px}
-    #root .prediction {padding-top:5px;gap:4px}
-    #root .overview {margin-top:2px}
-    #root .prediction .choices {height:50px}
+  #root .wa #wa-title {
+    position:sticky;top:-10px;z-index:2;background:#152230;
+    min-height:44px;margin-block:-6px 0;display:flex;align-items:center;box-shadow:0 -24px #152230
+  }
+  #root .prediction #amount-error {font-size:max(12px,1.25rem)}
+  #root .section-title .help-link {min-height:40px;font-size:max(11px,1.25rem)}
+  #root .rr>header button {min-height:40px;margin-block:-10px;font-size:max(12px,1.5625rem)}
+  #root .pool-heading {min-height:40px;margin-block:-8px;font-size:max(12px,1.5625rem)}
+  #root .payout-row {height:auto;min-height:max(28px,2.4375rem)}
+  #root .payout-row .estimate-info {font-size:max(11px,1.4375rem);line-height:1.28;min-height:36px;margin-block:-4px}
+  #root .network-note {font-size:max(11px,1.25rem);height:auto;line-height:1.35}
+  #root .amount-label span {font-size:max(11px,1.3125rem)}
+  #root .amount-label label {font-size:max(12px,1.5625rem)}
+  #root .amount-label {min-height:16px;height:auto;gap:6px;flex-wrap:wrap}
+  #root .pool-details {font-size:max(11px,1.375rem)}
+  #root .amount-input input {font-size:max(16px,1.875rem)}
+  #root .choices span {font-size:max(11px,1.5rem)}
+}
+@media (width < 520px) {
+  /* Stick on scroll without adding a row. The original Close is 12px from the
+     edges, inside a body with 17px padding (22px above 440px). */
+  #root .wa .wa-close {
+    --offset:5px;
+    position:sticky;float:right;top:calc(-1 * var(--offset));right:auto;z-index:3;background:#152230;
+    margin:calc(-1 * var(--offset)) calc(-1 * var(--offset)) calc(var(--offset) - 44px) 0
+  }
+  #root .wa #wa-title {
+    position:sticky;top:0;z-index:2;background:#152230;box-shadow:0 -22px #152230
+  }
+  @media (width > 440px) {
+    #root .wa .wa-close {--offset:10px}
+  }
+
+  /* Extend touch regions into free space without growing the card. Leave a
+     gap at the divider so two adjacent info buttons never share a target. */
+  #root :where(.section-title .help-link,.rr>header button,.pool-heading,.estimate-info) {
+    position:relative
+  }
+  #root :where(.section-title .help-link,.rr>header button,.pool-heading,.estimate-info)::after {
+    content:"";position:absolute;inset:0;height:40px;margin-block:auto
+  }
+  #root .pool-heading::after {height:min(40px,5.25rem)}
+  #root .payout-row .estimate-info::after {
+    margin:0;top:-.72rem;height:min(36px,5.375rem)
+  }
+  #root .payout-row:first-child .estimate-info::after {top:auto;bottom:-.72rem}
+  /* Keep touch correction at the bottom of Amount away from its neighbour. */
+  #root .shell:is([data-compact],[data-amount-editing]) .estimate-info::after {
+    height:auto;inset-block:-.6rem
   }
 }
-@media (width < 360px) {
-  #root .section-title h2 {font-size:12px}
-  #root .section-title .help-link {font-size:10px}
-  #root .choices span {font-size:10px}
-  #root .payout-row .estimate-info {font-size:10px}
+#root .predict {overflow-wrap:anywhere}
+
+/* fitShortPortrait checks the original phone layout first. Keep keyboard
+   spacing independent of the last idle measurement. */
+@media (width < 600px) and (orientation:portrait) {
+  #root :where(.shell[data-compact],.shell[data-amount-editing]) {
+    --trim:clamp(0px,calc((171vw + 30px + env(safe-area-inset-top,0px) + env(safe-area-inset-bottom,0px) - 100svh) / 10),6px);
+    & .overview {margin-top:calc(1.375rem - var(--trim))}
+    & .prediction {margin-top:calc(1.4375rem - var(--trim));gap:max(6px,1.3125rem - var(--trim))}
+    & .prediction .choices {height:max(56px,10.625rem - 4 * var(--trim))}
+    & .prediction .entry {gap:max(3px,.875rem - var(--trim))}
+    @media (min-aspect-ratio: 63/100) {
+      & .prediction .timing {height:32px}
+      & .prediction .timing strong {font-size:15px}
+      & .prediction {padding-top:5px;gap:4px}
+      & .overview {margin-top:2px}
+      & .prediction .choices {height:50px}
+    }
+  }
+}
+@media (width < 520px) {
+  #root .shell[data-compact] .predict-dock::before {height:6px}
 }
 
 /* Only an actual collision enables these rules. Resize the canvas, grid and
