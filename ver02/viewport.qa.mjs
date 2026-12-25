@@ -82,6 +82,25 @@ try {
     await view.locator('#amount[aria-expanded=false]').waitFor()
     assert.equal(await amount.inputValue(),'17.42')
   }
+  // Check the visible button, not the dock (which includes bottom padding).
+  // A sticky button can float above its row in a scrolled, expanded form.
+  const checkColumns=async view=>{
+    const report=await view.evaluate(()=>{
+      const rect=selector=>document.querySelector(selector).getBoundingClientRect()
+      const chart=rect('.chart'), rounds=rect('.rr'), summary=rect('.metrics')
+      const overview=rect('.overview'), prediction=rect('.prediction')
+      return {
+        aligned: Math.abs(rounds.bottom-rect('.predict').bottom)<1,
+        tops: scrollY>0 || Math.abs(overview.top-prediction.top)<1,
+        taller: innerHeight<600 || chart.height>16.90625*parseFloat(getComputedStyle(document.documentElement).fontSize),
+        axes: Math.abs(chart.bottom-rect('.axis-frame').bottom)<1 &&
+          Math.abs(chart.bottom-rect('.price-axis').bottom)<1,
+        labels: chart.bottom<rect('.time-axis').top && rect('.time-axis').bottom<=summary.top,
+        spacing: summary.bottom<overview.bottom && overview.bottom<rounds.top
+      }
+    })
+    assert.ok(Object.values(report).every(Boolean),JSON.stringify([engine,view.viewportSize(),report]))
+  }
   for(const touch of [false,true]){
     const view=await browser.newPage({
       viewport:touch?{width:1180,height:820}:{width:1440,height:900},
@@ -89,7 +108,26 @@ try {
       ...(touch && engine!=='firefox'?{isMobile:true}:{})
     })
     await prepare(view)
+    await view.locator('.rr-strip').waitFor()
+    await checkColumns(view)
     await checkAmount(view,touch)
+    if(!touch){
+      for(const [width,height] of [[960,540],[960,600],[1366,768],[1920,1080],[1280,2360]]){
+        await view.setViewportSize({width,height})
+        await view.waitForTimeout(420)
+        await checkColumns(view)
+      }
+      await view.locator('.pool-heading').click()
+      await view.locator('.pool[data-expanded=true]').waitFor()
+      await view.waitForTimeout(420)
+      await checkColumns(view)
+      // Force the action to stick while the expanded form scrolls.
+      await view.setViewportSize({width:1440,height:900})
+      await view.evaluate(()=>scrollTo(0,0))
+      await checkColumns(view)
+      await view.evaluate(()=>scrollTo(0,document.documentElement.scrollHeight))
+      await checkColumns(view)
+    }
     await view.close()
   }
   // Use the same state and viewport on both builds. A minimum hit size must
@@ -156,7 +194,7 @@ try {
   assert.equal(await hint.count(),0)
   await resize(390,844)
   await page.waitForFunction(()=>Math.abs(scrollY-125)<3)
-  for(const [w,h] of [[360,540],[360,560],[375,525],[375,537],[375,548],[375,575],[375,667],[390,640],[412,720],[430,932],[768,1024],[820,1180],[960,600],[1024,768],[1280,800],[1440,900]]){
+  for(const [w,h] of [[360,540],[360,560],[375,525],[375,537],[375,548],[375,575],[375,667],[390,640],[412,720],[430,932],[768,1024],[820,1180],[959,820],[960,600],[1024,768],[1280,800],[1440,900]]){
     await resize(w,h)
     await page.evaluate(()=>scrollTo(0,0))
     assert.equal(await hint.count(),0)

@@ -142,17 +142,58 @@ html[data-wallet-input] #root .wa-body {max-height:calc(var(--view-height) - 2px
   :root {font-size:min(12px,max(8.7px,calc((100svh - 104px - env(safe-area-inset-top,0px) - env(safe-area-inset-bottom,0px)) / 62)),calc((100vw - 24px - env(safe-area-inset-left,0px) - env(safe-area-inset-right,0px)) / 106))}
   #root .shell {
     display:grid;width:104.25rem;grid-template-columns:repeat(2,minmax(0,1fr));
-    grid-template-rows:auto auto 1fr auto;column-gap:2rem;
+    /* Recent rounds span the action track and stop at the button edge. */
+    --action-bottom:calc(var(--dock-padding) + env(safe-area-inset-bottom,0px));
+    grid-template-rows:1fr auto var(--dock-height);column-gap:2rem;
     min-height:0;align-items:start;padding-block:2rem var(--amount-edit-extra,0px)
   }
   #root .shell>.panel {margin:0;width:100%;min-width:0}
-  #root .overview {grid-area:1/1}
-  #root .shell>.rr {grid-area:2/1;margin-top:2rem}
-  #root .prediction {grid-area:1/2/4;gap:1rem;align-self:stretch;justify-content:space-between}
+  #root .overview {
+    grid-area:1/1;align-self:stretch;height:auto;
+    min-height:calc(38.21875rem + var(--dock-height) - var(--action-bottom))
+  }
+  #root .shell>.rr {
+    grid-area:2/1/4;align-self:end;margin-block:2rem var(--action-bottom)
+  }
+  /* Keep the header, time labels and price summary at their original sizes.
+     The chart's ResizeObserver redraws the canvas in the remaining space. */
+  #root .overview .metrics {top:auto;bottom:calc(1.453125rem - 2px)}
+  #root .overview .plot {height:calc(100% - 19rem + 2px)}
+  #root .plot :is(.chart,.price-axis) {height:calc(100% - 2.3125rem)}
+  #root .plot .axis-frame {height:calc(100% - 4.224375rem)}
+  #root .plot .chart-grid {height:calc(100% - 2.211875rem)}
+  #root .plot .chart-grid .icon {height:100%}
+  #root .plot .time-axis {top:calc(100% - 1.5625rem)}
+  #root .prediction {grid-area:1/2/3;gap:1rem;align-self:stretch;justify-content:space-between}
+  /* Below the minimum scale, use the space beneath the 76px toolbar.
+     Keep the sticky action clear of the fee note in short desktop windows. */
+  @media (max-height:626px) {
+    #root .shell {min-height:max(524px,100svh - 76px)}
+    #root .overview {min-height:38.21875rem}
+    #root .prediction {row-gap:.875rem}
+  }
+  /* When the form scrolls, keep both left panels in view alongside the
+     sticky button. The amount editor uses an in-flow action instead. */
+  @media (min-height:540px) {
+    #root .shell:not([data-amount-editing]) {
+      --market-top:calc(76px + 2rem + env(safe-area-inset-top,0px));
+      /* Reserve the header, strip and four border pixels through loading. */
+      --rounds-height:calc(12.975rem + 4px);
+      &:has(>.rr>.rr-strip + small) {--rounds-height:calc(15rem + 4px)}
+      &>.overview {
+        position:sticky;top:var(--market-top);
+        max-height:calc(100dvh - var(--market-top) - 2rem - var(--rounds-height) - var(--action-bottom))
+      }
+      &>.rr {position:sticky;bottom:var(--action-bottom);min-height:var(--rounds-height)}
+      @media (max-height:599px) {
+        &>.overview {min-height:0}
+      }
+    }
+  }
   #root .prediction .choices {height:8rem}
   #root .prediction .amount-input {height:max(48px,4.6rem)}
   #root .predict-dock {
-    grid-area:4/2;position:sticky;bottom:0;left:auto;transform:none;
+    grid-area:3/2;position:sticky;bottom:0;left:auto;transform:none;
     width:100%;max-width:none;align-self:end
   }
   #root .predict-actions {padding-inline:0}
