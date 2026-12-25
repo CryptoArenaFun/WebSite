@@ -4,6 +4,7 @@ import { createRoot } from 'react-dom/client';
 import { startRoundClock } from '../../src/home/round-clock';
 import type { LiveView } from '../../src/fast/live-chart';
 import { startLiveChart, type Quote } from '../../src/fast/live-chart';
+import { bindChartLabels } from './chartLabels';
 import { useAmountPicker } from './useAmountPicker';
 import { RollingPrice } from '../../src/fast/RollingPrice';
 import { overlayHistory } from '../../src/fast/overlayHistory';
@@ -44,6 +45,15 @@ function DirectionArrow({direction}: {direction: 'UP' | 'DOWN'}) {
 // Only the two counters subscribe to seconds. The page observes round boundaries.
 let second: number | undefined;
 let offset = 0;
+let retrySync: (() => void) | undefined;
+const clockFailed = () => retrySync !== undefined;
+function retryClock() {
+  const retry = retrySync;
+  if (!retry || second !== undefined) return;
+  retrySync = undefined;
+  for (const listener of listeners) listener();
+  retry();
+}
 const listeners = new Set<() => void>();
 function subscribe(listener:()=>void) {
   listeners.add(listener);
@@ -61,11 +71,13 @@ function Timing({nextRound,entryStatus}:{nextRound:string;entryStatus?:string}) 
   const remaining = useSyncExternalStore(subscribe,left);
   return <div className="timing"><div><span>NEXT ROUND{entryStatus && ` · ${entryStatus}`}</span><strong>{nextRound}</strong></div><div><span>{entryStatus==='CANCELED' ? 'NEXT WINDOW IN' : entryStatus==='ENTERED' ? 'STARTS IN' : 'ENTRY CLOSES IN'}</span><div><strong>{remaining === undefined ? '—' : String(Math.floor(remaining / 60)).padStart(2,'0') + ':' + String(remaining % 60).padStart(2,'0')}</strong><small>min : sec</small></div></div></div>;
 }
-type Round = {start?:number;participant?:string};
-const Market = memo(function Market({start,participant}:Round) {
+type Round = {start?:number;participant?:string;onLive:(round?:number)=>void};
+const Market = memo(function Market({start,participant,onLive}:Round) {
+  const unavailable = useSyncExternalStore(subscribe,clockFailed);
   const mode = useRef<LiveView>('round');
   const [view,setView] = useState<LiveView>('round');
   const [flash,setFlash] = useState(0);
+  const [attempt,setAttempt] = useState(0);
   const host = useRef<HTMLDivElement>(null), badge = useRef<HTMLSpanElement>(null), point = useRef<HTMLSpanElement>(null), target = useRef<HTMLSpanElement>(null);
   const priceAxis = useRef<HTMLDivElement>(null), timeAxis = useRef<HTMLDivElement>(null);
   const [latestQuote,setQuote] = useState<Quote>();
@@ -77,9 +89,14 @@ const Market = memo(function Market({start,participant}:Round) {
   },[quote]);
   const status = connection?.start === start ? connection?.status ?? 'Connecting' : 'Connecting';
   const feedStatus = !online || status === 'Waiting' ? 'Reconnecting' : quote ? status : status === 'Live' ? 'Connecting' : status;
-  const feedLabel = feedStatus === 'Live' ? 'Binance · Live' : feedStatus === 'Chart unavailable' ? 'Unavailable' : feedStatus;
+  const feedLabel = unavailable ? 'Unavailable' : feedStatus === 'Live' ? 'Binance · Live' : feedStatus === 'Chart unavailable' ? 'Unavailable' : feedStatus;
   const chartLoading = !quote || feedStatus !== 'Live';
   const loadingLabel = feedStatus === 'Reconnecting' ? 'Reconnecting' : feedStatus === 'Chart unavailable' ? 'Chart unavailable' : 'Connecting';
+  // Use the round ID, so a valid quote from the previous candle can never
+  // enable a new prediction. Viewing an existing entry remains available.
+  const liveRound = chartLoading ? undefined : start;
+  useLayoutEffect(()=>onLive(liveRound),[onLive,liveRound]);
+  const retryHistory = !quote && online && status === 'Reconnecting';
   const change = quote ? (quote.price - quote.target) / quote.target : undefined;
   useEffect(() => {
     const update = () => setOnline(navigator.onLine);
@@ -88,11 +105,36 @@ const Market = memo(function Market({start,participant}:Round) {
   },[]);
   useLayoutEffect(() => {
     if (start === undefined || !host.current || !badge.current || !point.current || !target.current || !priceAxis.current || !timeAxis.current) return;
-    const stop = startLiveChart(start,{host:host.current,badge:badge.current,point:point.current,targetLabel:target.current,priceAxis:priceAxis.current,timeAxis:timeAxis.current},setQuote,status=>setConnection({start,status}),mode,() => performance.now() + offset);
-    // Do not leave the previous round's chart or Target visible under the new round timer.
-    return () => stop();
-  },[start]);
-  const toggle = () => { mode.current = mode.current === 'round' ? 'detail' : 'round';setView(mode.current);setFlash(v => v + 1); };
+    const elements = {
+      host:host.current, badge:badge.current, point:point.current,
+      targetLabel:target.current, priceAxis:priceAxis.current,
+      // Leave the shared local-time renderer with no ticks to update.
+      timeAxis:document.createElement('div')
+    };
+    const stop = startLiveChart(start,elements,setQuote,status=>setConnection({start,status}),
+      mode,() => performance.now() + offset);
+    const unbind = bindChartLabels(start,timeAxis.current,priceAxis.current,badge.current);
+    // Offscreen the renderer pauses painting, including its Live callback.
+    // A validated trade may resume while the phone still shows only the form.
+    const canvas = elements.host.querySelector('canvas');
+    const syncOffscreen = () => {
+      if (canvas?.dataset.inView === 'false' && canvas.dataset.feedState === 'Live') {
+        setConnection({start,status:'Live'});
+      }
+    };
+    const stream = new MutationObserver(syncOffscreen);
+    if (canvas) stream.observe(canvas,{attributes:true,attributeFilter:['data-feed-state']});
+    return () => {stream.disconnect();stop();unbind();};
+  },[start,attempt]);
+  const toggle = () => {
+    if (unavailable) return retryClock();
+    // A cold history failure has no verified open. Once the first quote
+    // exists only the original feed may reconnect and validate that open.
+    if (retryHistory) return setAttempt(n => n+1);
+    mode.current = mode.current === 'round' ? 'detail' : 'round';
+    setView(mode.current);
+    setFlash(v => v+1);
+  };
   return <section className="overview panel" aria-label="Current Bitcoin round">
       <div className="market">
         <Icon name="BitcoinBadge" className="bitcoin"/>
@@ -100,16 +142,17 @@ const Market = memo(function Market({start,participant}:Round) {
         <span className="change" data-negative={change !== undefined && change < 0}><Icon name={change !== undefined && change < 0 ? "DownRightArrow" : "UpRightArrow"}/>{change === undefined ? '—' : percent.format(change)}</span>
         <span className="feed" data-live={feedStatus === 'Live'} role="status" aria-label="Binance market data"><Icon name="LiveGreenDot"/>{feedLabel}</span>
       </div>
-      <div className="plot" role="button" tabIndex={0} data-chart-view={view} data-chart-loading={chartLoading} data-chart-stale={!!quote && feedStatus !== 'Live'} aria-label={view === 'round' ? 'Full round chart. Tap for ten-second detail.' : 'Ten-second detail. Tap for full round.'} onClick={toggle} onKeyDown={e => {if(e.key === 'Enter' || e.key === ' '){e.preventDefault();toggle();}}}>
+      <div className="plot" role="button" tabIndex={0} data-clock-error={unavailable || undefined} data-chart-view={view} data-chart-loading={chartLoading} data-chart-stale={!!quote && feedStatus !== 'Live'} aria-label={unavailable ? 'Binance time unavailable. Retry' : retryHistory ? 'Binance prices unavailable. Retry' : view === 'round' ? 'Full round chart (UTC). Tap for ten-second detail.' : 'Ten-second detail (UTC). Tap for full round.'} onClick={toggle} onKeyDown={e => {if(e.key === 'Enter' || e.key === ' '){e.preventDefault();toggle();}}}>
         <div className="chart-grid" aria-hidden="true"><Icon name="FaintChartGrid"/></div>
         <div className="chart" ref={host}>
           <div className="chart-loading" data-show={chartLoading} aria-hidden="true">
             <div className="chart-loading-line"/>
-            <div className="chart-loading-label">{loadingLabel}{loadingLabel !== 'Chart unavailable' && <span className="chart-loading-dots"><span>.</span><span>.</span><span>.</span></span>}</div>
+            {unavailable ? <div className="chart-loading-label">Binance time unavailable · <span>Retry</span></div> :
+              <div className="chart-loading-label">{loadingLabel}{retryHistory ? <> · <span className="retry-history">Retry</span></> : loadingLabel !== 'Chart unavailable' && <span className="chart-loading-dots"><span>.</span><span>.</span><span>.</span></span>}</div>}
           </div>
         </div><div className="axis-frame" aria-hidden="true"/>
         <div className="price-axis" ref={priceAxis} aria-hidden="true">{[0,1,2,3].map(i => <span key={i} hidden/>)}</div>
-        <div className="time-axis" ref={timeAxis} aria-hidden="true">{[0,1,2].map(i => <span key={i} hidden/>)}</div>
+        <div className="time-axis" title="UTC" ref={timeAxis} aria-hidden="true">{[0,1,2].map(i => <span key={i} hidden/>)}</div>
         <span className="target-label" ref={target}>Target</span><span className="price-point" ref={point} aria-hidden="true"/>
         <span className="price-badge" ref={badge} aria-hidden="true">{quote ? ticks.format(quote.price) : '—'}</span>
         {flash > 0 && <span className="chart-switch-flash" key={flash} aria-hidden="true"/>}
@@ -220,6 +263,8 @@ function fitShortPortrait(field: HTMLElement) {
 
 export function App() {
   const start = useSyncExternalStore(subscribe,round);
+  const unavailable = useSyncExternalStore(subscribe,clockFailed);
+  const [liveRound,setLiveRound] = useState<number>();
   const recent = useSyncExternalStore(subscribe,accountPreview?historyStart:round);
   const {percentOpen,setPercentOpen,amountField,amountInput,percentPicker,payoutBox,captureAmountOrigin,openAmountPicker} = useAmountPicker();
   useLayoutEffect(() => {
@@ -246,10 +291,19 @@ export function App() {
   const [poolPreference,setPoolPreference] = useState<boolean>();
   const expanded = poolPreference ?? !desktop;
   const [dialog,setDialog] = useState<'help'|'notifications'|'payout'|'profit'|null>(null);
-  function openInfo(topic:NonNullable<typeof dialog>){
-    const show=()=>setDialog(topic);
-    overlayHistory.current?.overlay('info',show,()=>setDialog(null));
-    show();
+  const info = useRef<HTMLDialogElement>(null);
+  const opener = useRef<HTMLButtonElement>(null);
+  const pointerOpen = useRef(false);
+  function openInfo(topic:NonNullable<typeof dialog>,event:React.MouseEvent<HTMLButtonElement>){
+    const button = event.currentTarget;
+    const pointer = event.detail > 0;
+    const show=()=>{opener.current=button;pointerOpen.current=pointer;setDialog(topic);};
+    const open=()=>{
+      overlayHistory.current?.overlay('info',show,()=>setDialog(null));
+      show();
+    };
+    if (topic === 'notifications') open();
+    else afterTap(button,open);
   }
   const nextRound = start === undefined ? '—' : time(start + interval) + '–' + time(start + 2 * interval);
   const stake = queued ? queued.entry/100 : Number(amount);
@@ -258,8 +312,10 @@ export function App() {
     book?.ready && stake>availableBalance ? 'Not enough practice USDT.' : '';
   const valid = !error;
   const upPool = funded ? 475 : 25, downPool = funded ? 500 : 0;
-  const selectedPool = side === 'UP' ? upPool : downPool;
-  const payout = funded && valid && !canceled ? book ? book.payout(side,Math.round(stake*100))/100 : Math.max(stake, stake / (selectedPool + stake) * (upPool + downPool + stake) * .95) : undefined;
+  // The installed practice book also prices guest entries before activation.
+  // Round once in pool(), exactly as review and settlement do.
+  const entryCents = queued?.entry ?? Math.round(stake*100);
+  const payoutCents = funded && valid && !canceled ? practice.current?.payout(side,entryCents) : undefined;
   function choose(next:'UP'|'DOWN') {
     if(side===next)return;
     setSide(next);
@@ -272,18 +328,30 @@ export function App() {
     }
   }
   useEffect(()=>{if(queued)setPercentOpen(false);},[queued,setPercentOpen]);
-  const payoutMultiplier = payout === undefined ? undefined : payout / stake;
+  const payoutMultiplier = payoutCents === undefined ? undefined : payoutCents / entryCents;
   useEffect(()=>{if(!dialog)overlayHistory.current?.close('info');},[dialog]);
-  useEffect(() => { if (!dialog) return; const key = (event:KeyboardEvent) => { if(event.key === 'Escape')setDialog(null); }; document.addEventListener('keydown',key); return () => document.removeEventListener('keydown',key); },[dialog]);
+  useLayoutEffect(() => {
+    const panel = info.current;
+    if (!dialog || !panel) return;
+    const trigger = opener.current;
+    // The top layer also isolates the toolbar in the account shadow root.
+    panel.toggleAttribute('data-pointer-open',pointerOpen.current);
+    panel.showModal();
+    panel.querySelector('button')?.focus({preventScroll:true});
+    return () => {
+      panel.close();
+      if (trigger?.isConnected) trigger.focus({preventScroll:true});
+    };
+  },[dialog]);
   return <main className="shell" data-version={__FAST_HOME__ ? 'home' : import.meta.env.MODE === 'ver02' ? 'ver02' : 'test6'}>
     <header className="header">
       <a className="brand" href="/"><Icon name="CryptoArenaLogo"/><span>Crypto<b>Arena</b></span></a>
-      <button className="notifications" aria-label="Notifications" onClick={() => openInfo('notifications')}><Icon name="Notifications"/></button>
+      <button className="notifications" aria-label="Notifications" onClick={e=>openInfo('notifications',e)}><Icon name="Notifications"/></button>
       <WalletButton account={account} setAccount={setAccount} funds={funds} refresh={refresh}/>
     </header>
-    <Market start={start} participant={participant}/>
+    <Market start={start} participant={participant} onLive={setLiveRound}/>
     <section className="prediction panel">
-      <div className="section-title"><h2>Predict the Next Round</h2><button className="help-link" onClick={e=>afterTap(e.currentTarget,()=>openInfo('help'))}><Icon name="PoolInfoIcon"/>How it works</button></div>
+      <div className="section-title"><h2>Predict the Next Round</h2><button className="help-link" onClick={e=>openInfo('help',e)}><Icon name="PoolInfoIcon"/>How it works</button></div>
       <Timing nextRound={nextRound} entryStatus={canceled?'CANCELED':queued?'ENTERED':ready?'NOT ENTERED':undefined}/>
       {queued ? <div className="choices" role="status">
         <div className={side.toLowerCase()}><b><DirectionArrow direction={side}/>{queued.side}</b><span>Your prediction</span></div>
@@ -312,8 +380,8 @@ export function App() {
       </div>
       {error && <p id="amount-error" role="status">{error}</p>}
       <div ref={payoutBox} className="payout box" data-side={side} data-funded={funded}>
-        <div className="payout-row payout-with-multiplier"><span className="estimate-label"><button type="button" className="help-link estimate-info" aria-haspopup="dialog" aria-label="About estimated payout if you win" onClick={e=>afterTap(e.currentTarget,()=>openInfo('payout'))}><Icon name="PoolInfoIcon"/><span>Estimated payout if you win</span></button>{payoutMultiplier !== undefined && <span className="payout-multiplier" aria-label={payoutMultiplier.toFixed(2) + ' times your entry amount'}>×{payoutMultiplier.toFixed(2)}</span>}</span><strong>{payout === undefined ? '—' : payout.toFixed(2) + ' USDT'}</strong></div>
-        <hr/>{funded ? <div className="payout-row"><span className="estimate-label"><button type="button" className="help-link estimate-info" aria-haspopup="dialog" aria-label="About estimated profit" onClick={e=>afterTap(e.currentTarget,()=>openInfo('profit'))}><Icon name="PoolInfoIcon"/>Estimated profit</button></span><strong className="profit">{payout === undefined ? '—' : '+' + (payout - stake).toFixed(2) + ' USDT'}</strong></div> : <><h3>Waiting for the opposite side</h3><p>Both sides need funds for the round to run.</p></>}
+        <div className="payout-row payout-with-multiplier"><span className="estimate-label"><button type="button" className="help-link estimate-info" aria-haspopup="dialog" aria-label="About estimated payout if you win" onClick={e=>openInfo('payout',e)}><Icon name="PoolInfoIcon"/><span>Estimated payout if you win</span></button>{payoutMultiplier !== undefined && <span className="payout-multiplier" aria-label={payoutMultiplier.toFixed(2) + ' times your entry amount'}>×{payoutMultiplier.toFixed(2)}</span>}</span><strong>{payoutCents === undefined ? '—' : (payoutCents/100).toFixed(2) + ' USDT'}</strong></div>
+        <hr/>{funded ? <div className="payout-row"><span className="estimate-label"><button type="button" className="help-link estimate-info" aria-haspopup="dialog" aria-label="About estimated profit" onClick={e=>openInfo('profit',e)}><Icon name="PoolInfoIcon"/>Estimated profit</button></span><strong className="profit">{payoutCents === undefined ? '—' : '+' + ((payoutCents-entryCents)/100).toFixed(2) + ' USDT'}</strong></div> : <><h3>Waiting for the opposite side</h3><p>Both sides need funds for the round to run.</p></>}
       </div>
       {!funded && <p className="payout-note"><Icon name="PoolInfoIcon"/>Payout appears once both sides have funds.</p>}
       <div className="pool box" data-expanded={accountPreview ? expanded : undefined}><button className="pool-heading" aria-expanded={expanded} aria-controls="pool-details" onClick={() => setPoolPreference(!expanded)}>Pool details &amp; fees<Icon name="ChevronUp" className={expanded ? '' : 'collapsed'}/></button>{(accountPreview || expanded) && <div id="pool-details" aria-hidden={accountPreview ? !expanded : undefined} className="pool-details"><hr/><p>Next round · {nextRound}</p><div className="pool-balance-card">
@@ -330,23 +398,40 @@ export function App() {
         </button> :
         <p className="network-note">{book ? 'Practice funds only · No wallet required' : 'Network fee is shown in your wallet.'}</p>}
     </section>
-    <RecentRounds start={recent}/>
+    {unavailable ? <section className="rr panel" data-clock-error="">
+      <header><h2>Recent rounds</h2><button disabled>View all ›</button></header>
+      <small role="status">Binance time unavailable <button onClick={retryClock}>Retry</button></small>
+    </section> : <RecentRounds start={recent}/>}
     <footer className="predict-dock">
       <div className="predict-actions">
-        <button className="predict" data-side={side} data-entry={queued?.id} disabled={!valid} type="button">{canceled ? `View refund · ${stake.toFixed(2)} USDT` : queued ? `View entry · ${queued.side} ${stake.toFixed(2)} USDT` : <>{book ? 'Practice' : 'Predict'} {side} · {valid ? stake : '—'} USDT</>}</button>
+        <button className="predict" data-side={side} data-entry={queued?.id} disabled={!valid || start === undefined || (!queued && start !== liveRound)} type="button">{canceled ? `View refund · ${stake.toFixed(2)} USDT` : queued ? `View entry · ${queued.side} ${stake.toFixed(2)} USDT` : <>{book ? 'Practice' : 'Predict'} {side} · {valid ? stake : '—'} USDT</>}</button>
       </div>
     </footer>
-    {dialog && <div className="dialog-backdrop" onClick={() => setDialog(null)}><section role="dialog" aria-modal="true" aria-labelledby="dialog-title" className="dialog" onClick={e => e.stopPropagation()}><button className="close" aria-label="Close" autoFocus onClick={e=>afterTap(e.currentTarget,()=>setDialog(null))}>{accountPreview ? 'Close' : '×'}</button><h2 id="dialog-title">{dialog === 'help' ? 'How it works' : dialog === 'payout' ? 'Estimated payout if you win' : dialog === 'profit' ? 'Estimated profit' : 'Notifications'}</h2>{dialog === 'help' ? <><p>Choose Up or Down for the next 15-minute BTC round. Both sides need funds. A canceled or tied round receives a full refund.</p><p>Practice entries use simulated USDT. Review your pick before the next round starts. You can try the wallet steps without signing or sending funds.</p><p>Tap the chart to zoom in on the last 10 seconds. Tap again to see the full round.</p></> : dialog === 'payout' ? <p>Includes your stake after the simulated game fee. A tie returns your entry.</p> : dialog === 'profit' ? <p>Estimated payout minus your entry. The estimate can change until entry closes.</p> : <p>No notifications. This page is a design preview.</p>}</section></div>}
+    {dialog && <dialog ref={info} className="dialog-backdrop" aria-modal="true" aria-labelledby="dialog-title"
+      onCancel={e=>{e.preventDefault();setDialog(null);}} onClick={()=>setDialog(null)}
+      onKeyDown={e=>{
+        e.currentTarget.removeAttribute('data-pointer-open');
+        // Close is the only control. Keep Tab and Shift+Tab out of browser chrome.
+        if (e.key === 'Tab') {
+          e.preventDefault();
+          e.currentTarget.querySelector('button')?.focus({preventScroll:true});
+        }
+      }}><section className="dialog" onClick={e => e.stopPropagation()}><button className="close" aria-label="Close" autoFocus onClick={e=>afterTap(e.currentTarget,()=>setDialog(null))}>{accountPreview ? 'Close' : '×'}</button><h2 id="dialog-title">{dialog === 'help' ? 'How it works' : dialog === 'payout' ? 'Estimated payout if you win' : dialog === 'profit' ? 'Estimated profit' : 'Notifications'}</h2>{dialog === 'help' ? <><p>Choose Up or Down for the next 15-minute BTC round. Both sides need funds. A canceled or tied round receives a full refund.</p><p>Practice entries use simulated USDT. Review your pick before the next round starts. You can try the wallet steps without signing or sending funds.</p><p>Tap the chart to zoom in on the last 10 seconds. Tap again to see the full round.</p></> : dialog === 'payout' ? <p>Includes your stake after the simulated game fee. A tie returns your entry.</p> : dialog === 'profit' ? <p>Estimated payout minus your entry. The estimate can change until entry closes.</p> : <p>No notifications. This page is a design preview.</p>}</section></dialog>}
   </main>;
 }
 
 startRoundClock((ms, delta) => {
   const next = Math.floor(ms/1000);
   if (next === second && offset === delta) return;
+  retrySync = undefined;
   offset = delta;
   second = next;
   practice.current?.tick(ms,delta);
   for (const listener of listeners) listener();
-}, practice.onClockError);
+}, retry => {
+  practice.onClockError?.(retry);
+  retrySync = retry;
+  for (const listener of listeners) listener();
+});
 createRoot(document.getElementById('root')!).render(<App/>);
 warmup();

@@ -1,0 +1,148 @@
+// Run "node ver02/reliability.qa.mjs chromium" after npm run build:ver02.
+// Fixtures cover the time service, spot candles and trades. No external traffic.
+import assert from 'node:assert/strict'
+import {fileURLToPath} from 'node:url'
+import {chromium,firefox,webkit} from 'playwright'
+
+const engine=process.argv[2]||'chromium'
+const browser=await ({chromium,firefox,webkit})[engine].launch({
+  executablePath:process.env[engine.toUpperCase()+'_PATH']||undefined
+})
+const origin='http://127.0.0.1:4173'
+const url=origin+'/ver02/'
+const round=Date.UTC(2026,11,25,11,30)
+const exchange=round+570000
+const errors=[]
+
+async function arena(timezoneId) {
+  const page=await browser.newPage({viewport:{width:1440,height:900},timezoneId,
+    serviceWorkers:'block',reducedMotion:'reduce'})
+  page.setDefaultTimeout(7500)
+  page.on('pageerror',error=>errors.push(error.message))
+  await page.routeWebSocket('**/*',ws=>{
+    const connected=Date.now()
+    const timer=setInterval(()=>ws.send(JSON.stringify({
+      e:'aggTrade',s:'BTCUSDT',p:'105060.12',T:exchange+Date.now()-connected
+    })),150)
+    ws.onClose(()=>clearInterval(timer))
+    page.once('close',()=>clearInterval(timer))
+  })
+  const headers={'Access-Control-Allow-Origin':'*'}
+  let fail=true,historyUnavailable=true,attempts=0
+  await page.route('**/*',route=>{
+    const {origin:host,pathname,searchParams:q}=new URL(route.request().url())
+    if(host===origin){
+      const path=pathname.endsWith('/')?pathname+'index.html':pathname
+      return route.fulfill({path:fileURLToPath(new URL('../dist'+path,import.meta.url))})
+    }
+    if(pathname.endsWith('/time')){
+      attempts++
+      if(fail)return route.fulfill({status:503,headers,body:'Unavailable'})
+      return route.fulfill({json:{serverTime:exchange},headers})
+    }
+    if(!pathname.endsWith('/klines'))return route.abort()
+    if(historyUnavailable && q.get('interval')==='1s')return route.fulfill({status:503,headers,body:'Unavailable'})
+    const n=Number(q.get('limit')), step=q.get('interval')==='1s'?1000:900000
+    const start=q.has('startTime')?Number(q.get('startTime')):Number(q.get('endTime'))+1-step*n
+    const json=Array.from({length:n},(_,i)=>[start+step*i,'105000.00','105155.13','104923.18',
+      '105060.12','100',start+step*(i+1)-1,'20',10,'1','1','0'])
+    return route.fulfill({json,headers})
+  })
+  await page.goto(url)
+  const predict=page.locator('.predict')
+  const plot=page.locator('.plot')
+  await page.locator('.plot[data-clock-error]').waitFor()
+  assert.equal(await predict.isEnabled(),false)
+  assert.match(await page.locator('.rr').innerText(),/Binance time unavailable/)
+  // One unsuccessful retry, then recover without reloading or losing the input.
+  const retryResponse=page.waitForResponse(r=>r.url().endsWith('/time'))
+  await page.locator('.rr>small button').click()
+  await retryResponse
+  await page.locator('.plot[data-clock-error]').waitFor()
+  assert.equal(await predict.isEnabled(),false)
+  fail=false
+  await plot.press('Enter')
+  await page.locator('.retry-history').waitFor()
+  assert.equal(await predict.isEnabled(),false)
+  historyUnavailable=false
+  await plot.click()
+  await page.locator('.feed[data-live=true]').waitFor()
+  assert.ok(attempts>=3)
+  assert.equal(await predict.isEnabled(),true)
+  await page.locator('.rr-strip').waitFor()
+  await page.evaluate(()=>document.fonts.ready)
+  assert.match(await page.locator('.market-title p').innerText(),/11:30–11:45/)
+  const labels=page.locator('.time-axis span')
+  assert.equal(await labels.first().textContent(),'11:30:00')
+  await plot.click()
+  await page.waitForFunction(()=>document.querySelector('.time-axis span').textContent.startsWith('11:39:'))
+  const seconds=(await labels.allTextContents()).map(text=>text.split(':').reduce((n,v)=>n*60+Number(v),0))
+  assert.equal(seconds[2]-seconds[0],10)
+  await plot.click()
+  await page.waitForFunction(()=>document.querySelector('.time-axis span').textContent==='11:30:00')
+
+  for (const [width,height] of [[1440,900],[1366,768],[960,540],[320,568],[393,739],[520,840],[1280,720],[1440,900]]){
+    await page.setViewportSize({width,height})
+    await page.evaluate(()=>new Promise(r=>requestAnimationFrame(()=>requestAnimationFrame(()=>requestAnimationFrame(r)))))
+    const ok=await page.evaluate(()=>{
+      const plot=document.querySelector('.plot').getBoundingClientRect()
+      const ticks=[...document.querySelectorAll('.price-axis span:not([hidden]),.price-badge')]
+      return ticks.length>1 && ticks.some(t=>/^\d{3},\d{3}\.\d{2}$/.test(t.textContent)) &&
+        ticks.every(t=>t.getBoundingClientRect().right<=plot.right+.25 &&
+          t.getBoundingClientRect().width>=t.offsetWidth*.78)
+    })
+    assert.ok(ok,engine+' price labels at '+width+'x'+height)
+  }
+
+  // Recovery must not depend on scrolling back up to redraw the chart.
+  await page.setViewportSize({width:393,height:739})
+  await page.evaluate(()=>scrollTo(0,document.documentElement.scrollHeight))
+  await page.locator('canvas[data-in-view=false]').waitFor({state:'attached'})
+  await page.evaluate(()=>window.dispatchEvent(new Event('offline')))
+  await page.locator('.predict:disabled').waitFor()
+  await page.evaluate(()=>window.dispatchEvent(new Event('online')))
+  await page.locator('.predict:enabled').waitFor()
+  await page.locator('canvas[data-in-view=false]').waitFor({state:'attached'})
+  await page.evaluate(()=>scrollTo(0,0))
+  await page.setViewportSize({width:1440,height:900})
+
+  for(const [selector,method] of [['.section-title .help-link','Escape'],
+    ['.payout-with-multiplier .estimate-info','close'],['.payout-row:last-child .estimate-info','back']]){
+    const trigger=page.locator(selector)
+    await trigger.click()
+    const close=page.locator('.dialog .close')
+    await close.waitFor()
+    for(const key of ['Shift+Tab','Tab']){
+      await page.keyboard.press(key)
+      assert.equal(await close.evaluate(el=>document.activeElement===el),true)
+    }
+    if(method==='back') await page.goBack()
+    else if(method==='close') await close.click()
+    else await page.keyboard.press('Escape')
+    await close.waitFor({state:'hidden'})
+    assert.equal(await trigger.evaluate(el=>document.activeElement===el),true)
+    await page.waitForFunction(()=>history.state?.caVer02?.index===0)
+  }
+  return page
+}
+
+try {
+  for (const [zone,side,amount,payout,profit] of [
+    ['Asia/Tehran','up','102.60','181.85','79.25'],
+    ['Europe/Amsterdam','down','77.60','134.35','56.75']
+  ]){
+    const page=await arena(zone)
+    await page.locator('button.'+side).click()
+    await page.locator('#amount').fill(amount)
+    await page.keyboard.press('Escape')
+    await page.locator('#amount[aria-expanded=false]').waitFor()
+    assert.deepEqual(await page.locator('.payout-row strong').allTextContents(),[payout+' USDT','+'+profit+' USDT'])
+    await page.locator('.predict').click()
+    await page.locator('button[data-a=practiceStart]:visible').click()
+    await page.locator('button[data-a=practiceConfirm]:visible').waitFor()
+    assert.ok((await page.locator('dialog[open]:visible').textContent()).includes('Payout if you win'+payout+' USDT'))
+    await page.close()
+  }
+  assert.deepEqual(errors,[])
+  console.log(engine,'passed clock recovery, UTC axes, six-digit prices, modal focus and both payout cases')
+} finally { await browser.close() }
