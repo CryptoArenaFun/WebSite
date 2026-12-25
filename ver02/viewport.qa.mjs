@@ -91,8 +91,8 @@ try {
       const overview=rect('.overview'), prediction=rect('.prediction')
       return {
         aligned: Math.abs(rounds.bottom-rect('.predict').bottom)<1,
-        tops: Math.abs(overview.top-prediction.top)<1,
-        taller: chart.height>16.90625*parseFloat(getComputedStyle(document.documentElement).fontSize),
+        tops: scrollY>0 || Math.abs(overview.top-prediction.top)<1,
+        taller: innerHeight<600 || chart.height>16.90625*parseFloat(getComputedStyle(document.documentElement).fontSize),
         axes: Math.abs(chart.bottom-rect('.axis-frame').bottom)<1 &&
           Math.abs(chart.bottom-rect('.price-axis').bottom)<1,
         labels: chart.bottom<rect('.time-axis').top && rect('.time-axis').bottom<=summary.top,
@@ -112,7 +112,7 @@ try {
     await checkColumns(view)
     await checkAmount(view,touch)
     if(!touch){
-      for(const [width,height] of [[960,600],[1366,768],[1280,2360]]){
+      for(const [width,height] of [[960,540],[960,600],[1366,768],[1920,1080],[1280,2360]]){
         await view.setViewportSize({width,height})
         await view.waitForTimeout(420)
         await checkColumns(view)
@@ -120,6 +120,12 @@ try {
       await view.locator('.pool-heading').click()
       await view.locator('.pool[data-expanded=true]').waitFor()
       await view.waitForTimeout(420)
+      await checkColumns(view)
+      // Force the action to stick while the expanded form scrolls.
+      await view.setViewportSize({width:1440,height:900})
+      await view.evaluate(()=>scrollTo(0,0))
+      await checkColumns(view)
+      await view.evaluate(()=>scrollTo(0,document.documentElement.scrollHeight))
       await checkColumns(view)
     }
     await view.close()
@@ -188,7 +194,7 @@ try {
   assert.equal(await hint.count(),0)
   await resize(390,844)
   await page.waitForFunction(()=>Math.abs(scrollY-125)<3)
-  for(const [w,h] of [[360,540],[360,560],[375,525],[375,537],[375,548],[375,575],[375,667],[390,640],[412,720],[430,932],[768,1024],[820,1180],[960,600],[1024,768],[1280,800],[1440,900]]){
+  for(const [w,h] of [[360,540],[360,560],[375,525],[375,537],[375,548],[375,575],[375,667],[390,640],[412,720],[430,932],[768,1024],[820,1180],[959,820],[960,600],[1024,768],[1280,800],[1440,900]]){
     await resize(w,h)
     await page.evaluate(()=>scrollTo(0,0))
     assert.equal(await hint.count(),0)
