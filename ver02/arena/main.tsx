@@ -4,7 +4,7 @@ import { createRoot } from 'react-dom/client';
 import { startRoundClock } from '../../src/home/round-clock';
 import type { LiveView } from '../../src/fast/live-chart';
 import { startLiveChart, type Quote } from '../../src/fast/live-chart';
-import { useAmountPicker } from '../../src/theme/useAmountPicker';
+import { useAmountPicker } from './useAmountPicker';
 import { RollingPrice } from '../../src/fast/RollingPrice';
 import { overlayHistory } from '../../src/fast/overlayHistory';
 import { RecentRounds } from '../../src/fast/RecentRounds';

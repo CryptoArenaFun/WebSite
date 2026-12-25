@@ -27,26 +27,71 @@ try {
     ...(engine==='firefox'?{}:{isMobile:true})
   })
   const errors = []
-  page.on('pageerror', e=>errors.push(e.message))
-  page.setDefaultTimeout(6000)
-  await page.routeWebSocket('**/*',()=>{})
-  await page.route('**/*',route=>{
-    const {origin:host,pathname,searchParams:q} = new URL(route.request().url())
-    if(host===origin && pathname.startsWith('/ver02/')){
-      const path=pathname==='/ver02/'?pathname+'index.html':pathname
-      return route.fulfill({path:fileURLToPath(new URL('../dist'+path,import.meta.url))})
-    }
-    const serverTime=1797423600000, headers={'Access-Control-Allow-Origin':'*'}
-    if(pathname.endsWith('/time'))return route.fulfill({json:{serverTime},headers})
-    if(!pathname.endsWith('/klines'))return route.abort()
-    const n=Number(q.get('limit')), step=q.get('interval')==='1s'?1000:900000
-    const start=q.has('startTime')?Number(q.get('startTime')):Number(q.get('endTime'))+1-step*n
-    const json=Array.from({length:n},(_,i)=>{
-      const t=start+step*i
-      return [t,'99000','99500','98700','99100','100',t+step-1,'20',10,'1','1','0']
+  const prepare=async page=>{
+    page.on('pageerror', e=>errors.push(e.message))
+    page.setDefaultTimeout(6000)
+    await page.routeWebSocket('**/*',()=>{})
+    await page.route('**/*',route=>{
+      const {origin:host,pathname,searchParams:q} = new URL(route.request().url())
+      if(host===origin && pathname.startsWith('/ver02/')){
+        const path=pathname==='/ver02/'?pathname+'index.html':pathname
+        return route.fulfill({path:fileURLToPath(new URL('../dist'+path,import.meta.url))})
+      }
+      const serverTime=1797423600000, headers={'Access-Control-Allow-Origin':'*'}
+      if(pathname.endsWith('/time'))return route.fulfill({json:{serverTime},headers})
+      if(!pathname.endsWith('/klines'))return route.abort()
+      const n=Number(q.get('limit')), step=q.get('interval')==='1s'?1000:900000
+      const start=q.has('startTime')?Number(q.get('startTime')):Number(q.get('endTime'))+1-step*n
+      const json=Array.from({length:n},(_,i)=>{
+        const t=start+step*i
+        return [t,'99000','99500','98700','99100','100',t+step-1,'20',10,'1','1','0']
+      })
+      return route.fulfill({json,headers})
     })
-    return route.fulfill({json,headers})
-  })
+    await page.goto(url)
+    await page.locator('.predict').waitFor()
+    await page.evaluate(()=>document.fonts.ready)
+  }
+  // Focus expands the editor between pointerdown and click in a two-column layout.
+  // Type through the focused field. Locator.fill would silently focus it again.
+  const checkAmount=async (view,touch)=>{
+    const amount=view.locator('#amount')
+    const press=loc=>touch?loc.tap():loc.click({delay:80})
+    const open=async()=>{
+      await press(amount)
+      await view.evaluate(()=>new Promise(done=>requestAnimationFrame(()=>requestAnimationFrame(done))))
+      assert.equal(await amount.getAttribute('aria-expanded'),'true',engine+' '+(touch?'tap':'click'))
+      assert.ok(await amount.evaluate(el=>document.activeElement===el))
+      assert.ok(await view.locator('.amount-close').isVisible())
+    }
+    await open()
+    await view.keyboard.press('Control+a')
+    await view.keyboard.type('17.42')
+    await press(view.locator('.amount-close'))
+    await view.locator('#amount[aria-expanded=false]').waitFor()
+    assert.equal(await amount.inputValue(),'17.42')
+    await open()
+    await press(view.locator('button.down'))
+    await view.locator('#amount[aria-expanded=false]').waitFor()
+    assert.equal(await view.locator('button.down').getAttribute('aria-pressed'),'true')
+    assert.equal(await amount.inputValue(),'17.42')
+    await press(view.locator('label[for="amount"]'))
+    await view.locator('#amount[aria-expanded=true]').waitFor()
+    await view.keyboard.press('Escape')
+    await view.locator('#amount[aria-expanded=false]').waitFor()
+    assert.equal(await amount.inputValue(),'17.42')
+  }
+  for(const touch of [false,true]){
+    const view=await browser.newPage({
+      viewport:touch?{width:1180,height:820}:{width:1440,height:900},
+      hasTouch:touch, serviceWorkers:'block',
+      ...(touch && engine!=='firefox'?{isMobile:true}:{})
+    })
+    await prepare(view)
+    await checkAmount(view,touch)
+    await view.close()
+  }
+  await prepare(page)
   const resize=async(width,height)=>{
     await page.setViewportSize({width,height})
     await page.waitForTimeout(500)
@@ -62,9 +107,6 @@ try {
       e.contains(e.getRootNode().elementFromPoint(r.left+r.width/2,r.top+r.height/2))
   }),String(loc))
   const hint=page.locator('#portrait-hint[open]')
-  await page.goto(url)
-  await page.locator('.predict').waitFor()
-  await page.evaluate(()=>document.fonts.ready)
   await page.evaluate(()=>scrollTo(0,125))
   await page.waitForFunction(()=>Math.abs(scrollY-125)<3)
   await page.evaluate(()=>new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(resolve))))
@@ -173,7 +215,7 @@ try {
   await tap('close')
   await usable(action('copy:link'))
   assert.deepEqual(errors,[])
-  console.log(engine+' passed rotation, layout, keyboard, filters and referral checks')
+  console.log(engine+' passed first-click and first-tap amount editing, rotation, layout, keyboard, filters and referral checks')
 } finally {
   await browser.close()
 }
