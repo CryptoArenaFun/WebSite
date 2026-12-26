@@ -256,10 +256,17 @@ export function paint(button,event,panel){
   const radiusStyle=getComputedStyle(surface).borderTopLeftRadius
   const half=Math.min(w,h)/2
   const corner=radiusStyle.endsWith('%')?half*parseFloat(radiusStyle)/50:parseFloat(radiusStyle)
-  ink.style.setProperty('--press-radius',Math.min(half,Math.max(0,(corner||0)-(card?surface.clientLeft:0)))+'px')
-  ink.style.setProperty('--diameter',diameter+'px')
-  ink.style.setProperty('--left',x-diameter/2+'px')
-  ink.style.setProperty('--top',y-diameter/2+'px')
+  // The ink is positioned inside the border. Keep a full-strength interior
+  // even on compact controls and let the mask follow the inner corner.
+  const inner=Math.min(half,Math.max(0,(corner||0)-surface.clientLeft))
+  ink.style.setProperty('--press-radius',inner+'px')
+  ink.style.setProperty('--press-rim',Math.min(half/2,inner||10,10)+'px')
+  // Extend only the faint tail. The half-alpha stop in list-feedback.css
+  // stays at the same physical distance from the tap throughout expansion.
+  const spread=diameter*1.5
+  ink.style.setProperty('--diameter',spread+'px')
+  ink.style.setProperty('--left',x-spread/2+'px')
+  ink.style.setProperty('--top',y-spread/2+'px')
   surface.append(ink)
 
   if(button.closest('dialog,.dialog,.percent-picker')||button.matches('[data-a^="copy:"],.rr>small button')){
