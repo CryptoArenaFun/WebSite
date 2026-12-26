@@ -122,9 +122,13 @@ function observeRows(root){
         // Balance the real gaps around the time, including the card padding.
         const time=button.querySelector('.live-time')
         if(time&&!button.closest('.current-strip')){
-          const below=rect.bottom-parseFloat(getComputedStyle(button).borderBottomWidth)-time.getBoundingClientRect().bottom
+          const style=getComputedStyle(button)
+          const below=rect.bottom-parseFloat(style.borderBottomWidth)-time.getBoundingClientRect().bottom
+          // Extend the native hit target through the padding and inline baseline gap.
+          const inset=[parseFloat(style.paddingTop),parseFloat(style.paddingRight),below,parseFloat(style.paddingLeft)]
+            .map(n=>-n+'px').join(' ')
           const above=parseFloat(getComputedStyle(time).paddingTop)
-          footers.push({time,shift:(below-above)/2})
+          footers.push({time,inset,shift:(below-above)/2})
         }
         continue
       }
@@ -136,7 +140,10 @@ function observeRows(root){
       const inset=[top,scrolling?0:right,bottom,scrolling?0:left].map(n=>-n+'px').join(' ')
       changes.push({button,inset,shift})
     }
-    for(const {time,shift} of footers)time.style.setProperty('--time-shift',shift+'px')
+    for(const {time,inset,shift} of footers){
+      time.style.setProperty('--time-shift',shift+'px')
+      time.closest('button')?.style.setProperty('--live-hit',inset)
+    }
     for(const {button,inset,shift} of changes){
       button.style.setProperty('--row-hit',inset)
       button.style.setProperty('--row-shift',shift+'px')
@@ -229,27 +236,31 @@ export function paint(button,event,panel){
   // Keep the existing dismissal timing, including immediate cancellation.
   if(quiet||button.matches(closeLabels))return
 
-  // A second tap can land during the scale transition of the previous tap.
-  const w=button.clientWidth,h=button.clientHeight
+  // The standalone live card stays fixed while its content scales on press.
+  // Leave the desktop strip and other controls on their own button surface.
+  const card=panel&&button.matches('[data-live] > button')&&!button.closest('.current-strip')
+  const surface=card?button.parentElement:button
+  const bounds=card?surface.getBoundingClientRect():rect
+  const w=surface.clientWidth,h=surface.clientHeight
   const x=event.detail||event.pointerType
-    ? (event.clientX-rect.left)*button.offsetWidth/rect.width-button.clientLeft : w/2
+    ? (event.clientX-bounds.left)*surface.offsetWidth/bounds.width-surface.clientLeft : w/2
   const y=event.detail||event.pointerType
-    ? (event.clientY-rect.top)*button.offsetHeight/rect.height-button.clientTop : h/2
+    ? (event.clientY-bounds.top)*surface.offsetHeight/bounds.height-surface.clientTop : h/2
   const radius=Math.hypot(Math.max(x,w-x),Math.max(y,h-y))
-  const diameter=2.2*(panel?radius:Math.max(radius,button.offsetWidth,button.offsetHeight))
+  const diameter=card?2.5*radius:2.2*(panel?radius:Math.max(radius,button.offsetWidth,button.offsetHeight))
   const ink=document.createElement('i')
   state.ink=ink
   ink.className=panel?'ink':'wave'
   ink.setAttribute('aria-hidden','true')
   // Match the rounded corners of the painted area, including pill buttons.
-  const radiusStyle=getComputedStyle(button).borderTopLeftRadius
+  const radiusStyle=getComputedStyle(surface).borderTopLeftRadius
   const half=Math.min(w,h)/2
   const corner=radiusStyle.endsWith('%')?half*parseFloat(radiusStyle)/50:parseFloat(radiusStyle)
-  ink.style.setProperty('--press-radius',Math.min(half,corner||0)+'px')
+  ink.style.setProperty('--press-radius',Math.min(half,Math.max(0,(corner||0)-(card?surface.clientLeft:0)))+'px')
   ink.style.setProperty('--diameter',diameter+'px')
   ink.style.setProperty('--left',x-diameter/2+'px')
   ink.style.setProperty('--top',y-diameter/2+'px')
-  button.append(ink)
+  surface.append(ink)
 
   if(button.closest('dialog,.dialog,.percent-picker')||button.matches('[data-a^="copy:"],.rr>small button')){
     ink.animate([{opacity:.5},{opacity:.46,offset:.4},{opacity:0}],
