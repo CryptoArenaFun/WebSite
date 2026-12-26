@@ -14,7 +14,18 @@ export function entryFlow({book,sheet,close,toast,retryTime,account,ui}){
   function show(state,title,content){
     clearTimeout(timer)
     phase=state
-    sheet(title,content)
+    const pick=intent
+    const reversible=['intro','review','wallet','examples'].includes(state)
+    sheet(title,content,false,{
+      stage:'entry-'+state,replace:state==='loading'||state==='pending',
+      terminal:!reversible&&state!=='loading',
+      resume(){
+        if(!reversible||intent!==pick)return false
+        clearTimeout(timer)
+        phase=state
+        return true
+      }
+    })
   }
   const message=text=>'<p role="status">'+text+'</p>'
   const offline=()=>globalThis.navigator?.onLine===false
