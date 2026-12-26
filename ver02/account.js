@@ -3,7 +3,7 @@ import {entryFlow} from './entry.js'
 import {listInput} from './listInput.js'
 import {directoryRows} from './directory.js'
 import {createPractice,candleURL,fetchCandles,roundId,pool} from './market.js'
-import {navigation} from '../ver01/navigation.js'
+import {navigation} from './navigation.js'
 import {feedback,paint} from './feedback.js'
 import {pager,desktopGlide} from './pager.js'
 import {sheetMotion} from '../ver01/gestures.js'
@@ -132,7 +132,7 @@ export function mount({logo,css,openWallet,qr,shouldDismiss,afterTap=(_,show)=>s
     timer=setTimeout(hideNotice,2500)
   }
   document.addEventListener('visibilitychange',()=>{if(document.hidden)hideNotice()})
-  const routes=navigation(window,capture,display)
+  const routes=navigation(window,capture,display,options)
   const tabKeys=Object.keys(tabs)
   // Rebuild only across the existing layout boundary. Keep route, filters and list state.
   const desktop=window.matchMedia('(min-width: 960px)')
@@ -156,7 +156,9 @@ export function mount({logo,css,openWallet,qr,shouldDismiss,afterTap=(_,show)=>s
   })
   const motion=suppress&&sheetMotion(dialog,shouldDismiss,suppress,()=>{step++;entry.reset();claimInFlight=false},finishClose)
   let overflow='',refreshSheet,claimInFlight=false
+  let flow=0,selectionVersion=0
   function finishClose(sync=true){
+    flow++
     entry.reset()
     claimInFlight=false
     refreshSheet=undefined
@@ -171,17 +173,29 @@ export function mount({logo,css,openWallet,qr,shouldDismiss,afterTap=(_,show)=>s
     if(dialog.open&&motion&&!immediate)return motion.dismiss()
     step++;finishClose()
   }
-  function sheet(title,body,reopen=false){
+  function sheet(title,body,reopen=false,config={}){
     hideNotice()
     step++;slides?.reset()
     const nested=dialog.open
     if(!reopen){
-      // Forward navigation must never resurrect a canceled request or a stale approval.
-      const reopenSheet=entry.active
-        ? ()=>sheet('Practice prediction','<p>Review the current round in the Arena to start again.</p>'+btn('close','Back to Arena'),true)
-        : claimInFlight ? ()=>sheet('Claim interrupted','<p>Check available rewards before trying again.</p>'+btn('close','Done'),true)
-        : ()=>sheet(title,body,true)
-      routes.overlay('account',reopenSheet,()=>{step++;finishClose(false)})
+      const generation=flow,selection=selectionVersion
+      const {stage=title,resume,claim=false}=config
+      const reopenSheet=()=>{
+        // Only restore reversible views of the same, still active intent.
+        if(resume){
+          if(generation!==flow||!resume())
+            return sheet('Practice prediction','<p>Review the current round in the Arena to start again.</p>'+btn('close','Back to Arena'),true)
+          sheet(title,body,true)
+          return entry.update()
+        }
+        if(claim&&(generation!==flow||config.terminal))
+          return sheet('Claim interrupted','<p>Check available rewards before trying again.</p>'+btn('close','Done'),true)
+        if(claim&&selection!==selectionVersion&&!config.choices)
+          return sheet('Selection changed','<p>Review the updated amounts before continuing.</p>'+primary('review','Review Claim'),true)
+        if(config.replace)return routes.close('account')
+        sheet(title,body,true)
+      }
+      routes.overlay('account',reopenSheet,()=>{step++;finishClose(false)},{...config,stage})
     }
     const dynamic=typeof body==='function'
     let content=dynamic?body():body
@@ -200,7 +214,10 @@ export function mount({logo,css,openWallet,qr,shouldDismiss,afterTap=(_,show)=>s
     dialog.querySelector('button').focus({preventScroll:true})
     motion?.show(nested)
   }
-  dialog.oncancel=e=>{e.preventDefault();close()}
+  dialog.oncancel=e=>{
+    e.preventDefault()
+    if(!routes.previousStep('account'))close()
+  }
   const matches=x=>{
     if(f.period==='Custom dates')return day(x.t)>=f.from&&day(x.t)<=f.to
     const n={'Today':1,'Last 7 days':7,'Last 30 days':30}[f.period]
@@ -221,6 +238,7 @@ export function mount({logo,css,openWallet,qr,shouldDismiss,afterTap=(_,show)=>s
   }
   function restore(state){
     ;({page,id,user,f,q,limit,scoped}=state)
+    if(scoped!=null){ensureSample();if(!people[scoped])scoped=null}
   }
   const panelScrollArea=()=>find('.pager>div,.detail-view>div>:last-child')
   function capture(){
@@ -232,7 +250,16 @@ export function mount({logo,css,openWallet,qr,shouldDismiss,afterTap=(_,show)=>s
     }
     return state
   }
+  let waitingForData
+  function position(state){
+    if(!inArena&&desktop.matches){
+      if(state.panelY)panelScrollArea()?.scrollTo(0,state.panelY)
+      if(state.listY)find('#results')?.scrollTo(0,state.listY)
+    }
+    window.scrollTo(0,state.y||0)
+  }
   function display(state){
+    waitingForData=null
     hideNotice()
     if(dialog.open){step++;finishClose(false)}
     connectingFromPreview=false
@@ -249,11 +276,8 @@ export function mount({logo,css,openWallet,qr,shouldDismiss,afterTap=(_,show)=>s
     const resume=!inArena&&slides?.returning()
     if(!inArena)book.activate(mode==='sample')
     render()
-    if(!inArena&&desktop.matches){
-      if(state.panelY)panelScrollArea()?.scrollTo(0,state.panelY)
-      if(state.listY)find('#results')?.scrollTo(0,state.listY)
-    }
-    window.scrollTo(0,state.y||0)
+    waitingForData=!inArena&&isSample()&&!book.ready&&(state.y||state.panelY||state.listY)?state:null
+    position(state)
     if(resume)resume()
     input?.arrived(inArena?'arena':page)
   }
@@ -600,7 +624,7 @@ export function mount({logo,css,openWallet,qr,shouldDismiss,afterTap=(_,show)=>s
   }
   async function compare(){
     const r=getRound()
-    sheet('Binance Spot','<p>Requesting the 15m candle…</p>')
+    sheet('Binance Spot','<p>Requesting the 15m candle…</p>',false,{replace:true})
     const token=step
     try{
       const [bar]=await fetchCandles(r.t)
@@ -747,13 +771,13 @@ export function mount({logo,css,openWallet,qr,shouldDismiss,afterTap=(_,show)=>s
   }
   const payoutLabel=x=>x.action.startsWith('round:')?x.title+' #'+x.k:x.title
   function chooseAmounts(){
-    const choices=claimable().map(x=>`<label class="row"><input type="checkbox" ${selected.has(x.k)?'checked ':''}value="${x.k}"><span>${payoutLabel(x)}</span><b>${usd(x.value)}</b></label>`)
-    return sheet('Choose Amounts',choices.join('')+primary('review','Continue with Selection'))
+    const choices=()=>claimable().map(x=>`<label class="row"><input type="checkbox" ${selected.has(x.k)?'checked ':''}value="${x.k}"><span>${payoutLabel(x)}</span><b>${usd(x.value)}</b></label>`)
+    return sheet('Choose Amounts',()=>choices().join('')+primary('review','Continue with Selection'),false,{claim:true,choices:true})
   }
   function review(){
     const items=claimable().filter(x=>selected.has(x.k))
-    if(!items.length)return sheet('Choose rewards','<p>Select at least one amount.</p>'+btn('editSelection','Choose Amounts'))
-    sheet('Claim summary',items.map(x=>row(payoutLabel(x),usd(x.value))).join('')+'<hr>'+row('Sample address',short(example))+row('Network','BNB Smart Chain')+row('You receive',cash(sum(items,'value')))+row('Simulated gas',gas)+primary('sign','Claim')+btn('editSelection','Change Amounts')+act('gas','Insufficient BNB example'))
+    if(!items.length)return sheet('Choose rewards','<p>Select at least one amount.</p>'+btn('editSelection','Choose Amounts'),false,{claim:true})
+    sheet('Claim summary',items.map(x=>row(payoutLabel(x),usd(x.value))).join('')+'<hr>'+row('Sample address',short(example))+row('Network','BNB Smart Chain')+row('You receive',cash(sum(items,'value')))+row('Simulated gas',gas)+primary('sign','Claim')+btn('editSelection','Change Amounts')+act('gas','Insufficient BNB example'),false,{claim:true})
   }
   function claimOffline(){
     claimInFlight=false
@@ -763,7 +787,7 @@ export function mount({logo,css,openWallet,qr,shouldDismiss,afterTap=(_,show)=>s
     if(globalThis.navigator?.onLine===false)return claimOffline()
     if(claimInFlight)return
     claimInFlight=true
-    sheet('Processing sample','<p role="status">Waiting for simulated confirmation… Close to cancel.</p>')
+    sheet('Processing sample','<p role="status">Waiting for simulated confirmation… Close to cancel.</p>',false,{claim:true,terminal:true,replace:true})
     const token=step
     setTimeout(()=>{
       if(step!==token||!claimInFlight)return
@@ -927,10 +951,10 @@ export function mount({logo,css,openWallet,qr,shouldDismiss,afterTap=(_,show)=>s
         return key==='select'?chooseAmounts():review()
       case 'editSelection':return chooseAmounts()
       case 'review':return review()
-      case 'gas':return sheet('Insufficient BNB',inside('Example · The wallet needs enough BNB for network fees. Nothing was submitted.')+btn('review','Back to summary'))
-      case 'sign':return sheet('Simulated approval',tag('Choose a preview outcome. No wallet request will be sent.')+primary('success','Approve sample')+btn('rejected','Reject')+act('failed','Simulate a failed transaction'))
+      case 'gas':return sheet('Insufficient BNB',inside('Example · The wallet needs enough BNB for network fees. Nothing was submitted.')+btn('review','Back to summary'),false,{claim:true})
+      case 'sign':return sheet('Simulated approval',tag('Choose a preview outcome. No wallet request will be sent.')+primary('success','Approve sample')+btn('rejected','Reject')+act('failed','Simulate a failed transaction'),false,{claim:true})
       case 'success':return finish()
-      case 'failed':case 'rejected':return sheet(key==='failed'?'Sample transaction failed':'Request declined',tag(key==='failed'?'Rewards remain available. A real failed transaction may still cost gas.':'No transaction submitted or gas spent.')+btn('review','Back to summary'))
+      case 'failed':case 'rejected':return sheet(key==='failed'?'Sample transaction failed':'Request declined',tag(key==='failed'?'Rewards remain available. A real failed transaction may still cost gas.':'No transaction submitted or gas spent.')+btn('review','Back to summary'),false,{claim:true})
       case 'log':return sheet('Claim History',claims.map((x,i)=>row('Practice claim #'+(claims.length-i),cash(x.value))).join('')+rounds.filter(r=>['Refunded','Paid'].includes(r.claim)&&!book.claimed(r.id)).slice(0,5).map(r=>line('round:'+r.id,r.claim==='Refunded'?'Refund':'Payout',usd(r.entry+r.pl),'#'+r.id,r.claim)).join('')+btn('paid','Paid commissions')+small('Practice funds only · No blockchain receipts'))
       case 'rules':return sheet('XP rules · Preview',row('Completed round','+25 XP')+row('Confirmed referral','+50 XP')+row('Tied or canceled','0 XP')+row('Level interval','1,000 XP')+inside('XP has no cash value.')+(isSample()?primary('levels','See level progress'):primary('sample','View sample XP')))
       case 'levels':return sheet('Level progress',()=>Array.from({length:5},(_,i)=>rank+i-2).map(i=>row('Level '+i+(i===rank?' · Current':''),num(i*1000,0)+' XP')).join('')+tag(remaining)+btn('rules','XP rules'))
@@ -939,7 +963,7 @@ export function mount({logo,css,openWallet,qr,shouldDismiss,afterTap=(_,show)=>s
         return sheet(x.title,()=>row('Date · Local',date(x.t)+' · '+clock(x.t))+row('Points','+'+x.value+' XP')+inside(x.value?'Included in your sample season total.':'Tied or canceled rounds do not earn XP.')+btn(x.round?'round:'+x.round:'person:'+x.person,x.round?'View round #'+x.round:'View referral'))
       }
       case 'alerts':return sheet('Notifications',()=>(isSample()&&hasAlerts()?alerts()+btn('read',read?'All read':'Mark all as read'):'<p>No notifications.</p>')+act('prefs','Notification settings'))
-      case 'prefs':return sheet('Notification settings',keys.map((k,i)=>`<label class="row"><span>${k}</span><input type="checkbox" data-pref="${i}" ${prefs[i]?'checked':''}></label>`).join('')+tag('In-app previews only. Settings are saved in this browser.')+primary('donePrefs','Done'))
+      case 'prefs':return sheet('Notification settings',()=>keys.map((k,i)=>`<label class="row"><span>${k}</span><input type="checkbox" data-pref="${i}" ${prefs[i]?'checked':''}></label>`).join('')+tag('In-app previews only. Settings are saved in this browser.')+primary('donePrefs','Done'))
       case 'donePrefs':close();render();if(!persist())toast('Temporary settings only');return
       case 'read':read=true;close();render();return toast('All caught up')
       case 'wallet':return displayWallet()
@@ -997,7 +1021,10 @@ export function mount({logo,css,openWallet,qr,shouldDismiss,afterTap=(_,show)=>s
     if(label)paint(label,e,true)
     const {pref}=e.target.dataset
     if(pref!=null)prefs[pref]=e.target.checked
-    else selected[e.target.checked?'add':'delete'](Number(e.target.value))
+    else {
+      selectionVersion++
+      selected[e.target.checked?'add':'delete'](Number(e.target.value))
+    }
   })
   // The game paints its wave in capture. Read the pick now and reveal the
   // next view only after the tapped button has had time to show feedback.
@@ -1051,7 +1078,13 @@ export function mount({logo,css,openWallet,qr,shouldDismiss,afterTap=(_,show)=>s
     if(people)recalculate()
     if(dialog.open)refreshSheet?.()
     if(isSample()||inArena){
-      const update=()=>{if(!slides?.defer(render))render()}
+      const update=()=>{
+        if(!slides?.defer(render))render()
+        if(waitingForData&&book.ready){
+          position(waitingForData)
+          waitingForData=null
+        }
+      }
       if(!input?.defer(update))update()
     }
   })
@@ -1064,8 +1097,8 @@ export function mount({logo,css,openWallet,qr,shouldDismiss,afterTap=(_,show)=>s
     window.history.replaceState(window.history.state,'',url.href)
   }
   display({mode:'arena'})
-  routes.start(new URLSearchParams(location.search).get('preview')==='1'?()=>switchMode('sample'):null)
-  if(inviter===me||inviter==='DEMO')action('consent')
+  const restored=routes.start(new URLSearchParams(location.search).get('preview')==='1'?()=>switchMode('sample'):null)
+  if(!restored&&(inviter===me||inviter==='DEMO'))action('consent')
   return {root,routes,book,onClockError,update(next,values,reload,controls){
     const providerChanged=session?.name!==controls?.name
     session=controls
