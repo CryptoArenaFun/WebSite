@@ -256,17 +256,19 @@ export function paint(button,event,panel){
   const radiusStyle=getComputedStyle(surface).borderTopLeftRadius
   const half=Math.min(w,h)/2
   const corner=radiusStyle.endsWith('%')?half*parseFloat(radiusStyle)/50:parseFloat(radiusStyle)
-  // The ink is positioned inside the border. Keep a full-strength interior
-  // even on compact controls and let the mask follow the inner corner.
-  const inner=Math.min(half,Math.max(0,(corner||0)-surface.clientLeft))
-  ink.style.setProperty('--press-radius',inner+'px')
-  ink.style.setProperty('--press-rim',Math.min(half/2,inner||10,10)+'px')
+  // For framed controls the transparent end of the fade belongs on the
+  // outside contour. Keep the wave origin fixed as the layer grows.
+  const edge=surface.matches('.btn,.select,.chip,.return-link,.card[data-live]')?surface.clientLeft:0
+  const arc=Math.min(half+edge,Math.max(0,(corner||0)-surface.clientLeft+edge))
+  ink.style.setProperty('--press-radius',arc+'px')
+  ink.style.setProperty('--press-rim',Math.min(half/2,arc||5,5)+'px')
+  if(edge)ink.style.inset=-edge+'px'
   // Extend only the faint tail. The half-alpha stop in list-feedback.css
   // stays at the same physical distance from the tap throughout expansion.
   const spread=diameter*1.5
   ink.style.setProperty('--diameter',spread+'px')
-  ink.style.setProperty('--left',x-spread/2+'px')
-  ink.style.setProperty('--top',y-spread/2+'px')
+  ink.style.setProperty('--left',x+edge-spread/2+'px')
+  ink.style.setProperty('--top',y+edge-spread/2+'px')
   surface.append(ink)
 
   if(button.closest('dialog,.dialog,.percent-picker')||button.matches('[data-a^="copy:"],.rr>small button')){
