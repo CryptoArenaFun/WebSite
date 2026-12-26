@@ -2,9 +2,6 @@
 .prediction .result-link {color:#77b7ff;align-self:center;position:relative}
 .prediction .result-link::after {content:"";position:absolute;inset:-10px 0}
 
-/* The unmasked light reaches the actual radius in the Arena and account. */
-html body { --tap-edges:none }
-
 /* A sheet is allowed to scroll inside the space above the software keyboard. */
 html[data-wallet-input] #root .wa[open] {
   top:var(--view-top,0px);bottom:var(--view-bottom,0px);margin-block:auto;

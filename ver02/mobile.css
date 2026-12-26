@@ -13,6 +13,8 @@
   .card .round-date-picker {
     margin-top:1px;padding-bottom:9px;border-bottom:1px solid var(--line)
   }
+  /* Move the contents together, leaving the divider and card height untouched. */
+  [data-live] .live-time > span { translate:0 var(--time-shift,0px) }
   .round-date-picker.custom-range .select { padding-inline:6px;gap:2px;font-size:12px }
   /* Keep the centered ver01 label and icon gaps. Wide addresses can use the side insets. */
   header .wallet-chip:has(.connected-dot){padding-inline:2px}
@@ -23,19 +25,6 @@
 /* Keep the time centered in both account layouts. The whole button still opens the round. */
 [data-live] .live-time { position:relative }
 [data-live] .live-time > .arrow { position:absolute;right:0 }
-
-/* Ease only the light into the edges of these two borderless buttons.
-   The shared ink mask intersects both axes, including at the corners. */
-header .brand > .ink,
-[data-live] > button > .ink {
-  --rim-x:min(36px,24%);
-  --rim-y:min(28px,42%);
-  --tap-edges:
-    linear-gradient(to right,transparent,#0002 calc(var(--rim-x) * .25),#000d calc(var(--rim-x) * .75),#000 var(--rim-x),
-      #000 calc(100% - var(--rim-x)),#000d calc(100% - var(--rim-x) * .75),#0002 calc(100% - var(--rim-x) * .25),transparent),
-    linear-gradient(to bottom,transparent,#0002 calc(var(--rim-y) * .25),#000d calc(var(--rim-y) * .75),#000 var(--rim-y),
-      #000 calc(100% - var(--rim-y)),#000d calc(100% - var(--rim-y) * .75),#0002 calc(100% - var(--rim-y) * .25),transparent);
-}
 
 /* Preserve a visible press on the shared wallet button without animation. */
 @media (prefers-reduced-motion:reduce) {
