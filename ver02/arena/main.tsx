@@ -203,7 +203,6 @@ function fitShortPortrait(field: HTMLElement) {
   const dock = shell.querySelector<HTMLElement>('.predict-dock')!;
   const chart = shell.querySelector<HTMLElement>('.chart')!;
   const phone = matchMedia('(width < 600px) and (orientation: portrait)');
-  const narrow = matchMedia('(width < 520px)');
   let trim = 0, frame = 0;
   let stopTicks: (() => void) | undefined;
   const fit = () => {
@@ -211,24 +210,39 @@ function fitShortPortrait(field: HTMLElement) {
     // The amount picker owns scrolling and viewport changes while editing.
     if (shell.dataset.amountEditing || document.body.hasAttribute('data-panel')) return;
     let needed = 0, inline = false;
-    // Measure the home layout before tightening gaps. Otherwise a compact
-    // frame can hide its own collision and oscillate on every resize.
-    const portrait = phone.matches;
-    shell.toggleAttribute('data-compact', portrait && !narrow.matches);
-    if (portrait) {
+    // Measure from the uncompressed layout on every resize. Include the
+    // existing canvas reduction so a previous fit cannot hide a collision.
+    shell.removeAttribute('data-compact');
+    shell.style.removeProperty('--gap-cut');
+    if (phone.matches) {
       const fieldBottom = () => field.getBoundingClientRect().bottom + window.scrollY + trim;
-      const available = window.innerHeight - dock.getBoundingClientRect().height;
-      let bottom = fieldBottom();
-      if (narrow.matches && bottom > available - 6) {
-        shell.toggleAttribute('data-compact', true);
-        bottom = fieldBottom();
-      }
-      if (bottom > available) {
-        needed = Math.ceil(bottom - available) + 6;
-        // Keep a readable chart even in an unusually short split window.
-        if (chart.getBoundingClientRect().height + trim - needed < 64) {
+      const available = window.innerHeight - dock.getBoundingClientRect().height - 6;
+      const bottom = fieldBottom();
+      needed = Math.max(0, bottom - available);
+      if (needed) {
+        const chartHeight = chart.getBoundingClientRect().height + trim;
+        const maxTrim = Math.max(0, Math.floor(chartHeight - 64));
+        // Take up to 4rem from the chart first, then ease the gaps down
+        // together before using the last part of the readable chart.
+        const rem = parseFloat(getComputedStyle(document.documentElement).fontSize);
+        const firstTrim = Math.min(maxTrim, 4 * rem);
+        if (needed > firstTrim) {
+          shell.toggleAttribute('data-compact', true);
+          const savings = bottom - fieldBottom();
+          if (savings > 0) {
+            const fraction = Math.min(1, (needed - firstTrim) / savings);
+            shell.style.setProperty('--gap-cut', fraction + 'rem');
+            needed -= fraction * savings;
+          }
+        }
+        // Round only once, after spending the fractional space between rows.
+        needed = Math.ceil(needed);
+        // In a split window, let the action scroll with the form.
+        if (needed > maxTrim) {
           needed = 0;
           inline = true;
+          shell.removeAttribute('data-compact');
+          shell.style.removeProperty('--gap-cut');
         }
       }
     }
