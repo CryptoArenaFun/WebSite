@@ -1,13 +1,21 @@
 /* Shared by the ver02 document and its account shadow root. */
-/* Keep the original radial light and alpha. Only its outer few pixels
-   fade, along both straight edges and the actual arcs of rounded buttons. */
+/* Keep the original central slope, then spread the dimmer half of the
+   light farther so the mask controls the fade at the actual perimeter. */
+@supports (color:color-mix(in srgb,red,transparent)) {
+  button > .ink, a > .ink, .card[data-live] > .ink, #root button > .wave {
+    --tap-light:radial-gradient(circle closest-side,currentColor,
+      color-mix(in srgb,currentColor 50%,transparent) 33.333%,transparent);
+  }
+}
 button > .ink, a > .ink, .card[data-live] > .ink, #root button > .wave {
-  --rim:5px;
+  border-radius:var(--press-radius);
+  --rim:var(--press-rim);
   --r:max(var(--rim),var(--press-radius));
   --middle:calc(100% - 2 * var(--r));
-  --fade:#000 calc(100% - var(--rim)),#000d calc(100% - .75 * var(--rim)),
-    #0002 calc(100% - .25 * var(--rim)),transparent;
-  --strip:transparent,#0002 calc(.25 * var(--rim)),#000d calc(.75 * var(--rim)),#000 var(--rim),var(--fade);
+  --fade:#000 calc(100% - var(--rim)),#000e calc(100% - .75 * var(--rim)),
+    #000b calc(100% - .5 * var(--rim)),#0006 calc(100% - .25 * var(--rim)),transparent;
+  --strip:transparent,#0006 calc(.25 * var(--rim)),#000b calc(.5 * var(--rim)),
+    #000e calc(.75 * var(--rim)),#000 var(--rim),var(--fade);
   --tap-edges:
     linear-gradient(to right,var(--strip)) center / 100% var(--middle) no-repeat,
     linear-gradient(to bottom,var(--strip)) center / var(--middle) 100% no-repeat,
@@ -27,7 +35,6 @@ button > .ink, a > .ink, .card[data-live] > .ink, #root button > .wave {
     content:""; position:absolute; inset:var(--live-hit,0); border-radius:10px;
   }
 }
-.card[data-live] > .ink { border-radius:var(--press-radius); --rim:4px }
 .card[data-live] > .ink::before { animation-duration:120ms }
 
 /* Free-standing labels have space to fade outside the text box. Offset
