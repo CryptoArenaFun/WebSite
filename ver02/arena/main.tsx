@@ -3,8 +3,8 @@ import {practice,usePractice} from '../../src/fast/practice';
 import { memo, useEffect, useLayoutEffect, useRef, useState, useSyncExternalStore } from 'react';
 import { createRoot } from 'react-dom/client';
 import { startRoundClock } from '../../src/home/round-clock';
-import type { LiveView } from '../../src/fast/live-chart';
-import { startLiveChart, type Quote } from '../../src/fast/live-chart';
+import type { LiveView } from './live-chart';
+import { startLiveChart, type Quote } from './live-chart';
 import { bindChartLabels } from './chartLabels';
 import { useAmountPicker } from './useAmountPicker';
 import { RollingPrice } from '../../src/fast/RollingPrice';
@@ -83,13 +83,14 @@ const Market = memo(function Market({start,participant,onLive}:Round) {
   const priceAxis = useRef<HTMLDivElement>(null), timeAxis = useRef<HTMLDivElement>(null);
   const [latestQuote,setQuote] = useState<Quote>();
   const [connection,setConnection] = useState<{start:number;status:string}>();
-  const [online,setOnline] = useState(()=>navigator.onLine);
   const quote = latestQuote?.start === start ? latestQuote : undefined;
   useEffect(()=>{
     if(quote)practice.current?.observe(quote.start*1000,quote.target,quote.price);
   },[quote]);
   const status = connection?.start === start ? connection?.status ?? 'Connecting' : 'Connecting';
-  const feedStatus = !online || status === 'Waiting' ? 'Reconnecting' : quote ? status : status === 'Live' ? 'Connecting' : status;
+  // Only the feed can confirm a live trade. A missed browser online event
+  // must not keep the form locked after the feed itself has recovered.
+  const feedStatus = status === 'Waiting' ? 'Reconnecting' : quote ? status : status === 'Live' ? 'Connecting' : status;
   const feedLabel = unavailable ? 'Unavailable' : feedStatus === 'Live' ? 'Binance · Live' : feedStatus === 'Chart unavailable' ? 'Unavailable' : feedStatus;
   const chartLoading = !quote || feedStatus !== 'Live';
   const loadingLabel = feedStatus === 'Reconnecting' ? 'Reconnecting' : feedStatus === 'Chart unavailable' ? 'Chart unavailable' : 'Connecting';
@@ -97,13 +98,8 @@ const Market = memo(function Market({start,participant,onLive}:Round) {
   // enable a new prediction. Viewing an existing entry remains available.
   const liveRound = chartLoading ? undefined : start;
   useLayoutEffect(()=>onLive(liveRound),[onLive,liveRound]);
-  const retryHistory = !quote && online && status === 'Reconnecting';
+  const retryHistory = !quote && navigator.onLine && status === 'Reconnecting';
   const change = quote ? (quote.price - quote.target) / quote.target : undefined;
-  useEffect(() => {
-    const update = () => setOnline(navigator.onLine);
-    window.addEventListener('online',update);window.addEventListener('offline',update);
-    return () => {window.removeEventListener('online',update);window.removeEventListener('offline',update);};
-  },[]);
   useLayoutEffect(() => {
     if (start === undefined || !host.current || !badge.current || !point.current || !target.current || !priceAxis.current || !timeAxis.current) return;
     const elements = {
