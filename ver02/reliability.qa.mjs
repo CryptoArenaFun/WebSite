@@ -146,6 +146,22 @@ try {
     assert.ok((await page.locator('dialog[open]:visible').textContent()).includes('Payout if you win'+payout+' USDT'))
     const localStart=zone==='Asia/Tehran'?'15:15–15:30':'12:45–13:00'
     assert.ok((await page.locator('dialog[open]:visible').textContent()).includes(localStart+' Local'))
+    // Saving a pick refreshes the open sheet before it closes. Verify the
+    // entire path, including a second activation as soon as the first click returns.
+    const confirm=page.locator('button[data-a=practiceConfirm]')
+    await confirm.click()
+    assert.equal(await confirm.evaluate(button=>{
+      button.click()
+      return button.disabled && button.textContent==='Entry confirmed'
+    }),true)
+    await page.locator('dialog[open]').waitFor({state:'hidden'})
+    const picks=await page.evaluate(()=>JSON.parse(sessionStorage.getItem('ca.ver02.practice.v1')).picks)
+    assert.equal(picks.length,1)
+    assert.equal(picks[0].entry,Math.round(Number(amount)*100))
+    assert.equal(picks[0].side.toLowerCase(),side)
+    assert.equal(await page.locator('.toast:visible').textContent(),'Practice entry confirmed · #'+picks[0].id)
+    await page.locator('.predict[data-entry="'+picks[0].id+'"]').waitFor()
+    assert.equal(await page.locator('#amount').isDisabled(),true)
     // Test the same fixture in the account. A custom day must include
     // the final local slot, even when it belongs to a different UTC date.
     await page.goto(url+'?preview=1')

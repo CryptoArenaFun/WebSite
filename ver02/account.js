@@ -971,6 +971,15 @@ export function mount({logo,css,openWallet,qr,shouldDismiss,afterTap=(_,show)=>s
     if(b.classList?.contains('tab-button')&&slides?.tap(b.dataset.a))return
     const a=b.dataset.a
     const key=a.split(':')[0]
+    // Local confirmation is synchronous. Do not postpone the deadline check
+    // or leave an actionable confirm button during the sheet's exit animation.
+    if(key==='practiceConfirm'){
+      if(entry.handle(key)===true){
+        b.disabled=true
+        b.firstChild.textContent='Entry confirmed'
+      }
+      return
+    }
     // Preserve user activation for native APIs and immediate cancellation
     // of pending requests. Let ordinary sheet actions paint before dismissal.
     if((key==='close'&&(entry.active||claimInFlight||b.closest?.('.heading')))||

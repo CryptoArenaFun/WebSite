@@ -64,11 +64,14 @@ export function entryFlow({book,sheet,close,toast,retryTime,account,ui}){
   }
   function review(){
     if(!guard())return
-    const t=time(intent.id)
+    // enter() notifies the sheet synchronously after reset clears the intent.
+    // Keep this review bound to the pick it displayed, including on zone changes.
+    const pick=intent
+    const t=time(pick.id)
     show('review','Practice prediction',()=>
-      row('BTC/USDT','#'+intent.id)+row(date(t),period(t)+' Local')+
-      row('Your pick',pickSide(intent))+row('Entry',usd(intent.entry))+
-      row('Payout if you win',usd(pool(intent.side,intent.entry).payout))+
+      row('BTC/USDT','#'+pick.id)+row(date(t),period(t)+' Local')+
+      row('Your pick',pickSide(pick))+row('Entry',usd(pick.entry))+
+      row('Payout if you win',usd(pool(pick.side,pick.entry).payout))+
       inside('Practice USDT only. No wallet or transfer required. Your prediction stays in this tab.')+
       primary('practiceConfirm','Confirm practice entry')+btn('practiceWallet','Preview wallet approval')+btn('close','Cancel'))
   }
@@ -96,6 +99,7 @@ export function entryFlow({book,sheet,close,toast,retryTime,account,ui}){
       primary('round:'+pick.id,'View refund')+btn('close','Back to Arena'))
     close()
     toast('Practice entry confirmed · #'+pick.id)
+    return true
   }
   function submit(outcome){
     if(!guard())return

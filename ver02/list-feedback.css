@@ -27,7 +27,15 @@ button > .ink, a > .ink, .card[data-live] > .ink, #root button > .wave {
   mask-composite:add;
 }
 
-/* Paint to the inside of the standalone card, including its padding.
+/* Keep the control frame stationary while its light expands. List rows
+   use a separate wash and the live card already owns its own light. */
+button:is(.btn,.select,.chip,.return-link)[data-pressed]:has(> .ink),
+#root button[data-pressed]:has(> .wave):not(.help-link,.pool-heading) {
+  transform:none;
+}
+button[data-a="practiceConfirm"]:disabled { opacity:1 }
+
+/* Paint to the edge of the standalone card, including its padding.
    Finish spreading before the detail view opens at 135ms. */
 @media (width < 960px) {
   .card[data-live] { position:relative }
