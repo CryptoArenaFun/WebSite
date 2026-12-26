@@ -1,19 +1,18 @@
-// The shared renderer owns its local-time spans. The preview renders UTC from
-// the exact same viewport instead, including frozen frames and the 10s view.
+import { clock, watchZone } from '../localTime';
 import { observeViewport } from '../windowPoints';
 
 export function bindChartLabels(start: number, timeAxis: HTMLElement, priceAxis: HTMLElement, badge: HTMLElement) {
   const ticks = Array.from(timeAxis.querySelectorAll('span'));
   const stamps: number[] = [];
-  const utc = new Intl.DateTimeFormat('en-GB', {
-    timeZone:'UTC',hour:'2-digit',minute:'2-digit',second:'2-digit'
+  const refresh = watchZone(() => {
+    stamps.forEach((stamp,i) => { ticks[i].textContent = clock(stamp*1000,true); });
   });
   const unsubscribe = observeViewport(start, (begin,end) => {
     for (let i=0; i<ticks.length; i++) {
       const stamp = Math.floor(begin + (end-begin)*i/2);
       if (stamps[i] === stamp) continue;
       stamps[i] = stamp;
-      ticks[i].textContent = utc.format(stamp*1000);
+      ticks[i].textContent = clock(stamp*1000,true);
       ticks[i].hidden = false;
     }
   });
@@ -39,6 +38,7 @@ export function bindChartLabels(start: number, timeAxis: HTMLElement, priceAxis:
   resize.observe(badge);
   priceAxis.querySelectorAll('span').forEach(tick => resize.observe(tick));
   return () => {
+    refresh();
     unsubscribe();
     resize.disconnect();
     for (const label of widths.keys()) label.style.removeProperty('scale');

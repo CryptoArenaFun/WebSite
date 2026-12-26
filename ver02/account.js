@@ -1,3 +1,4 @@
+import {day,date,clock,watchZone,detailZone,utcCandle} from './localTime.ts'
 import {entryFlow} from './entry.js'
 import {listInput} from './listInput.js'
 import {directoryRows} from './directory.js'
@@ -34,11 +35,6 @@ function num(v,n=2){
 const usd=c=>num(c/100)+' USDT'
 const cash=(c,sign=false)=>`<b class="${c>0?'green':c<0?'red':''}">${sign&&c>0?'+':''}${usd(c)}</b>`
 const short=a=>a.slice(0,6)+'…'+a.slice(-4)
-const stamp=t=>new Date(t).toISOString()
-const day=t=>stamp(t).slice(0,10)
-const calendar=new Intl.DateTimeFormat('en-US',{month:'short',day:'numeric',year:'numeric',timeZone:'UTC'})
-const date=t=>calendar.format(t)
-const clock=t=>stamp(t).slice(11,16)
 const period=t=>clock(t)+'–'+clock(t+slot)
 const tag=(s,c='sub')=>`<span class="${c}">${s}</span>`
 const small=s=>s?`<small>${s}</small>`:''
@@ -208,7 +204,9 @@ export function mount({logo,css,openWallet,qr,shouldDismiss,afterTap=(_,show)=>s
   const matches=x=>{
     if(f.period==='Custom dates')return day(x.t)>=f.from&&day(x.t)<=f.to
     const n={'Today':1,'Last 7 days':7,'Last 30 days':30}[f.period]
-    return !n||day(x.t)>=day((book.now()||anchor)-(n-1)*86400000)
+    if(!n)return true
+    const now=book.now()||anchor, key=day(x.t)
+    return key>=day(now,n-1)&&key<=day(now)
   }
   const roundLabel=value=>({'All time':'All Dates','All statuses':'All Statuses','Last 7 days':'Last 7 Days','Last 30 days':'Last 30 Days','Custom dates':'Custom Dates'})[value]||value
   function dates(short=false){
@@ -432,7 +430,7 @@ export function mount({logo,css,openWallet,qr,shouldDismiss,afterTap=(_,show)=>s
     const played=winnings+losses, rate=played?winnings*100/played:0
     const pl=sum(items,'pl'), earned=sum(fees.filter(x=>matches(x)&&x.status!=='Pending'),'value')
     const wide=desktop.matches
-    const summary=card(heading('Earnings Summary',dates(true))+row('Rounds Profit/Loss',cash(pl,true),'myRounds')+row('Referral Earnings',cash(earned,true),'myFees')+'<hr>'+row('<h3>Total Profit/Loss</h3>',cash(pl+earned,true))+small(wide?'Before network fees':'Rounds + referrals · Before network fees')+(f.period==='All time'?'':small('UTC · Wallet and claims show current totals')))
+    const summary=card(heading('Earnings Summary',dates(true))+row('Rounds Profit/Loss',cash(pl,true),'myRounds')+row('Referral Earnings',cash(earned,true),'myFees')+'<hr>'+row('<h3>Total Profit/Loss</h3>',cash(pl+earned,true))+small(wide?'Before network fees':'Rounds + referrals · Before network fees')+(f.period==='All time'?'':small('Local · Wallet and claims show current totals')))
     const perf=card(heading('Round Performance',act('myRounds',(wide?'View All ':'View all ')+arrow))+row('<b>'+played+' rounds</b>',played?num(rate)+'% win rate':'—')+`<div class="bar win"><i style="width:${rate}%"></i></div>`+row(act('outcome:Won','● '+winnings+' won','green'),act('outcome:Lost',losses+' lost ●','red'))+small('Wins and losses only'))
     if(wide){
       const referrals=act('refs',heading('<span class="align blue">'+icon('people')+'<span>My Referrals</span></span>',arrow)+
@@ -468,7 +466,7 @@ export function mount({logo,css,openWallet,qr,shouldDismiss,afterTap=(_,show)=>s
         '<div>Price to beat<b data-open="'+t+'">'+priceText(entry?.open||book.liveOpen(t))+'</b></div>'+
         '<div>Ends in'+timerAt(t+slot)+'</div>'+
         '<div>Your entry<b>'+position+'</b></div>'+
-      '</div><div class="live-time">'+icon('clock')+'<span>'+period(t)+' UTC</span>'+(entry?arrow:'')+'</div>':
+      '</div><div class="live-time">'+icon('clock')+'<span>'+period(t)+' Local</span>'+(entry?arrow:'')+'</div>':
       roundHeader(tag('Syncing…'))
     return '<section class="card" data-live="'+t+'">'+(entry?act('round:'+current,body,'full'):body)+'</section>'
   }
@@ -544,7 +542,7 @@ export function mount({logo,css,openWallet,qr,shouldDismiss,afterTap=(_,show)=>s
     const r=getRound()
     if(!r)return empty('Round unavailable','Choose a round in your practice history.',btn('rounds','My Rounds'))
     if(r.status==='Canceled')return grid(
-      card(roundHeader(tag('Canceled','badge'))+inside(date(r.t)+' · '+period(r.t)+' UTC')+
+      card(roundHeader(tag('Canceled','badge'))+inside(date(r.t)+' · '+period(r.t)+' Local')+small(detailZone(r.t,r.t+slot))+
         heading('Your Prediction',pickSide(r))+row('Entry amount',usd(r.entry))+row('Refund',cash(r.entry))+
         row('Game fee',usd(0))+row('Round profit/loss',usd(0))),
       card(heading('Refunded')+inside('The practice pool became one-sided. Your entry was returned to your practice balance automatically. No claim or network fee is required.')+
@@ -557,7 +555,8 @@ export function mount({logo,css,openWallet,qr,shouldDismiss,afterTap=(_,show)=>s
     const badge=tag(waiting?r.status:delta===0?'Tie':delta>0?'↗ UP':'↘ DOWN',!waiting&&delta<0?'badge bearish':'badge')
     const change=tag('Price change')+' '+tag((delta>0?'+':delta<0?'-':'')+'$'+num(Math.abs(delta)),delta<0?'red':'green')
     const prices=card(roundHeader(badge)+
-      '<div class="round-date">'+icon(waiting?'clock':'calendarCheck')+date(r.t)+' · '+period(r.t)+' UTC</div>'+
+      '<div class="round-date">'+icon(waiting?'clock':'calendarCheck')+date(r.t)+' · '+period(r.t)+' Local</div>'+
+      small(detailZone(r.t,r.t+slot))+
       inside(waiting?split([open,'Open'],second):chart(r))+
       (waiting?timing:'<div class="price-change"><span>'+change+'</span>'+act('binance','Verify on Binance '+arrow)+'</div>'),'round-prices')
     const active=queued||live
@@ -592,7 +591,8 @@ export function mount({logo,css,openWallet,qr,shouldDismiss,afterTap=(_,show)=>s
   function binance(){
     const r=getRound()
     const url=candleURL(r.t)
-    sheet('Verify on Binance',row('Market','BTC/USDT · Spot')+row('15m candle · UTC',day(r.t)+' · '+period(r.t))+
+    sheet('Verify on Binance',()=>row('Market','BTC/USDT · Spot')+row('15m candle · UTC',utcCandle(r.t,r.t+slot))+
+      row('Local',day(r.t)+' · '+period(r.t))+
       inside(row('Round open','$'+num(r.open))+row('Round close','$'+num(r.close)))+
       '<p>Compare the stored candle with a fresh request to Binance. Only the prediction and funds are simulated.</p>'+
       `<a class="btn" target="_blank" rel="noopener noreferrer" href="https://www.binance.com/en/trade/BTC_USDT?type=spot">Open Binance Spot ↗</a><a class="btn" target="_blank" rel="noopener noreferrer" href="${url}">View exact candle data ↗</a>`+
@@ -654,7 +654,7 @@ export function mount({logo,css,openWallet,qr,shouldDismiss,afterTap=(_,show)=>s
       '<hr><div class="address">'+esc(p.address)+'</div>'+act('copy:person','Copy wallet address'))
     const stats=card(split([p.count,'Eligible rounds'],[cash(p.earned),'Your earnings'])+'<hr>'+row('Commissionable volume',usd(p.earned*100))+row('View referral record','','registration'))
     const personal=fees.filter(x=>x.i===user)
-    const title=heading('Recent commissions',tag('UTC'))
+    const title=heading('Recent commissions',tag('Local'))
     const note=small('Sample rewards use 1% of commissionable volume.')
     const noRewards=empty('No rewards yet',pending?'Waiting for the first eligible round.':'No commission for this wallet in the sample.')
     const recent=personal.length?groupedRows(title,personal.slice(0,5).map(feeLine).join(''),
@@ -667,7 +667,7 @@ export function mount({logo,css,openWallet,qr,shouldDismiss,afterTap=(_,show)=>s
     const filters=dates()+pick('fee',f.fee)
     const placeholder='Wallet, alias or round ID'
     if(desktop.matches)return stack(historyTools('Rewards',placeholder,filters)+scope+
-      '<div class="reward-totals"></div>'+row(tag('Round &amp; wallet · UTC'),resultCount)+output)
+      '<div class="reward-totals"></div>'+row(tag('Round &amp; wallet · Local'),resultCount)+output)
     return stack(scope+controls(filters)+search(placeholder)+output)
   }
   function claim(){
@@ -698,7 +698,7 @@ export function mount({logo,css,openWallet,qr,shouldDismiss,afterTap=(_,show)=>s
     const term=query()
     if(page==='rounds'){
       items=rounds.filter(r=>matches(r)&&(f.status==='All statuses'||[r.status,r.claim].includes(f.status))&&String(r.id).includes(term))
-      draw=roundLine;label='Round List · UTC'
+      draw=roundLine;label='Round List · Local'
     }else if(page==='list'){
       items=directoryRows(people,f,term,who)
       draw=p=>line('person:'+p.i,'<i class="dot '+(p.status==='Active'?'':p.status==='Pending'?'wait':'off')+'"></i>'+name(p),cash(p.earned,true),short(p.address),p.status==='Pending'?'Pending':p.count+' rounds')
@@ -711,7 +711,7 @@ export function mount({logo,css,openWallet,qr,shouldDismiss,afterTap=(_,show)=>s
         scope.querySelector('.reward-totals').innerHTML=row('Confirmed earnings',tag(confirmed,'green'))+
           row('Pending · excluded',tag(pending,'gold'))
       }else summary=card('Confirmed earnings'+amount(confirmed,'green')+'<hr>'+row('Pending · excluded',tag(pending,'gold')))
-      draw=feeLine;label='Rewards · UTC'
+      draw=feeLine;label='Rewards · Local'
     }else{
       items=xp.filter(x=>f.activity==='All activity'||(f.activity==='Rounds'?x.round:f.activity==='Invites'?x.person!=null:!x.value))
       draw=x=>line('activity:'+xp.indexOf(x),x.title,tag((x.value?'+':'')+x.value+' XP',x.value?'blue':'sub'),x.round?'#'+x.round:name(people[x.person]),date(x.t))
@@ -720,7 +720,7 @@ export function mount({logo,css,openWallet,qr,shouldDismiss,afterTap=(_,show)=>s
     const count=Math.min(items.length,batch+limit)
     if(desktop.matches&&page==='rounds'&&items.length){
       const columns='<div class="history-row history-labels">'+
-        ['Round ID','Time (UTC)','Selection','Entry (USDT)','P/L (USDT)','Status'].map(label=>tag(label,'')).join('')+'</div>'
+        ['Round ID','Time (Local)','Selection','Entry (USDT)','P/L (USDT)','Status'].map(label=>tag(label,'')).join('')+'</div>'
       out.innerHTML=items.slice(0,count).map((item,i)=>{
         const start=!i||day(item.t)!==day(items[i-1].t)
         return (start?'<div class="history-date">'+date(item.t)+'</div>'+columns:'')+draw(item)
@@ -840,12 +840,12 @@ export function mount({logo,css,openWallet,qr,shouldDismiss,afterTap=(_,show)=>s
       case 'clear':q='';limit=0;f=fresh();return render()
       case 'outcome':return nav('rounds',null,{period:f.period,from:f.from,to:f.to,status:arg})
       case 'myRounds':case 'myFees':return nav(key==='myRounds'?'rounds':'ledger',null,{period:f.period,from:f.from,to:f.to})
-      case 'pick':return sheet(({period:'Date range · UTC',status:'Round status',activity:'XP activity',order:'Sort wallets',filter:'Wallet filters',fee:'Reward status'})[arg],
+      case 'pick':return sheet(({period:'Date range · Local',status:'Round status',activity:'XP activity',order:'Sort wallets',filter:'Wallet filters',fee:'Reward status'})[arg],
         options[arg].map((s,i)=>act('set:'+arg+':'+i,row(page==='rounds'?roundLabel(s):s,f[arg]===s?'✓':''),'full '+(f[arg]===s?'blue':''))).join(''))
       case 'set':{
         const choice=options[arg][val]
-        if(choice==='Custom dates')return sheet('Custom dates · UTC',
-          '<label>From<input type="date" id="start" value="'+(f.from||day((book.now()||anchor)-30*86400000))+'"></label><label>Through<input type="date" id="end" value="'+(f.to||day(book.now()||anchor))+'"></label><p class="red" role="alert"></p>'+primary('range','Apply dates'))
+        if(choice==='Custom dates')return sheet('Custom dates · Local',
+          '<label>From<input type="date" id="start" value="'+(f.from||day(book.now()||anchor,30))+'"></label><label>Through<input type="date" id="end" value="'+(f.to||day(book.now()||anchor))+'"></label><p class="red" role="alert"></p>'+primary('range','Apply dates'))
         f[arg]=choice;limit=0;close();return render()
       }
       case 'range':{
@@ -868,10 +868,10 @@ export function mount({logo,css,openWallet,qr,shouldDismiss,afterTap=(_,show)=>s
       case 'available':case 'pending':case 'paid':return nav('ledger',null,{fee:{available:'Claimable',pending:'Pending',paid:'Paid'}[key]})
       case 'feeInfo':{
         const x=fees[arg], who=people[x.i]
-        return sheet('Commission details',row('Referred wallet',name(who),'person:'+x.i)+row('Round','#'+x.id)+row('UTC',date(x.t)+' · '+clock(x.t))+row('Eligible volume',usd(x.value*100))+row('Sample rate','1%')+row('Your commission',usd(x.value))+row('Status',x.status)+inside(x.status==='Pending'?'Pending · Excluded from totals':x.status==='Paid'?'Included in paid rewards · No live receipt':'Included in your claimable balance')+(x.status==='Claimable'?primary('single:2','Review referral rewards'):btn('record:'+arg,'View commission record')))
+        return sheet('Commission details',()=>row('Referred wallet',name(who),'person:'+x.i)+row('Round','#'+x.id)+row('Local',date(x.t)+' · '+clock(x.t))+row('Eligible volume',usd(x.value*100))+row('Sample rate','1%')+row('Your commission',usd(x.value))+row('Status',x.status)+inside(x.status==='Pending'?'Pending · Excluded from totals':x.status==='Paid'?'Included in paid rewards · No live receipt':'Included in your claimable balance')+(x.status==='Claimable'?primary('single:2','Review referral rewards'):btn('record:'+arg,'View commission record')))
       }
       case 'record':return sheet('Commission record',row('Record','DEMO-FEE-'+arg)+row('Status',fees[arg].status)+row('Network','BNB Smart Chain')+small('Preview only · No blockchain transaction hash is available.'))
-      case 'registration':return sheet('Referral record',row('Inviter',me)+row('Wallet',p.id)+row('Status',p.status)+row('Date · UTC',date(p.t))+inside('Sample direct referral. An alias is never part of a public record.'))
+      case 'registration':return sheet('Referral record',()=>row('Inviter',me)+row('Wallet',p.id)+row('Status',p.status)+row('Date · Local',date(p.t))+inside('Sample direct referral. An alias is never part of a public record.'))
       case 'alias':return sheet('Private alias',tag('Saved only in this browser for '+p.id)+`<input id="alias" maxlength="30" aria-label="Private alias" placeholder="Nickname" value="${esc(alias(p))}">`+primary('save','Save alias')+(alias(p)?act('remove','Remove alias','link red'):'')) 
       case 'remove':return sheet('Remove alias?',tag('The wallet ID and earnings will stay the same.')+primary('save:remove','Remove alias')+btn('alias','Cancel'))
       case 'save':aliases[p.id]=arg?'':find('#alias').value.trim();close();render();return toast(persist()?'Alias updated':'Temporary alias change')
@@ -936,7 +936,7 @@ export function mount({logo,css,openWallet,qr,shouldDismiss,afterTap=(_,show)=>s
       case 'levels':return sheet('Level progress',()=>Array.from({length:5},(_,i)=>rank+i-2).map(i=>row('Level '+i+(i===rank?' · Current':''),num(i*1000,0)+' XP')).join('')+tag(remaining)+btn('rules','XP rules'))
       case 'activity':{
         const x=xp[arg]
-        return sheet(x.title,row('Date · UTC',date(x.t)+' · '+clock(x.t))+row('Points','+'+x.value+' XP')+inside(x.value?'Included in your sample season total.':'Tied or canceled rounds do not earn XP.')+btn(x.round?'round:'+x.round:'person:'+x.person,x.round?'View round #'+x.round:'View referral'))
+        return sheet(x.title,()=>row('Date · Local',date(x.t)+' · '+clock(x.t))+row('Points','+'+x.value+' XP')+inside(x.value?'Included in your sample season total.':'Tied or canceled rounds do not earn XP.')+btn(x.round?'round:'+x.round:'person:'+x.person,x.round?'View round #'+x.round:'View referral'))
       }
       case 'alerts':return sheet('Notifications',()=>(isSample()&&hasAlerts()?alerts()+btn('read',read?'All read':'Mark all as read'):'<p>No notifications.</p>')+act('prefs','Notification settings'))
       case 'prefs':return sheet('Notification settings',keys.map((k,i)=>`<label class="row"><span>${k}</span><input type="checkbox" data-pref="${i}" ${prefs[i]?'checked':''}></label>`).join('')+tag('In-app previews only. Settings are saved in this browser.')+primary('donePrefs','Done'))
@@ -1028,6 +1028,10 @@ export function mount({logo,css,openWallet,qr,shouldDismiss,afterTap=(_,show)=>s
       timer.textContent=countdown(Number(timer.dataset.timer))
     }
   }
+  watchZone(()=>{
+    if(!inArena)render()
+    if(dialog.open)refreshSheet?.()
+  })
   book.onTick(updateClock)
   document.addEventListener('visibilitychange',updateClock)
   let lastAlert

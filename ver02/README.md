@@ -24,7 +24,7 @@ The test route is [Arena practice](https://cryptoarena.fun/ver02/?practice=1). T
 | Open wallet, alerts and preferences | Connection or account opens according to mode. Changing alert categories affects the sample list. Close and Back return to the previous view. |
 | Tap chart, help, estimates, pool, history | Toggle the ten-second view, review explanations or inspect a candle. Closing a detail returns to the list or Arena. |
 | Choose Up or Down, use a preset or type an amount | Preserve the direction and amount through review. Reject nonpositive, excessive or over-precise practice inputs. |
-| Predict, then Use practice USDT | Review the UTC slot, round number, selection, amount and payout. Cancel returns to the Arena. Confirm reserves the entry once and locks the input. |
+| Predict, then Use practice USDT | Review the local slot, round number, selection, amount and payout. Cancel returns to the Arena. Confirm reserves the entry once and locks the input. |
 | Preview wallet approval | Approve sample shows pending then returns to the Arena. Reject keeps the balance available for review. Close or Back while pending invalidates the request. |
 | Try other outcomes | Simulate failure and retry. Simulate cancellation after entry and verify an immediate full refund, zero P/L and no duplicate claim, including after reload. |
 | [One-sided pool](https://cryptoarena.fun/ver02/?pool=awaiting) | Stop before reserving funds. |
@@ -86,3 +86,5 @@ node ver02/viewport.qa.mjs firefox
 ```
 
 The test supplies deterministic candles and blocks external connections. Verify Safari and Chrome with their real software keyboards, collapsing browser bars, native wallet handoff and device rotation before promoting a preview to the root.
+
+Device time is used for display and inclusive calendar filters only. Exchange timestamps and candle links stay absolute. Check Local against UTC in Verify on Binance. Run `node --test ver02/localTime.test.mjs` for midnight and DST cases.
