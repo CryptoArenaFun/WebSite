@@ -1,7 +1,7 @@
 /* Shared by the ver02 document and its account shadow root. */
 /* Keep the original radial light and alpha. Only its outer few pixels
    fade, along both straight edges and the actual arcs of rounded buttons. */
-button > .ink, a > .ink, #root button > .wave {
+button > .ink, a > .ink, .card[data-live] > .ink, #root button > .wave {
   --rim:5px;
   --r:max(var(--rim),var(--press-radius));
   --middle:calc(100% - 2 * var(--r));
@@ -18,6 +18,17 @@ button > .ink, a > .ink, #root button > .wave {
   -webkit-mask-composite:source-over;
   mask-composite:add;
 }
+
+/* Paint to the inside of the standalone card, including its padding.
+   Finish spreading before the detail view opens at 135ms. */
+@media (width < 960px) {
+  .card[data-live] { position:relative }
+  .card[data-live] > button::before {
+    content:""; position:absolute; inset:var(--live-hit,0); border-radius:10px;
+  }
+}
+.card[data-live] > .ink { border-radius:var(--press-radius); --rim:4px }
+.card[data-live] > .ink::before { animation-duration:120ms }
 
 /* Free-standing labels have space to fade outside the text box. Offset
    the wave by the same amount so even a corner tap retains its full core. */
