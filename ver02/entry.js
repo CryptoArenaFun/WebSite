@@ -65,8 +65,8 @@ export function entryFlow({book,sheet,close,toast,retryTime,account,ui}){
   function review(){
     if(!guard())return
     const t=time(intent.id)
-    show('review','Practice prediction',
-      row('BTC/USDT','#'+intent.id)+row(date(t),period(t)+' UTC')+
+    show('review','Practice prediction',()=>
+      row('BTC/USDT','#'+intent.id)+row(date(t),period(t)+' Local')+
       row('Your pick',pickSide(intent))+row('Entry',usd(intent.entry))+
       row('Payout if you win',usd(pool(intent.side,intent.entry).payout))+
       inside('Practice USDT only. No wallet or transfer required. Your prediction stays in this tab.')+

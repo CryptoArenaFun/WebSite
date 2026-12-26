@@ -17,7 +17,7 @@ export function visiblePoints(points: Point[], begin: number, end: number) {
 }
 
 // Vite already selects this motion adapter exclusively for ver02. Publish the
-// renderer's actual bounds so UTC labels never infer time from formatted text.
+// renderer's actual bounds so local labels never infer time from formatted text.
 type OnViewport = (begin:number,end:number) => void;
 const observers = new Map<number, OnViewport>();
 export function observeViewport(start:number, listener:OnViewport) {

@@ -1,3 +1,4 @@
+import {clock, date, readZone, watchZone} from '../localTime';
 import {practice,usePractice} from '../../src/fast/practice';
 import { memo, useEffect, useLayoutEffect, useRef, useState, useSyncExternalStore } from 'react';
 import { createRoot } from 'react-dom/client';
@@ -8,7 +9,7 @@ import { bindChartLabels } from './chartLabels';
 import { useAmountPicker } from './useAmountPicker';
 import { RollingPrice } from '../../src/fast/RollingPrice';
 import { overlayHistory } from '../../src/fast/overlayHistory';
-import { RecentRounds } from '../../src/fast/RecentRounds';
+import { RecentRounds } from './RecentRounds';
 import { afterTap, warmup } from '../../src/fast/feedback';
 import { WalletButton } from '../../test/WalletButton';
 import { useFunds, formatUnits } from '../../test/balance';
@@ -30,8 +31,7 @@ const haptics = new URLSearchParams(location.search).get('haptics')==='1';
 const usd = new Intl.NumberFormat('en-US',{style:'currency',currency:'USD'});
 const ticks = new Intl.NumberFormat('en-US',{minimumFractionDigits:2,maximumFractionDigits:2});
 const percent = new Intl.NumberFormat('en-US',{style:'percent',minimumFractionDigits:2,maximumFractionDigits:2,signDisplay:'exceptZero'});
-const hours = new Intl.DateTimeFormat('en-GB',{hour:'2-digit',minute:'2-digit',timeZone:accountPreview ? 'UTC' : undefined});
-const time = (t:number) => hours.format(t*1000);
+const time = (t:number) => clock(t*1000);
 const money = (value?:number) => value === undefined ? '—' : usd.format(value);
 const asset = (name:string) => __INLINE_ICONS__[name];
 function Icon({name, className = ''}: {name: string; className?: string}) { return <img className={'icon ' + className} src={asset(name)} alt="" aria-hidden="true"/>; }
@@ -73,6 +73,7 @@ function Timing({nextRound,entryStatus}:{nextRound:string;entryStatus?:string}) 
 }
 type Round = {start?:number;participant?:string;onLive:(round?:number)=>void};
 const Market = memo(function Market({start,participant,onLive}:Round) {
+  useSyncExternalStore(watchZone,readZone);
   const unavailable = useSyncExternalStore(subscribe,clockFailed);
   const mode = useRef<LiveView>('round');
   const [view,setView] = useState<LiveView>('round');
@@ -138,11 +139,11 @@ const Market = memo(function Market({start,participant,onLive}:Round) {
   return <section className="overview panel" aria-label="Current Bitcoin round">
       <div className="market">
         <Icon name="BitcoinBadge" className="bitcoin"/>
-        <div className="market-title"><h1>BTC Up / Down</h1><p><svg className="round-lock" viewBox="0 0 16 16" role="img" aria-label="Entry closed" fill="none" stroke="currentColor" strokeWidth="1.25" strokeLinejoin="round" strokeLinecap="round"><rect x="1.6" y="6.8" width="12.8" height="8.3" rx="1.7"/><path d="M4.6 6.8V4.5a3.4 3.4 0 0 1 6.8 0v2.3"/><circle cx="8" cy="10.9" r=".85" fill="currentColor" stroke="none"/></svg>{start === undefined ? '—' : `${time(start)}–${time(start + interval)}`}{accountPreview ? ' · Current'+(participant?' · '+participant:'') : ' Round'}</p></div>
+        <div className="market-title"><h1>BTC Up / Down</h1><p title="Current round · Local time"><svg className="round-lock" viewBox="0 0 16 16" role="img" aria-label="Entry closed" fill="none" stroke="currentColor" strokeWidth="1.25" strokeLinejoin="round" strokeLinecap="round"><rect x="1.6" y="6.8" width="12.8" height="8.3" rx="1.7"/><path d="M4.6 6.8V4.5a3.4 3.4 0 0 1 6.8 0v2.3"/><circle cx="8" cy="10.9" r=".85" fill="currentColor" stroke="none"/></svg>{start === undefined ? '—' : `${time(start)}–${time(start + interval)}`}{accountPreview ? ' · Local'+(participant?' · '+participant:'') : ' Round'}</p></div>
         <span className="change" data-negative={change !== undefined && change < 0}><Icon name={change !== undefined && change < 0 ? "DownRightArrow" : "UpRightArrow"}/>{change === undefined ? '—' : percent.format(change)}</span>
         <span className="feed" data-live={feedStatus === 'Live'} role="status" aria-label="Binance market data"><Icon name="LiveGreenDot"/>{feedLabel}</span>
       </div>
-      <div className="plot" role="button" tabIndex={0} data-clock-error={unavailable || undefined} data-chart-view={view} data-chart-loading={chartLoading} data-chart-stale={!!quote && feedStatus !== 'Live'} aria-label={unavailable ? 'Binance time unavailable. Retry' : retryHistory ? 'Binance prices unavailable. Retry' : view === 'round' ? 'Full round chart (UTC). Tap for ten-second detail.' : 'Ten-second detail (UTC). Tap for full round.'} onClick={toggle} onKeyDown={e => {if(e.key === 'Enter' || e.key === ' '){e.preventDefault();toggle();}}}>
+      <div className="plot" role="button" tabIndex={0} data-clock-error={unavailable || undefined} data-chart-view={view} data-chart-loading={chartLoading} data-chart-stale={!!quote && feedStatus !== 'Live'} aria-label={unavailable ? 'Binance time unavailable. Retry' : retryHistory ? 'Binance prices unavailable. Retry' : view === 'round' ? 'Full round chart (local time). Tap for ten-second detail.' : 'Ten-second detail (local time). Tap for full round.'} onClick={toggle} onKeyDown={e => {if(e.key === 'Enter' || e.key === ' '){e.preventDefault();toggle();}}}>
         <div className="chart-grid" aria-hidden="true"><Icon name="FaintChartGrid"/></div>
         <div className="chart" ref={host}>
           <div className="chart-loading" data-show={chartLoading} aria-hidden="true">
@@ -152,13 +153,13 @@ const Market = memo(function Market({start,participant,onLive}:Round) {
           </div>
         </div><div className="axis-frame" aria-hidden="true"/>
         <div className="price-axis" ref={priceAxis} aria-hidden="true">{[0,1,2,3].map(i => <span key={i} hidden/>)}</div>
-        <div className="time-axis" title="UTC" ref={timeAxis} aria-hidden="true">{[0,1,2].map(i => <span key={i} hidden/>)}</div>
+        <div className="time-axis" title="Local time" ref={timeAxis} aria-hidden="true">{[0,1,2].map(i => <span key={i} hidden/>)}</div>
         <span className="target-label" ref={target}>Target</span><span className="price-point" ref={point} aria-hidden="true"/>
         <span className="price-badge" ref={badge} aria-hidden="true">{quote ? ticks.format(quote.price) : '—'}</span>
         {flash > 0 && <span className="chart-switch-flash" key={flash} aria-hidden="true"/>}
       </div>
       <div className="metrics">
-        <div><span>Price To Beat</span><strong title={quote ? 'Binance Spot BTCUSDT 15m Open · ' + new Date(quote.start * 1000).toISOString() + ' · ' + quote.targetOpen : undefined}>{money(quote?.target)}</strong></div>
+        <div><span>Price To Beat</span><strong title={quote ? 'Binance Spot BTCUSDT 15m Open · ' + date(quote.start*1000)+' '+time(quote.start)+' Local' + ' · ' + quote.targetOpen : undefined}>{money(quote?.target)}</strong></div>
         <div><span>Current Price</span><strong><RollingPrice value={quote?.price} currency/></strong></div>
         <Countdown/>
       </div>
@@ -277,6 +278,7 @@ function fitShortPortrait(field: HTMLElement) {
 
 export function App() {
   const start = useSyncExternalStore(subscribe,round);
+  useSyncExternalStore(watchZone,readZone);
   const unavailable = useSyncExternalStore(subscribe,clockFailed);
   const [liveRound,setLiveRound] = useState<number>();
   const recent = useSyncExternalStore(subscribe,accountPreview?historyStart:round);
