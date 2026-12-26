@@ -74,37 +74,34 @@ html[data-wallet-input] #root .wa-body {max-height:calc(var(--view-height) - 2px
 }
 #root .predict {overflow-wrap:anywhere}
 
-/* fitShortPortrait checks the original phone layout first. Keep keyboard
-   spacing independent of the last idle measurement. */
-@media (width < 600px) and (orientation:portrait) {
-  #root :where(.shell[data-compact],.shell[data-amount-editing]) {
-    --trim:clamp(0px,calc((171vw + 30px + env(safe-area-inset-top,0px) + env(safe-area-inset-bottom,0px) - 100svh) / 10),6px);
-    & .overview {margin-top:calc(1.375rem - var(--trim))}
-    & .prediction {margin-top:calc(1.4375rem - var(--trim));gap:max(6px,1.3125rem - var(--trim))}
-    & .prediction .choices {height:max(56px,10.625rem - 4 * var(--trim))}
-    & .prediction .entry {gap:max(3px,.875rem - var(--trim))}
-    @media (min-aspect-ratio: 63/100) {
-      & .prediction .timing {height:32px}
-      & .prediction .timing strong {font-size:15px}
-      & .prediction {padding-top:5px;gap:4px}
-      & .overview {margin-top:2px}
-      & .prediction .choices {height:50px}
-    }
+/* Keep the direction buttons, timers and their contents at the shared
+   design scale. Only spare vertical space can be spent on a short screen.
+   Each gap in the overview moves everything below it by the same amount. */
+#root .shell[data-compact] {
+  --gap-cut:1rem;
+  & .overview {margin-top:calc(1.375rem - var(--gap-cut))}
+  & .plot {top:calc(7.79688rem - var(--gap-cut))}
+  & .prediction {
+    margin-top:calc(1.4375rem - var(--gap-cut));
+    padding-top:calc(1.0625rem - .5 * var(--gap-cut));
+    gap:calc(1.3125rem - .8125 * var(--gap-cut))
   }
-}
-@media (width < 520px) {
-  #root .shell[data-compact] .predict-dock::before {height:6px}
+  & .entry {gap:calc(.875rem - .5 * var(--gap-cut))}
 }
 
 /* Only an actual collision enables these rules. Resize the canvas, grid and
    axes together so market coordinates stay aligned with the price labels. */
-#root .shell[data-short] .overview {height:calc(38.21875rem - var(--chart-trim))}
+#root .shell:is([data-short],[data-compact]) .overview {
+  height:calc(38.21875rem - var(--chart-trim,0px) - 3 * var(--gap-cut,0px))
+}
+#root .shell:is([data-short],[data-compact]) .metrics {
+  top:calc(28.265625rem - var(--chart-trim,0px) - 2 * var(--gap-cut,0px))
+}
 #root .shell[data-short] .plot {height:calc(19.21875rem - var(--chart-trim))}
 #root .shell[data-short] :is(.chart,.price-axis) {height:calc(16.90625rem - var(--chart-trim))}
 #root .shell[data-short] :is(.chart-grid,.chart-grid .icon) {height:calc(17.006875rem - var(--chart-trim))}
 #root .shell[data-short] .axis-frame {height:calc(14.994375rem - var(--chart-trim))}
 #root .shell[data-short] .time-axis {top:calc(17.65625rem - var(--chart-trim))}
-#root .shell[data-short] .metrics {top:calc(28.265625rem - var(--chart-trim))}
 #root .shell[data-short] .price-axis [data-near-badge] {visibility:hidden}
 #root .shell[data-short] .predict-dock::before {height:6px}
 #root .shell[data-inline-action]:not([data-amount-editing]) {padding-bottom:0}

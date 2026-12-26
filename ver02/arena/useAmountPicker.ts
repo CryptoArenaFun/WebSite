@@ -400,6 +400,7 @@ export function useAmountPicker() {
         let lastResize = performance.now();
         let trialFrame = 0;
         let trialCancelled = false;
+        let released = false;
         const started = performance.now();
         const noteResize = () => {
           lastResize = performance.now();
@@ -412,7 +413,13 @@ export function useAmountPicker() {
           document.removeEventListener('pointerdown', stopTrial, true);
           document.removeEventListener('wheel', stopTrial, true);
           if (pendingScrollRestore.current === stopTrial) pendingScrollRestore.current = null;
-          cancelRestore();
+          if (!released) cancelRestore();
+        };
+        const returnToOrigin = () => {
+          stopTrial();
+          const root = document.scrollingElement ?? document.documentElement;
+          const target = Math.max(0, Math.min(origin.y, root.scrollHeight - root.clientHeight));
+          window.scrollTo({ left: origin.x, top: target, behavior: motion });
         };
         const tick = () => {
           if (trialCancelled) return;
@@ -426,10 +433,15 @@ export function useAmountPicker() {
             trialFrame = window.requestAnimationFrame(tick);
             return;
           }
-          stopTrial();
-          const root = document.scrollingElement ?? document.documentElement;
-          const target = Math.max(0, Math.min(origin.y, root.scrollHeight - root.clientHeight));
-          window.scrollTo({ left: origin.x, top: target, behavior: motion });
+          // On short screens removing the keyboard reserve can clamp scrollY.
+          // WebKit can cancel a smooth scroll started in that same frame.
+          // Keep the pointer/wheel cancellation hooks until the return starts.
+          const before = window.scrollY;
+          cancelRestore();
+          released = true;
+          if (!reducedMotion && window.scrollY < before)
+            trialFrame = window.requestAnimationFrame(returnToOrigin);
+          else returnToOrigin();
         };
         pendingScrollRestore.current = stopTrial;
         viewport?.addEventListener('resize', noteResize);

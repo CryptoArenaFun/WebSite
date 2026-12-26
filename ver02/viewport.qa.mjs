@@ -194,10 +194,33 @@ try {
   assert.equal(await hint.count(),0)
   await resize(390,844)
   await page.waitForFunction(()=>Math.abs(scrollY-125)<3)
-  for(const [w,h] of [[360,540],[360,560],[375,525],[375,537],[375,548],[375,575],[375,667],[390,640],[412,720],[430,932],[768,1024],[820,1180],[959,820],[960,600],[1024,768],[1280,800],[1440,900]]){
+  // The card, label and arrow share one scale even with a short viewport
+  // or an open amount picker. Allow for fractional border and SVG rounding.
+  const checkDirections=async()=>{
+    const result=await page.evaluate(()=>{
+      const rem=parseFloat(getComputedStyle(document.documentElement).fontSize)
+      const wide=matchMedia('(min-width:960px)').matches
+      return [...document.querySelectorAll('.choices button')].map(button=>{
+        const {width,height}=button.getBoundingClientRect()
+        const label=button.querySelector('b'), arrow=label.querySelector('.icon')
+        return Math.abs(height-(wide?8:10.625)*rem)<.2 &&
+          Math.abs(width/height-(wide?2.92:2.2))<.02 &&
+          Math.abs(parseFloat(getComputedStyle(label).fontSize)-2.5*rem)<.1 &&
+          Math.abs(arrow.getBoundingClientRect().height-2.31*rem)<.2
+      })
+    })
+    assert.deepEqual(result,[true,true],'UP/DOWN scale at '+JSON.stringify(page.viewportSize()))
+  }
+  for(const [w,h] of [
+    [320,480],[360,540],[360,560],[375,525],[375,537],[375,548],[375,575],[375,667],
+    [390,653],[390,652],[390,640],[390,620],[390,619],[390,600],[390,680],
+    [412,720],[430,932],[520,840],[599,608],[768,1024],[820,1180],
+    [959,820],[960,600],[1024,768],[1280,800],[1440,900],
+  ]){
     await resize(w,h)
     await page.evaluate(()=>scrollTo(0,0))
     assert.equal(await hint.count(),0)
+    await checkDirections()
     await usable(action('native'))
     await usable(action('alerts'))
     await usable(page.locator('.predict'))
@@ -213,8 +236,23 @@ try {
         box('.time-axis').bottom<=box('.metrics').top+1]
     })
     assert.deepEqual(state,[true,w>=960,true,true,true,true],w+'x'+h)
-    if(h>=575) assert.equal(await page.locator('.shell[data-short],.shell[data-inline-action]').count(),0)
+    assert.equal(await page.locator('.shell[data-inline-action]').count(),0)
+    assert.ok((await page.locator('.chart').boundingBox()).height>=64)
+    if(h>=653 || w>=600) assert.equal(await page.locator('.shell[data-short],.shell[data-compact]').count(),0)
   }
+  // With insufficient room for a readable chart, the full form must scroll.
+  await resize(375,460)
+  await checkDirections()
+  await page.locator('.shell[data-inline-action] .predict').scrollIntoViewIfNeeded()
+  await usable(page.locator('.predict'))
+  await page.evaluate(()=>scrollTo(0,0))
+  await resize(390,680)
+  await page.locator('#amount').tap()
+  await page.locator('.amount-close').waitFor()
+  await checkDirections()
+  await page.locator('.amount-close').tap()
+  await page.waitForFunction(()=>!document.querySelector('.shell').dataset.amountEditing)
+  await checkDirections()
   // Exercise the real lower edge of the field before the browser can auto-scroll.
   // Run once with a resizing keyboard and once with a panned visual viewport.
   for(const overlay of [false,true]){
@@ -226,6 +264,7 @@ try {
     await page.touchscreen.tap(field.x+field.width/2,field.y+field.height-5)
     await page.waitForFunction(()=>document.activeElement?.id==='amount')
     await amount.fill('17.42')
+    await checkDirections()
     const pan=async open=>page.evaluate(active=>{
       const vv=visualViewport
       for(const [key,value] of [['height',270],['offsetTop',85]]){
@@ -247,6 +286,7 @@ try {
       await usable(page.locator(selector))
     }
     assert.equal(await hint.count(),0)
+    await checkDirections()
     assert.ok((await page.locator('.amount-close').boundingBox()).height>=44)
     if(overlay) await pan(false)
     else {
@@ -255,6 +295,7 @@ try {
     }
     await page.waitForFunction(()=>!document.querySelector('.shell').dataset.amountEditing && scrollY<2)
     assert.equal(await amount.inputValue(),'17.42')
+    await checkDirections()
     await usable(page.locator('.predict'))
     await usable(amount)
   }
