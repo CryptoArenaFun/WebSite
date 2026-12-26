@@ -108,13 +108,26 @@ export function containsRowPoint(button,x,y){
 }
 
 function observeRows(root){
+  const measured=accountRows+',.card[data-live]'
   // Read before writing. Neither the absolute hit area nor the relative
   // content offset changes the dimensions being observed.
   const resize=new ResizeObserver(entries=>{
     const changes=[]
+    const footers=[]
     for(const {target:button} of entries){
       const rect=button.getBoundingClientRect()
       if(!button.isConnected||!rect.height)continue
+      if(button.hasAttribute('data-live')){
+        // The inline button's baseline leaves a browser-dependent gap below it.
+        // Balance the real gaps around the time, including the card padding.
+        const time=button.querySelector('.live-time')
+        if(time&&!button.closest('.current-strip')){
+          const below=rect.bottom-parseFloat(getComputedStyle(button).borderBottomWidth)-time.getBoundingClientRect().bottom
+          const above=parseFloat(getComputedStyle(time).paddingTop)
+          footers.push({time,shift:(below-above)/2})
+        }
+        continue
+      }
       const {upper,lower,left,right,scrolling}=rowLayout(button,rect)
       const style=getComputedStyle(button)
       const top=upper.extent-upper.stroke,bottom=lower.extent-lower.stroke
@@ -123,6 +136,7 @@ function observeRows(root){
       const inset=[top,scrolling?0:right,bottom,scrolling?0:left].map(n=>-n+'px').join(' ')
       changes.push({button,inset,shift})
     }
+    for(const {time,shift} of footers)time.style.setProperty('--time-shift',shift+'px')
     for(const {button,inset,shift} of changes){
       button.style.setProperty('--row-hit',inset)
       button.style.setProperty('--row-shift',shift+'px')
@@ -138,8 +152,8 @@ function observeRows(root){
   const visit=(nodes,add)=>{
     for(const node of nodes){
       if(node.nodeType!==1||node.matches('.ink,.list-light'))continue
-      if(node.matches(accountRows))add(node)
-      for(const row of node.querySelectorAll(accountRows))add(row)
+      if(node.matches(measured))add(node)
+      for(const row of node.querySelectorAll(measured))add(row)
     }
   }
   new MutationObserver(records=>{
@@ -227,6 +241,11 @@ export function paint(button,event,panel){
   state.ink=ink
   ink.className=panel?'ink':'wave'
   ink.setAttribute('aria-hidden','true')
+  // Match the rounded corners of the painted area, including pill buttons.
+  const radiusStyle=getComputedStyle(button).borderTopLeftRadius
+  const half=Math.min(w,h)/2
+  const corner=radiusStyle.endsWith('%')?half*parseFloat(radiusStyle)/50:parseFloat(radiusStyle)
+  ink.style.setProperty('--press-radius',Math.min(half,corner||0)+'px')
   ink.style.setProperty('--diameter',diameter+'px')
   ink.style.setProperty('--left',x-diameter/2+'px')
   ink.style.setProperty('--top',y-diameter/2+'px')

@@ -1,4 +1,36 @@
 /* Shared by the ver02 document and its account shadow root. */
+/* Keep the original radial light and alpha. Only its outer few pixels
+   fade, along both straight edges and the actual arcs of rounded buttons. */
+button > .ink, a > .ink, #root button > .wave {
+  --rim:5px;
+  --r:max(var(--rim),var(--press-radius));
+  --middle:calc(100% - 2 * var(--r));
+  --fade:#000 calc(100% - var(--rim)),#000d calc(100% - .75 * var(--rim)),
+    #0002 calc(100% - .25 * var(--rim)),transparent;
+  --strip:transparent,#0002 calc(.25 * var(--rim)),#000d calc(.75 * var(--rim)),#000 var(--rim),var(--fade);
+  --tap-edges:
+    linear-gradient(to right,var(--strip)) center / 100% var(--middle) no-repeat,
+    linear-gradient(to bottom,var(--strip)) center / var(--middle) 100% no-repeat,
+    radial-gradient(circle var(--r) at bottom right,var(--fade)) top left / var(--r) var(--r) no-repeat,
+    radial-gradient(circle var(--r) at bottom left,var(--fade)) top right / var(--r) var(--r) no-repeat,
+    radial-gradient(circle var(--r) at top right,var(--fade)) bottom left / var(--r) var(--r) no-repeat,
+    radial-gradient(circle var(--r) at top left,var(--fade)) bottom right / var(--r) var(--r) no-repeat;
+  -webkit-mask-composite:source-over;
+  mask-composite:add;
+}
+
+/* Free-standing labels have space to fade outside the text box. Offset
+   the wave by the same amount so even a corner tap retains its full core. */
+:is(header .brand,.link,[data-live] > button) > .ink {
+  --rim:7px;
+  inset:calc(-1 * var(--rim));
+}
+:is(header .brand,[data-live] > button) > .ink { --rim:10px }
+:is(header .brand,.link,[data-live] > button) > .ink::before {
+  left:calc(var(--left) + var(--rim));
+  top:calc(var(--top) + var(--rim));
+}
+
 [data-list-press] {
   position:relative;
   isolation:isolate;

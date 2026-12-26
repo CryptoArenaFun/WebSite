@@ -468,7 +468,7 @@ export function mount({logo,css,openWallet,qr,shouldDismiss,afterTap=(_,show)=>s
         '<div>Price to beat<b data-open="'+t+'">'+priceText(entry?.open||book.liveOpen(t))+'</b></div>'+
         '<div>Ends in'+timerAt(t+slot)+'</div>'+
         '<div>Your entry<b>'+position+'</b></div>'+
-      '</div><div class="live-time">'+icon('clock')+period(t)+' UTC'+(entry?arrow:'')+'</div>':
+      '</div><div class="live-time">'+icon('clock')+'<span>'+period(t)+' UTC</span>'+(entry?arrow:'')+'</div>':
       roundHeader(tag('Syncing…'))
     return '<section class="card" data-live="'+t+'">'+(entry?act('round:'+current,body,'full'):body)+'</section>'
   }
