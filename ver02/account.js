@@ -460,7 +460,7 @@ export function mount({logo,css,openWallet,qr,shouldDismiss,afterTap=(_,show)=>s
   function liveCard(){
     const current=roundId(book.now()),t=time(current)
     const entry=isSample()&&book.entryAt(t)
-    const position=entry?.status==='Canceled'?'Refunded':entry?pickSide(entry)+arrow+small(usd(entry.entry)):
+    const position=entry?.status==='Canceled'?'Refunded':entry?pickSide(entry):
       !isSample()?'—':book.ready?'Not entered':'Checking…'
     const body=Number.isFinite(t)?
       roundHeader(tag('● Current round','badge'),current)+
@@ -468,7 +468,7 @@ export function mount({logo,css,openWallet,qr,shouldDismiss,afterTap=(_,show)=>s
         '<div>Price to beat<b data-open="'+t+'">'+priceText(entry?.open||book.liveOpen(t))+'</b></div>'+
         '<div>Ends in'+timerAt(t+slot)+'</div>'+
         '<div>Your entry<b>'+position+'</b></div>'+
-      '</div><div class="live-time">'+icon('clock')+period(t)+' UTC</div>':
+      '</div><div class="live-time">'+icon('clock')+period(t)+' UTC'+(entry?arrow:'')+'</div>':
       roundHeader(tag('Syncing…'))
     return '<section class="card" data-live="'+t+'">'+(entry?act('round:'+current,body,'full'):body)+'</section>'
   }
