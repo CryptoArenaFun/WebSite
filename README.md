@@ -4,9 +4,9 @@
 
 CryptoArena is a responsive BTC/USDT prediction interface. Each 15-minute round uses Binance Spot prices. Visitors can explore an account, practice a prediction for the next round and inspect the candle that determined the result.
 
-**Phase 6 · 23 December 2026**
+**Home interface · 27 December 2026**
 
-The root ships a pinned copy of the interface approved through [PR #125](https://github.com/CryptoArenaFun/WebSite/pull/125), including the [first-tap fix](https://github.com/CryptoArenaFun/WebSite/pull/127) promoted on 25 December. See the [Phase 6 release record](docs/quality/phase-6.md), [Figma interaction states](https://www.figma.com/design/5rKwp9vnJOHsIlN0QMfWwU/CryptoArena?node-id=191-2009) and [practice mode](https://cryptoarena.fun/?practice=1). Further work in `ver02/` stays isolated from the production source snapshot.
+The [home app](https://cryptoarena.fun/) now includes every preview change through [#143](https://github.com/CryptoArenaFun/WebSite/pull/143). It uses local time, restores account navigation and recovers the price feed after a suspended tab returns. [Practice guide](docs/product/guide.md) · [Release checks and rollback](docs/quality/home-143.md) · [Design handoff](https://www.figma.com/design/5rKwp9vnJOHsIlN0QMfWwU/CryptoArena?node-id=201-2151). The root and preview keep independent copies and browser state.
 
 **Previous milestone · 20 December 2026**
 The mobile and desktop interface from [#94](https://github.com/CryptoArenaFun/WebSite/pull/94) became the default experience at `/` in [#95](https://github.com/CryptoArenaFun/WebSite/pull/95). That application baseline was [dbd8cab](https://github.com/CryptoArenaFun/WebSite/commit/dbd8cabf24916cbe3e14effe418b01aa1a3fe133). The design milestone covers presentation and practice flows. Real-money execution remains outside this release.

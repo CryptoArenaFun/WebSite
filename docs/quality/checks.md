@@ -16,6 +16,28 @@ From the repository root, install from the lockfile with `npm ci`. Run `npm run 
 | `node ver02/firstTap.qa.mjs --home` | [Chromium first-tap check](../../ver02/firstTap.qa.mjs) on the built root. Omit `--home` for the preview. | Requires Playwright 1.48+ and Chromium. Uses market fixtures and an instrumented clipboard. Repeat UI-05 on physical devices. |
 | `node qa/ver02.mjs` | [Preview assertions](../../qa/ver02.mjs) for both versions, manifests, scripts, assets, worker, storage, URLs and cache header | Does not exercise the final root page. Run after the full build. |
 
+## Recheck the promoted build
+
+[27 December release record](home-143.md). After the full build, with Playwright and its three engines installed, run the following from the repository root.
+
+```sh
+set -e
+node --test ver02/listInput.test.mjs ver02/localTime.test.mjs
+node ver02/firstTap.qa.mjs
+node ver02/firstTap.qa.mjs --home
+for engine in chromium firefox webkit
+do
+  node ver02/viewport.qa.mjs "$engine"
+  for suite in resume reliability
+  do
+    node "ver02/$suite.qa.mjs" "$engine"
+    node "ver02/$suite.qa.mjs" "$engine" --home
+  done
+done
+```
+
+Check return after backgrounding, a silent socket, offline then online and a round change. Confirm the selected practice stake exactly once, then test Back, Forward and refresh with filtered history. The deployed root and preview should have equivalent geometry and independent invitation URLs and storage keys.
+
 **Phase 6 · 23 December 2026** · [Results and limitations](phase-6.md)
 
 **Earlier baseline result · 20 December 2026**

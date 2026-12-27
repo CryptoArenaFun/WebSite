@@ -9,7 +9,7 @@ const icons = Object.fromEntries(['BitcoinBadge','CryptoArenaLogo','Notification
   [name,'data:image/svg+xml;base64,'+readFileSync(name==='CryptoArenaLogo' ? 'src/fast/CryptoArena-CA-Compact.svg' : 'public/test4-assets/img'+name+'.svg').toString('base64')]));
 export default defineConfig(({mode}) => {
   const home = mode === 'home';
-  // Keep the published theme flags, but pin production to the approved #125 sources.
+  // Keep the published theme flags, but pin production to the approved #143 sources.
   const ui = home ? 'ver02' : mode;
   const source = home ? 'home-ui' : mode;
   const optimized = ui === 'ver02';
@@ -22,6 +22,8 @@ export default defineConfig(({mode}) => {
     transform(code, id) {
       if (home && id.endsWith('/home-ui/market.js'))
         return code.replaceAll('ca.ver02.practice.', 'ca.home.practice.');
+      if (home && id.endsWith('/home-ui/navigation.js'))
+        return code.replaceAll('caVer02', 'caHome').replaceAll('ca.ver02.views.', 'ca.home.views.');
       if (home && id.endsWith('/home-ui/account.js'))
         return code.replace('cryptoarena.fun/ver02/', 'cryptoarena.fun/').replace('ca.ver02.sample', 'ca.home.sample');
       if (optimized && id.endsWith('/ver01/navigation.js'))

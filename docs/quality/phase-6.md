@@ -2,6 +2,8 @@
 
 [Approved interface](https://github.com/CryptoArenaFun/WebSite/pull/125) · [Figma handoff](https://www.figma.com/design/5rKwp9vnJOHsIlN0QMfWwU/CryptoArena?node-id=191-2009) · [Build ownership](../DECISIONS/0004-home-snapshot.md)
 
+Historical record. For the current home promotion see [27 December](home-143.md).
+
 ## Release boundary
 
 The production snapshot contains the approved Arena, account, entry flow and feedback styles. Production keeps its home-scoped service worker, wallet return, invitation URL and browser keys. The old home, approved preview and unrelated routes are preserved at [fb2b60c](https://github.com/CryptoArenaFun/WebSite/commit/fb2b60c18bd712d5d93d921aefe2760a4c971c36). The practice ledger remains local. Wallet reads and simulated approval are separate flows.

@@ -9,7 +9,10 @@ const browser=await ({chromium,firefox,webkit})[engine].launch({
   executablePath:process.env[engine.toUpperCase()+'_PATH']||undefined
 })
 const origin='http://127.0.0.1:4173'
-const url=origin+'/ver02/'
+const home=process.argv.includes('--home')
+const url=origin+(home?'/':'/ver02/')
+const marker=home?'caHome':'caVer02'
+const practiceKey=home?'ca.home.practice.v1':'ca.ver02.practice.v1'
 const round=Date.UTC(2026,11,25,11,30)
 const exchange=round+570000
 const errors=[]
@@ -124,7 +127,7 @@ async function arena(timezoneId) {
     else await page.keyboard.press('Escape')
     await close.waitFor({state:'hidden'})
     assert.equal(await trigger.evaluate(el=>document.activeElement===el),true)
-    await page.waitForFunction(()=>history.state?.caVer02?.index===0)
+    await page.waitForFunction(key=>history.state?.[key]?.index===0,marker)
   }
   return page
 }
@@ -163,7 +166,7 @@ try {
       return button.disabled && button.textContent==='Entry confirmed'
     }),true)
     await page.locator('dialog[open]').waitFor({state:'hidden'})
-    const picks=await page.evaluate(()=>JSON.parse(sessionStorage.getItem('ca.ver02.practice.v1')).picks)
+    const picks=await page.evaluate(key=>JSON.parse(sessionStorage.getItem(key)).picks,practiceKey)
     assert.equal(picks.length,1)
     assert.equal(picks[0].entry,Math.round(Number(amount)*100))
     assert.equal(picks[0].side.toLowerCase(),side)
@@ -178,7 +181,7 @@ try {
     await button('wallet').click()
     await button('connect').click()
     await page.locator('dialog.wa[open]').waitFor()
-    await page.waitForFunction(()=>history.state?.caVer02?.base===1)
+    await page.waitForFunction(key=>history.state?.[key]?.base===1,marker)
     await page.goBack()
     await page.locator('dialog.wa[open]').waitFor({state:'hidden'})
     assert.equal(await button('myRounds').isVisible(),true)
@@ -188,7 +191,7 @@ try {
     await page.goBack()
     await button('prefs').waitFor()
     await page.goBack()
-    await page.waitForFunction(()=>history.state?.caVer02?.index===1)
+    await page.waitForFunction(key=>history.state?.[key]?.index===1,marker)
     await button('rounds').click()
     await page.locator('.live-time:visible').first().waitFor()
     const active=zone==='Asia/Tehran'?'15:00–15:15':'12:30–12:45'
@@ -212,7 +215,7 @@ try {
     const candle=new URL(await sheet.locator('a[href*="klines"]').getAttribute('href'))
     assert.equal(Number(candle.searchParams.get('startTime')),Date.parse('2026-12-24T'+utc+'Z'))
     await button('close').click()
-    await page.waitForFunction(()=>history.state?.caVer02?.page==='round'&&history.state.caVer02.base==null)
+    await page.waitForFunction(key=>history.state?.[key]?.page==='round'&&history.state[key].base==null,marker)
     await page.reload()
     await button('back').click()
     await first.filter({hasText:'23:45–00:00'}).waitFor()

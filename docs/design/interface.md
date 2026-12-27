@@ -4,6 +4,13 @@
 
 The reference page in Figma is **ver02 · Product & handoff**. The [Phase 6 handoff](https://www.figma.com/design/5rKwp9vnJOHsIlN0QMfWwU/CryptoArena?node-id=191-2009) supplements the original PR 94 layouts. PR 95 promoted the same UI to the root. Start in **00 · Start here | CryptoArena** for engineering links. Earlier Homepage and My Account studies preserve exploration history.
 
+## Home and preview behavior · 27 December 2026
+
+- [Current frames](catalog.md) use device-local time. Preserve the UTC comparison interval and detail offset. Keep the entered card height stable by showing only the direction under Your entry. Center the clock group and trailing chevron vertically. The entered card opens live detail.
+- Keep the focused amount and payout visible as the keyboard moves. Preserve independent phone and desktop layouts. Use the actual visual viewport when browser chrome changes.
+- Feather the light on buttons, selectors, text actions and entered cards to transparent at the inner edge. Retain the peak intensity and the separate list effect. Never add a ripple to Glide tabs.
+- A direct practice confirmation gives immediate feedback and consumes its intent once. On return from suspension, stale prices keep entry unavailable while the feed recovers. See [market behavior](../LIVE_MARKET_DATA.md).
+
 ## Layout and typography
 
 Use CSS pixels. Figma’s 390 × 844 phone and 1440 × 900 desktop show two reference sizes. Inspect 959 and 960 px separately when testing the account breakpoint. The Arena has its own responsive rules.

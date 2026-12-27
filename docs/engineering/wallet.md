@@ -2,6 +2,10 @@
 
 [Handbook](../README.md) · [Storage keys](../ARCHITECTURE.md) · [Security](../SECURITY.md)
 
+## Returning to the account
+
+Back should close the open picker before leaving the underlying step. Check Escape and the on-screen Close action too. Returning from a wallet can also wake a suspended chart. Verify chain and balances independently of market freshness. Home returns to the root and preview to its own path. [State isolation](../ARCHITECTURE.md#state-isolation) lists both prefixes. Practice approval is a separate simulation.
+
 ## Connection lifecycle
 
 1. The [account adapter](../../home-ui/Wallet.jsx) opens the shared [picker](../../test/WalletButton.tsx). The [warmup](../../src/fast/feedback.ts) can load relay and QR modules on user intent. Pairing requires an explicit action.

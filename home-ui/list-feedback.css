@@ -1,4 +1,62 @@
 /* Shared by the ver02 document and its account shadow root. */
+/* Keep the original central slope, then spread the dimmer half of the
+   light farther so the mask controls the fade at the actual perimeter. */
+@supports (color:color-mix(in srgb,red,transparent)) {
+  button > .ink, a > .ink, .card[data-live] > .ink, #root button > .wave {
+    --tap-light:radial-gradient(circle closest-side,currentColor,
+      color-mix(in srgb,currentColor 50%,transparent) 33.333%,transparent);
+  }
+}
+button > .ink, a > .ink, .card[data-live] > .ink, #root button > .wave {
+  border-radius:var(--press-radius);
+  --rim:var(--press-rim);
+  --r:max(var(--rim),var(--press-radius));
+  --middle:calc(100% - 2 * var(--r));
+  --fade:#000 calc(100% - var(--rim)),#000e calc(100% - .75 * var(--rim)),
+    #000b calc(100% - .5 * var(--rim)),#0006 calc(100% - .25 * var(--rim)),transparent;
+  --strip:transparent,#0006 calc(.25 * var(--rim)),#000b calc(.5 * var(--rim)),
+    #000e calc(.75 * var(--rim)),#000 var(--rim),var(--fade);
+  --tap-edges:
+    linear-gradient(to right,var(--strip)) center / 100% var(--middle) no-repeat,
+    linear-gradient(to bottom,var(--strip)) center / var(--middle) 100% no-repeat,
+    radial-gradient(circle var(--r) at bottom right,var(--fade)) top left / var(--r) var(--r) no-repeat,
+    radial-gradient(circle var(--r) at bottom left,var(--fade)) top right / var(--r) var(--r) no-repeat,
+    radial-gradient(circle var(--r) at top right,var(--fade)) bottom left / var(--r) var(--r) no-repeat,
+    radial-gradient(circle var(--r) at top left,var(--fade)) bottom right / var(--r) var(--r) no-repeat;
+  -webkit-mask-composite:source-over;
+  mask-composite:add;
+}
+
+/* Keep the control frame stationary while its light expands. List rows
+   use a separate wash and the live card already owns its own light. */
+button:is(.btn,.select,.chip,.return-link)[data-pressed]:has(> .ink),
+#root button[data-pressed]:has(> .wave):not(.help-link,.pool-heading) {
+  transform:none;
+}
+button[data-a="practiceConfirm"]:disabled { opacity:1 }
+
+/* Paint to the edge of the standalone card, including its padding.
+   Finish spreading before the detail view opens at 135ms. */
+@media (width < 960px) {
+  .card[data-live] { position:relative }
+  .card[data-live] > button::before {
+    content:""; position:absolute; inset:var(--live-hit,0); border-radius:10px;
+  }
+}
+.card[data-live] > .ink::before { animation-duration:120ms }
+
+/* Free-standing labels have space to fade outside the text box. Offset
+   the wave by the same amount so even a corner tap retains its full core. */
+:is(header .brand,.link,[data-live] > button) > .ink {
+  --rim:7px;
+  inset:calc(-1 * var(--rim));
+}
+:is(header .brand,[data-live] > button) > .ink { --rim:10px }
+:is(header .brand,.link,[data-live] > button) > .ink::before {
+  left:calc(var(--left) + var(--rim));
+  top:calc(var(--top) + var(--rim));
+}
+
 [data-list-press] {
   position:relative;
   isolation:isolate;

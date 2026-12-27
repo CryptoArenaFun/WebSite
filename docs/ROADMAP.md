@@ -2,9 +2,9 @@
 
 [Handbook](README.md) · [Product scope](product/scope.md) · [Decision log](DECISIONS/README.md)
 
-## Phase 6 · 23 December 2026
+## Home release · 27 December 2026
 
-The approved [PR #125](https://github.com/CryptoArenaFun/WebSite/pull/125) interface is pinned at the root. [Release evidence](quality/phase-6.md) records the browser matrix and device limits. [Interaction handoff](https://www.figma.com/design/5rKwp9vnJOHsIlN0QMfWwU/CryptoArena?node-id=191-2009) covers practice approval and press feedback. The next planning milestone is agreement on round rules and economics before contract development. No token transfers or network claims are enabled.
+The [home snapshot](quality/home-143.md) includes the approved preview through #143. This interface release keeps the existing practice and read-only wallet boundary.
 
 ## Accepted interface milestone · 20 December 2026
 
@@ -18,7 +18,7 @@ The approved [PR #125](https://github.com/CryptoArenaFun/WebSite/pull/125) inter
 
 ## Reserved for planning
 
-Round economics come first. They carry no schedule, budget, chain deployment or economics commitment.
+Phase 7 covers storage, indexing and recovery. R7.6 compares the options for read latency, cost, load and rebuilding from authoritative events. The storage choice is still open. Phase 8 covers game economics. No budget or contract deployment is committed.
 
 - Which lifecycle, entry cutoff, pool imbalance, cancellation, refund, rounding and fee rules should apply to a real round? Who bears each network cost?
 - What determines an authoritative price, finality, outage handling and dispute resolution? How should a user verify independent entry and settlement records?

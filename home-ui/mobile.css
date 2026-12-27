@@ -13,12 +13,18 @@
   .card .round-date-picker {
     margin-top:1px;padding-bottom:9px;border-bottom:1px solid var(--line)
   }
+  /* Move the contents together, leaving the divider and card height untouched. */
+  [data-live] .live-time > span { translate:0 var(--time-shift,0px) }
   .round-date-picker.custom-range .select { padding-inline:6px;gap:2px;font-size:12px }
   /* Keep the centered ver01 label and icon gaps. Wide addresses can use the side insets. */
   header .wallet-chip:has(.connected-dot){padding-inline:2px}
 }
 
 .card [data-a^="outcome:"]{min-height:28px}
+
+/* Keep the time centered in both account layouts. The whole button still opens the round. */
+[data-live] .live-time { position:relative }
+[data-live] .live-time > .arrow { position:absolute;right:0 }
 
 /* Preserve a visible press on the shared wallet button without animation. */
 @media (prefers-reduced-motion:reduce) {
@@ -62,4 +68,26 @@
 :is(button.line,button.row.full,label.row,button[data-a^="set:"]) > :not(.list-light) {
   position:relative;
   top:var(--row-shift,0);
+}
+
+/* Interpolating a filter on an activated tab descendant can crash WebKit
+   when a modal opens. Keep native activation, press scale and radial ink. */
+button,a {transition-property:transform}
+@media (width < 960px) {
+  :host([data-editing]) .return-dock {display:none}
+  .layout input[type=search] {scroll-margin-block:16px}
+}
+:host([data-editing]) dialog[open] {
+  bottom:var(--view-bottom,0px);
+  max-height:var(--view-height,90dvh);
+  /* Keep the grip and Close in the visible viewport when the OS pans. */
+  top:var(--view-top,0px);
+}
+:host([data-editing]) .sheet-content {padding-bottom:14px}
+@media (width >= 960px) {
+  :host([data-editing]) .page-body {height:var(--view-height,100dvh)}
+}
+
+@media (any-pointer:coarse) {
+  .page-body input:is([type=search],[type=date],#alias) {font-size:16px}
 }

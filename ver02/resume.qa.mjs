@@ -58,7 +58,7 @@ try{
     const json=Array.from({length:n},(_,i)=>[first+step*i,'49400.12','49500','48700','49444.44','100',first+step*(i+1)-1,'20',10,'1','1','0'])
     return route.fulfill({json,headers})
   })
-  await page.goto(origin+'/ver02/?practice=1')
+  await page.goto(origin+(process.argv.includes('--home')?'/':'/ver02/')+'?practice=1')
   await active.waitFor()
   await page.locator('button.down').tap()
   await page.locator('#amount').fill('32.75')

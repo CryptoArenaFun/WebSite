@@ -2,6 +2,20 @@
 
 [Handbook](../README.md) · [Interface contract](interface.md) · [Quality checks](../quality/checks.md)
 
+## Home and ver02 · 27 December 2026
+
+[Account navigation and time](https://www.figma.com/design/5rKwp9vnJOHsIlN0QMfWwU/CryptoArena?node-id=201-2151) · [Practice and network recovery](https://www.figma.com/design/5rKwp9vnJOHsIlN0QMfWwU/CryptoArena?node-id=201-2172) · [Release map](../quality/home-143.md)
+
+| Supplemental state | Phone | Desktop |
+| --- | --- | --- |
+| Entered current round with a link to live details | [Entered card](https://www.figma.com/design/5rKwp9vnJOHsIlN0QMfWwU/CryptoArena?node-id=201-2193) | [Entered card](https://www.figma.com/design/5rKwp9vnJOHsIlN0QMfWwU/CryptoArena?node-id=201-2458) |
+| Stale chart with entry disabled | [Reconnecting](https://www.figma.com/design/5rKwp9vnJOHsIlN0QMfWwU/CryptoArena?node-id=201-2688) | [Reconnecting](https://www.figma.com/design/5rKwp9vnJOHsIlN0QMfWwU/CryptoArena?node-id=201-3069) |
+| Compare the UTC candle and device time | [Verify](https://www.figma.com/design/5rKwp9vnJOHsIlN0QMfWwU/CryptoArena?node-id=163-8836) | [Verify](https://www.figma.com/design/5rKwp9vnJOHsIlN0QMfWwU/CryptoArena?node-id=163-8869) |
+
+The original screen IDs are retained. The local-time examples use UTC+00:00. Repeat the checks in a different zone and across a DST transition. Timing, recovery and browser history require the running build. Earlier release notes below describe their original capture.
+
+## Earlier handoff
+
 [Phase 6 interaction handoff](https://www.figma.com/design/5rKwp9vnJOHsIlN0QMfWwU/CryptoArena?node-id=191-2009) · 23 December 2026. Spec 39 retains its frame IDs and now includes Preview wallet approval. The supplementary pairs below are outside the original register.
 
 25 December 2026 · [Account input](../quality/checks.md) · The arriving account controls accept a native tap during the glide. Frame IDs, resting layouts and visual states are unchanged.
@@ -38,7 +52,7 @@ Spec 33 points to the Overview wallet card on mobile. That frame is already coun
 
 For the wallet button in specs 01 and 07, see **Header  /  Wallet states · ver01** (`185:1931`) for connected and preview examples. Use the [shared header measurements](interface.md#input-and-motion) from ver01.
 
-[Arena](../../home-ui/arena/main.tsx) · [Amount picker](../../src/theme/useAmountPicker.ts) · [Chart](../../src/fast/live-chart.ts)
+[Arena](../../home-ui/arena/main.tsx) · [Amount picker](../../home-ui/arena/useAmountPicker.ts) · [Chart](../../home-ui/arena/live-chart.ts)
 
 | Spec | State | Specification ID | Phone | Desktop |
 | --- | --- | --- | --- | --- |
@@ -102,7 +116,7 @@ For the Won and Lost shortcuts, exchange time recovery and connected balance sta
 
 ## Market information
 
-[Market](../../home-ui/arena/main.tsx) · [Archive](../../src/fast/RecentRounds.tsx)
+[Market](../../home-ui/arena/main.tsx) · [Archive](../../home-ui/arena/RecentRounds.tsx)
 
 | Spec | State | Specification ID | Phone | Desktop |
 | --- | --- | --- | --- | --- |

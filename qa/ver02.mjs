@@ -24,6 +24,10 @@ for (const version of ['ver01','ver02']) {
     assert.ok(read(asset).length)
     assert.ok(worker.includes(asset.slice(version.length+1)))
   }
+  if(version==='ver02'){
+    assert.ok(scripts.includes('ca.ver02.views.v1'))
+    assert.doesNotMatch(scripts,/caHome|ca\.home\.|cryptoarena\.home\./)
+  }
   if(version==='ver02') assert.ok(assets.every(name=>/-[\w-]{8}\.[^.]+$/.test(name)))
 }
 assert.match(read('_headers'),/^\/ver02\/assets\/\*\s+Cache-Control: public, max-age=31536000, immutable\s*$/)
