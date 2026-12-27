@@ -108,13 +108,30 @@ export function containsRowPoint(button,x,y){
 }
 
 function observeRows(root){
+  const measured=accountRows+',.card[data-live]'
   // Read before writing. Neither the absolute hit area nor the relative
   // content offset changes the dimensions being observed.
   const resize=new ResizeObserver(entries=>{
     const changes=[]
+    const footers=[]
     for(const {target:button} of entries){
       const rect=button.getBoundingClientRect()
       if(!button.isConnected||!rect.height)continue
+      if(button.hasAttribute('data-live')){
+        // The inline button's baseline leaves a browser-dependent gap below it.
+        // Balance the real gaps around the time, including the card padding.
+        const time=button.querySelector('.live-time')
+        if(time&&!button.closest('.current-strip')){
+          const style=getComputedStyle(button)
+          const below=rect.bottom-parseFloat(style.borderBottomWidth)-time.getBoundingClientRect().bottom
+          // Extend the native hit target through the padding and inline baseline gap.
+          const inset=[parseFloat(style.paddingTop),parseFloat(style.paddingRight),below,parseFloat(style.paddingLeft)]
+            .map(n=>-n+'px').join(' ')
+          const above=parseFloat(getComputedStyle(time).paddingTop)
+          footers.push({time,inset,shift:(below-above)/2})
+        }
+        continue
+      }
       const {upper,lower,left,right,scrolling}=rowLayout(button,rect)
       const style=getComputedStyle(button)
       const top=upper.extent-upper.stroke,bottom=lower.extent-lower.stroke
@@ -122,6 +139,10 @@ function observeRows(root){
       // The desktop scrollport owns its gutters and scrollbar.
       const inset=[top,scrolling?0:right,bottom,scrolling?0:left].map(n=>-n+'px').join(' ')
       changes.push({button,inset,shift})
+    }
+    for(const {time,inset,shift} of footers){
+      time.style.setProperty('--time-shift',shift+'px')
+      time.closest('button')?.style.setProperty('--live-hit',inset)
     }
     for(const {button,inset,shift} of changes){
       button.style.setProperty('--row-hit',inset)
@@ -138,8 +159,8 @@ function observeRows(root){
   const visit=(nodes,add)=>{
     for(const node of nodes){
       if(node.nodeType!==1||node.matches('.ink,.list-light'))continue
-      if(node.matches(accountRows))add(node)
-      for(const row of node.querySelectorAll(accountRows))add(row)
+      if(node.matches(measured))add(node)
+      for(const row of node.querySelectorAll(measured))add(row)
     }
   }
   new MutationObserver(records=>{
@@ -215,22 +236,40 @@ export function paint(button,event,panel){
   // Keep the existing dismissal timing, including immediate cancellation.
   if(quiet||button.matches(closeLabels))return
 
-  // A second tap can land during the scale transition of the previous tap.
-  const w=button.clientWidth,h=button.clientHeight
+  // The standalone live card stays fixed while its content scales on press.
+  // Leave the desktop strip and other controls on their own button surface.
+  const card=panel&&button.matches('[data-live] > button')&&!button.closest('.current-strip')
+  const surface=card?button.parentElement:button
+  const bounds=card?surface.getBoundingClientRect():rect
+  const w=surface.clientWidth,h=surface.clientHeight
   const x=event.detail||event.pointerType
-    ? (event.clientX-rect.left)*button.offsetWidth/rect.width-button.clientLeft : w/2
+    ? (event.clientX-bounds.left)*surface.offsetWidth/bounds.width-surface.clientLeft : w/2
   const y=event.detail||event.pointerType
-    ? (event.clientY-rect.top)*button.offsetHeight/rect.height-button.clientTop : h/2
+    ? (event.clientY-bounds.top)*surface.offsetHeight/bounds.height-surface.clientTop : h/2
   const radius=Math.hypot(Math.max(x,w-x),Math.max(y,h-y))
-  const diameter=2.2*(panel?radius:Math.max(radius,button.offsetWidth,button.offsetHeight))
+  const diameter=card?2.5*radius:2.2*(panel?radius:Math.max(radius,button.offsetWidth,button.offsetHeight))
   const ink=document.createElement('i')
   state.ink=ink
   ink.className=panel?'ink':'wave'
   ink.setAttribute('aria-hidden','true')
-  ink.style.setProperty('--diameter',diameter+'px')
-  ink.style.setProperty('--left',x-diameter/2+'px')
-  ink.style.setProperty('--top',y-diameter/2+'px')
-  button.append(ink)
+  // Match the rounded corners of the painted area, including pill buttons.
+  const radiusStyle=getComputedStyle(surface).borderTopLeftRadius
+  const half=Math.min(w,h)/2
+  const corner=radiusStyle.endsWith('%')?half*parseFloat(radiusStyle)/50:parseFloat(radiusStyle)
+  // For framed controls the transparent end of the fade belongs on the
+  // outside contour. Keep the wave origin fixed as the layer grows.
+  const edge=surface.matches('.btn,.select,.chip,.return-link,.card[data-live]')?surface.clientLeft:0
+  const arc=Math.min(half+edge,Math.max(0,(corner||0)-surface.clientLeft+edge))
+  ink.style.setProperty('--press-radius',arc+'px')
+  ink.style.setProperty('--press-rim',Math.min(half/2,arc||5,5)+'px')
+  if(edge)ink.style.inset=-edge+'px'
+  // Extend only the faint tail. The half-alpha stop in list-feedback.css
+  // stays at the same physical distance from the tap throughout expansion.
+  const spread=diameter*1.5
+  ink.style.setProperty('--diameter',spread+'px')
+  ink.style.setProperty('--left',x+edge-spread/2+'px')
+  ink.style.setProperty('--top',y+edge-spread/2+'px')
+  surface.append(ink)
 
   if(button.closest('dialog,.dialog,.percent-picker')||button.matches('[data-a^="copy:"],.rr>small button')){
     ink.animate([{opacity:.5},{opacity:.46,offset:.4},{opacity:0}],

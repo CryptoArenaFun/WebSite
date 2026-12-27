@@ -8,6 +8,7 @@ import {practice} from '../src/fast/practice'
 import {afterTap} from '../src/fast/feedback'
 import {feedback} from './feedback.js'
 import {mount} from './account.js'
+import {installViewport} from './viewport.js'
 import css from '../ver01/panel.css?inline'
 import mobileCss from './mobile.css?inline'
 import desktopCss from './desktop.css?inline'
@@ -33,6 +34,7 @@ const panel = mount({
   qr: async link => (await import('qrcode')).default.toDataURL(link,{width:420,margin:3})
 })
 
+installViewport(panel.root)
 overlayHistory.current=panel.routes
 practice.current=panel.book
 practice.onClockError=panel.onClockError
@@ -40,6 +42,22 @@ practice.onClockError=panel.onClockError
 export function WalletButton(props) {
   const {account,funds} = props
   const session = useRef(null)
+  useLayoutEffect(() => {
+    // The shared React picker lives outside the account shadow root.
+    const picker=document.querySelector('#root dialog.wa')
+    if(!picker)return
+    const dismiss=()=>{
+      if(picker.open)picker.dispatchEvent(new Event('cancel',{cancelable:true}))
+    }
+    const sync=()=>{
+      if(picker.open)panel.routes.overlay('wallet',()=>panel.routes.close('wallet'),dismiss)
+      else panel.routes.close('wallet')
+    }
+    const observer=new MutationObserver(sync)
+    observer.observe(picker,{attributes:true,attributeFilter:['open']})
+    sync()
+    return ()=>observer.disconnect()
+  },[])
   useLayoutEffect(() => {
     panel.update(account?.address, funds === 'error' ? 'error' : funds && {
       bnb:formatUnits(funds.bnb,8), usdt:formatUnits(funds.usdt,6)

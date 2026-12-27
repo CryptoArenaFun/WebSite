@@ -13,11 +13,13 @@ The approved interface supports a guest, a connected wallet and a sample account
 | XP | Personal tracking unavailable | Activity, rules, progress and level history |
 | Payouts | No real claims | Selection, review, simulated approval, outcome and claim history |
 
+[Step-by-step guide](guide.md) · [Return to the browser](guide.md#returning-to-the-browser)
+
 ## Follow one entry
 
 1. Open [the sample account](https://cryptoarena.fun/?preview=1). Wait for market history, then start or resume practice. The current chart and the next entry refer to different intervals.
-2. Select Up or Down and a positive amount in USDT. Review the round ID, UTC window, direction, stake and possible payout. Canceling leaves the practice balance intact.
-3. Confirm while the window is open. The Arena stays visible. The confirmed direction and amount replace the editable selection. Open **View entry** to inspect the reservation.
+2. Select Up or Down and a positive amount in USDT. Review the round ID, local time window, direction, stake and possible payout. Canceling leaves the practice balance intact.
+3. Confirm once while the window is open. Check the acknowledgment and round number. The Arena stays visible. The confirmed direction and amount replace the editable selection. Open **View entry** to inspect the reservation.
 4. In **Rounds**, follow Queued → Live → Settling. A closed candle resolves to Won, Lost or Tied. A delayed response leaves settlement pending.
 5. In Round Details, compare the entry record with the settlement record. Use **Verify on Binance** to compare the matching 15-minute Spot candle. The candle verifies a price interval only.
 6. For a win or tie, inspect the payout or refund, review the selected amounts and complete the simulated claim. A loss has no claimable amount. Claiming changes the available balance without adding the same earnings again.

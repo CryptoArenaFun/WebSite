@@ -2,6 +2,12 @@
 
 [Engineering handbook](docs/README.md) · [Full history](https://github.com/CryptoArenaFun/WebSite/commits/main/)
 
+## Home and preview parity · 27 December 2026
+
+- Promote the full ver02 snapshot through #143 to the independent home build. Keep root metadata, referrals, wallet return, sessions and caches scoped to the production URL.
+- Include viewport and amount editing fixes, chart labels, local time and date filters, current-round navigation, softer edge lighting, immediate practice confirmation, Back and Forward restoration and feed recovery.
+- Add a [user guide](docs/product/guide.md), [design updates](docs/design/catalog.md) and [verification and rollback record](docs/quality/home-143.md).
+
 ## Account input · 25 December 2026
 
 - Promote the [tested first-tap behavior](https://github.com/CryptoArenaFun/WebSite/pull/127) to the root. Keep the existing account layout, scroll restoration, wallet flow and production referral URLs.

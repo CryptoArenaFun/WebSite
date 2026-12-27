@@ -9,8 +9,8 @@ All market requests below refer to Binance Spot BTCUSDT. The UTC round length is
 | Consumer | Source | Handling |
 | --- | --- | --- |
 | [Clock](../src/home/round-clock.ts) | GET `/api/v3/time` on `data-api.binance.vision` | Estimate offset from the midpoint of the request using the monotonic clock. Tick every 250 ms, resync after 60 s, retry after 5 s and refresh on visibility or network return. |
-| [Chart](../src/fast/live-chart.ts) | REST klines at 1s and 15m, plus `wss://data-stream.binance.vision/ws/btcusdt@aggTrade` | Request up to 900 seconds and one round candle. The feed can report Waiting at 5 s without updates and reconnect at 10 s. Inspecting the last 10 seconds changes the viewport only. |
-| [Recent rounds](../src/fast/RecentRounds.tsx) | 15m klines ending before the requested boundary | Paginate completed market intervals. This list can include rounds the visitor never entered. |
+| [Chart](../home-ui/arena/live-chart.ts) | REST klines at 1s and 15m, plus `wss://data-stream.binance.vision/ws/btcusdt@aggTrade` | Request up to 900 seconds and one round candle. The feed can report Waiting at 5 s without updates and reconnect at 10 s. Inspecting the last 10 seconds changes the viewport only. |
+| [Recent rounds](../home-ui/arena/RecentRounds.tsx) | 15m klines ending before the requested boundary | Paginate completed market intervals. This list can include rounds the visitor never entered. |
 | [Practice](../home-ui/market.js) | Exact 15m klines with start, inclusive end and count | Seed sample history, load opening prices and resolve manual entries. A live trade cannot finalize a result. |
 
 ## Timing and state
@@ -42,6 +42,12 @@ For **25 USDT Up**, the total is 1,000 USDT and the chosen pool is 500 USDT.
 
 A confirmed entry reserves the stake. On claim, the book checks selection uniqueness, previous claims and exact amounts. Referral rewards have a separate grouped sample item. A claim releases the eligible amount to the practice balance and leaves profit unchanged. A blocked one-sided entry reserves nothing. In the canceled-round scenario after entry, the book marks the amount Refunded with zero profit and no claim. The reservation cannot be replayed after reload.
 
+## Time display and resuming a tab
+
+[Local time](../home-ui/localTime.ts) formats chart ticks, detail intervals and inclusive calendar filters in the device zone. A calendar day can last 23 or 25 hours. Detail shows both offsets when they differ. The exchange clock, IDs, 900-second boundaries and comparison API use absolute timestamps.
+
+The [chart controller](../home-ui/arena/live-chart.ts) watches visibility, page restore, focus, resume and network changes. A previously live frame can be stale. On return, reuse a fresh connection, avoid concurrent bootstraps and replace stale feeds. The watchdog handles silent streams and stalled requests. The last curve stays visible during recovery. Ignore obsolete callbacks and late trades. Resume display with recent data and the official opening price for the correct interval.
+
 ## Reproduce a price comparison
 
-From Round Details record the UTC start in milliseconds as `t`. Query the [Spot API](https://data-api.binance.vision/api/v3/klines?symbol=BTCUSDT&interval=15m&startTime=1797423300000&endTime=1797424199999&limit=1) with `symbol=BTCUSDT`, `interval=15m`, `startTime=t`, `endTime=t+899999` and `limit=1`. The link uses the anchor interval. Compare fields 0 through 6 for start, open, high, low, close, volume and end. Use the raw returned prices for comparison. The displayed change is close minus open. A market candle cannot establish wallet ownership or payment.
+In Round Details open **Verify on Binance** and read `startTime` from **View exact candle data** as `t`. Query the [Spot API](https://data-api.binance.vision/api/v3/klines?symbol=BTCUSDT&interval=15m&startTime=1797423300000&endTime=1797424199999&limit=1) with `symbol=BTCUSDT`, `interval=15m`, `startTime=t`, `endTime=t+899999` and `limit=1`. The link uses the anchor interval. Compare fields 0 through 6 for start, open, high, low, close, volume and end. Use the raw returned prices for comparison. The displayed change is close minus open. A market candle cannot establish wallet ownership or payment.

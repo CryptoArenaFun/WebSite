@@ -1,4 +1,4 @@
-// Production release for Phase 6 (#127 first-tap promotion). Fail the full build before publication if any route
+// Production release for the #143 home promotion. Fail the full build before publication if any route
 // outside /ver02/ and the standalone /effects/ lab changed, even via a transitive import or a public file.
 import {createHash} from 'node:crypto'
 import {readFileSync,readdirSync} from 'node:fs'
@@ -21,9 +21,9 @@ for(const path of paths){
   const digest=createHash('sha256').update(readFileSync(join(root,path))).digest('hex')
   hash.update(path+'\0'+digest+'\n')
 }
-const expected='8b1108f9ff54567cfb35772a2989ea21209b1f3c9749e557d2bb6b563323bab5'
-assert.equal(hash.digest('hex'),expected,'Protected output changed since Phase 6 (#127 first-tap promotion). Inspect the diff before release.')
-console.log('Verified '+paths.length+' protected files against Phase 6 (#127 first-tap promotion).')
+const expected='cc8e88923743d96f9ed7f897d4c3d6196ab331641b375111077a7089a97f55e2'
+assert.equal(hash.digest('hex'),expected,'Protected output changed since the #143 home promotion. Inspect the diff before release.')
+console.log('Verified '+paths.length+' protected files against the #143 home promotion.')
 
 // Preview releases must never inherit production storage or leak their routes into home.
 const read=path=>readFileSync(join(root,path),'utf8')
@@ -37,7 +37,7 @@ assert.ok(worker.includes('ca-home-shell-'))
 const js=readdirSync(join(root,'assets')).filter(path=>path.endsWith('.js')&&worker.includes('assets/'+path))
 assert.ok(js.length)
 const entry=js.map(path=>read('assets/'+path)).join('\n')
-for(const token of ['ca.home.sample','ca.home.practice.v1','cryptoarena.home.wc','cryptoarena.fun/?ref=','caHome'])
+for(const token of ['ca.home.sample','ca.home.practice.v1','cryptoarena.home.wc','cryptoarena.fun/?ref=','caHome','ca.home.views.v1'])
   assert.ok(entry.includes(token),token)
-assert.doesNotMatch(home+entry+worker,/ca\.ver0[12]\.|cryptoarena\.ver0[12]\.|\/ver0[12]\//)
+assert.doesNotMatch(home+entry+worker,/caVer0[12]|ca\.ver0[12]\.|cryptoarena\.ver0[12]\.|\/ver0[12]\//)
 console.log('Verified production identity, wallet and practice isolation.')
