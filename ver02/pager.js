@@ -258,7 +258,9 @@ export function pager(main,dialog,keys,preview,commit,suppress,back,previous){
   },tap(key,after){
     if(run?.waiting)return true
     reset()
-    if(quiet()||!start())return false
+    if(quiet())return false
+    if(main.querySelector('.tabs .on')?.dataset.a===key)return true
+    if(!start())return false
     const target=keys.indexOf(key)
     if(target===run.index){reset();return true}
     Object.assign(run,{target,dir:Math.sign(target-run.index),offset:0})

@@ -7,7 +7,7 @@ import type { LiveView } from './live-chart';
 import { startLiveChart, type Quote } from './live-chart';
 import { bindChartLabels } from './chartLabels';
 import { useAmountPicker } from './useAmountPicker';
-import { RollingPrice } from '../../src/fast/RollingPrice';
+import { RollingPrice } from './RollingPrice';
 import { overlayHistory } from '../../src/fast/overlayHistory';
 import { RecentRounds } from './RecentRounds';
 import { afterTap, warmup } from '../../src/fast/feedback';
@@ -139,7 +139,7 @@ const Market = memo(function Market({start,participant,onLive}:Round) {
         <span className="change" data-negative={change !== undefined && change < 0}><Icon name={change !== undefined && change < 0 ? "DownRightArrow" : "UpRightArrow"}/>{change === undefined ? '—' : percent.format(change)}</span>
         <span className="feed" data-live={feedStatus === 'Live'} role="status" aria-label="Binance market data"><Icon name="LiveGreenDot"/>{feedLabel}</span>
       </div>
-      <div className="plot" role="button" tabIndex={0} data-clock-error={unavailable || undefined} data-chart-view={view} data-chart-loading={chartLoading} data-chart-stale={!!quote && feedStatus !== 'Live'} aria-label={unavailable ? 'Binance time unavailable. Retry' : retryHistory ? 'Binance prices unavailable. Retry' : view === 'round' ? 'Full round chart (local time). Tap for ten-second detail.' : 'Ten-second detail (local time). Tap for full round.'} onClick={toggle} onKeyDown={e => {if(e.key === 'Enter' || e.key === ' '){e.preventDefault();toggle();}}}>
+      <div className="plot" data-clock-error={unavailable || undefined} data-chart-view={view} data-chart-loading={chartLoading} data-chart-stale={!!quote && feedStatus !== 'Live'}>
         <div className="chart-grid" aria-hidden="true"><Icon name="FaintChartGrid"/></div>
         <div className="chart" ref={host}>
           <div className="chart-loading" data-show={chartLoading} aria-hidden="true">
@@ -150,8 +150,9 @@ const Market = memo(function Market({start,participant,onLive}:Round) {
         </div><div className="axis-frame" aria-hidden="true"/>
         <div className="price-axis" ref={priceAxis} aria-hidden="true">{[0,1,2,3].map(i => <span key={i} hidden/>)}</div>
         <div className="time-axis" title="Local time" ref={timeAxis} aria-hidden="true">{[0,1,2].map(i => <span key={i} hidden/>)}</div>
-        <span className="target-label" ref={target}>Target</span><span className="price-point" ref={point} aria-hidden="true"/>
+        <span className="target-label" aria-hidden="true" ref={target}>Target</span><span className="price-point" ref={point} aria-hidden="true"/>
         <span className="price-badge" ref={badge} aria-hidden="true">{quote ? ticks.format(quote.price) : '—'}</span>
+        <button className="chart-action" type="button" aria-label={unavailable ? 'Binance time unavailable. Retry' : retryHistory ? 'Binance prices unavailable. Retry' : view === 'round' ? 'Full round chart (local time). Tap for ten-second detail.' : 'Ten-second detail (local time). Tap for full round.'} onClick={toggle}/>
         {flash > 0 && <span className="chart-switch-flash" key={flash} aria-hidden="true"/>}
       </div>
       <div className="metrics">
@@ -319,9 +320,16 @@ export function App() {
   }
   const nextRound = start === undefined ? '—' : time(start + interval) + '–' + time(start + 2 * interval);
   const stake = queued ? queued.entry/100 : Number(amount);
-  const precise = /^(?:[0-9]+(?:[.][0-9]{0,2})?|[.][0-9]{1,2})$/.test(amount) && Number.isSafeInteger(Math.round(stake*100));
+  const precise = /^(?:[0-9]+(?:[.][0-9]{0,2})?|[.][0-9]{1,2})$/.test(amount);
+  // Reject ambiguous guest amounts before conversion can change a cent.
+  const [whole,fraction=''] = amount.split('.');
+  const exact = (whole.replace(/^0+/, '') || '0') + '.' + fraction.padEnd(2,'0');
+  const canonical = exact.replace(/0+$/, '').replace(/[.]$/, '');
+  const representable = Number.isSafeInteger(Math.round(stake*100)+97500) &&
+    stake.toFixed(2) === exact && String(stake) === canonical;
   const error = queued ? '' : !precise || stake<.01 ? 'Enter a positive amount with up to two decimals.' :
-    book?.ready && stake>availableBalance ? 'Not enough practice USDT.' : '';
+    book?.ready && stake>availableBalance ? 'Not enough practice USDT.' :
+    !representable ? 'Enter a smaller amount to preserve exact cents.' : '';
   const valid = !error;
   const upPool = funded ? 475 : 25, downPool = funded ? 500 : 0;
   // The installed practice book also prices guest entries before activation.
@@ -373,9 +381,10 @@ export function App() {
         <div className="amount-label"><label htmlFor="amount">Amount</label><span>{book ? 'Practice' : 'Available'}: {availableText} USDT</span></div>
         <div className="amount-control" data-open={percentOpen}>
         <div className="amount-input" ref={amountField} onClick={() => {if(queued)return;openAmountPicker();if (document.activeElement !== amountInput.current) amountInput.current?.focus({preventScroll:true});}}>
-          <input ref={amountInput} id="amount" autoComplete="off" inputMode="decimal" type="number" min="0.01" max={!queued && (book || known) ? availableBalance : undefined} step="0.01" value={queued ? stake.toFixed(2) : amount} disabled={!!queued} onFocus={queued ? undefined : openAmountPicker} onChange={e => setAmount(e.target.value)} aria-invalid={!valid} aria-describedby={error?'amount-error':undefined} aria-controls="amount-percent-picker" aria-expanded={percentOpen}/>
+          <input ref={amountInput} id="amount" autoComplete="off" inputMode="decimal" type="number" min="0.01" max={!queued && (book || known) ? availableBalance : undefined} step="0.01" value={queued ? stake.toFixed(2) : amount} disabled={!!queued} onFocus={queued ? undefined : openAmountPicker} onChange={e => setAmount(e.target.value)} aria-invalid={!valid} aria-describedby={error?'amount-error':queued?undefined:'amount-help'} aria-controls="amount-percent-picker"/>
           <span className="amount-currency">USDT</span>
         </div>
+        <span hidden id="amount-help">{percentOpen?'Percentage controls are open below.':'Focus to choose a percentage of the available balance.'}</span>
         <div className="percent-disclosure" data-open={percentOpen} inert={!percentOpen} aria-hidden={!percentOpen}>
           <div className="percent-disclosure-clip">
         <div ref={percentPicker} id="amount-percent-picker" className="percent-picker" role="group" aria-label={book ? "Select a percentage of your practice balance" : "Select a percentage of your wallet balance"}>

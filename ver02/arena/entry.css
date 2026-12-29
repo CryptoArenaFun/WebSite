@@ -217,7 +217,13 @@ html:has(#portrait-hint[open]) {overflow:hidden}
 #root .rr[data-clock-error] small button {color:#77b7ff;text-decoration:underline}
 #root .rr[data-clock-error] small {font-size:clamp(12px,1.5rem,15px)}
 #root .rr[data-clock-error] small button {min-width:44px;min-height:44px}
-#root .plot[data-clock-error]:focus-visible {outline:2px solid #77b7ff;outline-offset:2px}
+/* The chart labels and dynamic tick values are separate from the control's
+   accessible name. The hit area is exactly the original plot. */
+#root .plot .chart-action {
+  position:absolute; inset:0; z-index:12; width:100%; height:100%;
+  border:0; padding:0; background:transparent; touch-action:manipulation;
+}
+#root .plot .chart-action:focus-visible {outline:2px solid #77b7ff;outline-offset:2px}
 
 /* Keep the original full-screen scrim and panel in the native modal layer. */
 #root dialog.dialog-backdrop {
@@ -227,3 +233,9 @@ html:has(#portrait-hint[open]) {overflow:hidden}
 #root dialog.dialog-backdrop::backdrop {background:transparent}
 #root dialog.dialog-backdrop:not([open]) {display:none}
 #root .dialog-backdrop[data-pointer-open] .close:focus-visible {outline:none}
+
+/* Keep the original label metrics and surface colors. */
+#root .change[data-negative="false"] {color:#38d9a1}
+#root .change[data-negative="true"] {color:#ff8292}
+#root .payout .profit {color:#26c990}
+#root .pool-balance-down-label {color:#ff7386}

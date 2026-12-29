@@ -3,7 +3,7 @@
 import {roundId,pool} from './market.js'
 import {time} from '../ver01/sample.js'
 
-export function entryFlow({book,sheet,close,toast,retryTime,account,ui}){
+export function entryFlow({book,live=()=>true,sheet,close,toast,retryTime,account,ui}){
   const {row,inside,primary,btn,act,usd,date,period,pickSide}=ui
   let intent,timer,phase
   function reset(){
@@ -42,7 +42,7 @@ export function entryFlow({book,sheet,close,toast,retryTime,account,ui}){
   function guard(){
     if(!intent)return false
     if(Number.isFinite(intent.id)&&book.now()>=time(intent.id)){expired();return false}
-    if(offline()||!book.ready||book.error||!book.fresh()){unavailable();return false}
+    if(offline()||!book.ready||book.error||!book.fresh()||!live(intent.id)){unavailable();return false}
     const reason=book.issue(intent)
     if(reason){
       show('blocked','Entry unavailable',message(reason)+btn('close','Back to Arena'))
@@ -129,7 +129,7 @@ export function entryFlow({book,sheet,close,toast,retryTime,account,ui}){
     if(offline())return unavailable()
     if(['wallet','examples','pending'].includes(phase)&&intent.account!==account())
       return fail('Wallet changed','Review the entry again before approving.')
-    if(phase!=='loading'&&(!book.fresh()||book.error))unavailable()
+    if(phase!=='loading'&&(!book.fresh()||book.error||!live(intent.id)))unavailable()
   }
   function handle(key){
     if(!intent)return
