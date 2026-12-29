@@ -8,6 +8,7 @@ import {practice} from '../src/fast/practice'
 import {afterTap} from '../src/fast/feedback'
 import {feedback} from './feedback.js'
 import {mount} from './account.js'
+import {liveStart} from './arena/live-chart'
 import {installViewport} from './viewport.js'
 import css from '../ver01/panel.css?inline'
 import mobileCss from './mobile.css?inline'
@@ -29,6 +30,7 @@ document.addEventListener('click',event=>{
   afterTap(button,()=>{if(!picker||picker.isConnected)button.click()})
 },true)
 const panel = mount({
+  liveStart,
   css: css + mobileCss + desktopCss + listCss, shouldDismiss, afterTap, logo: __INLINE_ICONS__.CryptoArenaLogo,
   openWallet: () => document.querySelector('#root .header .connect').click(),
   qr: async link => (await import('qrcode')).default.toDataURL(link,{width:420,margin:3})

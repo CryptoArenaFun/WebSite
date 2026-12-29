@@ -9,6 +9,11 @@ type Candle = [number, string, string, string, string];
 const fineTickFormat = new Intl.NumberFormat("en-US", { minimumFractionDigits: 3, maximumFractionDigits: 3 });
 const tickFormat = new Intl.NumberFormat("en-US", { maximumFractionDigits: 2 });
 
+// Read freshness at the instant of confirmation, including the interval
+// between watchdog checks. A synced round clock alone cannot validate a trade.
+let currentTrade: (() => number | undefined) | undefined;
+export const liveStart = () => currentTrade?.();
+
 export function startLiveChart(start: number, el: Elements, quote: (q: Quote) => void, status: (s: string) => void, mode: { current: LiveView } = { current: "round" }, exchangeNow: () => number = Date.now) {
   const canvas = document.createElement("canvas");
   canvas.style.cssText = "position:absolute;inset:0;display:block;width:100%;height:100%;pointer-events:none";
@@ -47,7 +52,8 @@ export function startLiveChart(start: number, el: Elements, quote: (q: Quote) =>
   // Keep the committed path in round-relative coordinates. Browser-native
   // transforms reproject it as the viewport moves. Only the live tail changes.
   let fixed = new Path2D(), committed = 0;
-  let visible = true, covered = false;
+  const accountCoversChart = () => document.body.hasAttribute("data-panel") && !document.body.hasAttribute("data-peek");
+  let intersecting = true, visible = !accountCoversChart(), covered = false;
   const timeLabels:number[] = [];
   let previousScale = '';
   let wakeTimer = 0;
@@ -56,14 +62,20 @@ export function startLiveChart(start: number, el: Elements, quote: (q: Quote) =>
     cancelAnimationFrame(frame); clearTimeout(wakeTimer);
     frame = requestAnimationFrame(paint);
   }
-  const visibility = new IntersectionObserver(([entry])=>{
-    visible=entry.isIntersecting;
+  function syncDrawing(){
+    visible=intersecting && !accountCoversChart();
     canvas.dataset.inView=String(visible);
     el.point.dataset.paused=String(!visible || covered);
     if(!visible){canvas.dataset.renderFps='0';lastFrame=measurementStart=measuredFrames=0;}
     wake();
+  }
+  const visibility = new IntersectionObserver(([entry])=>{
+    intersecting=entry.isIntersecting;
+    syncDrawing();
   });
   visibility.observe(el.host);
+  const panel = new MutationObserver(syncDrawing);
+  panel.observe(document.body,{attributes:true,attributeFilter:["data-panel","data-peek"]});
   const layers=new MutationObserver(()=>{
     const next=!!document.querySelector('dialog[open],.dialog-backdrop');
     if(next!==covered){covered=next;el.point.dataset.paused=String(!visible || covered);wake();}
@@ -107,6 +119,10 @@ export function startLiveChart(start: number, el: Elements, quote: (q: Quote) =>
     reportStatus("Reconnecting");
   };
   let suspended = document.hidden;
+  const trade = () => !suspended && !document.hidden && feedState === "Live" &&
+    socket?.readyState === WebSocket.OPEN && performance.now()-receivedAt < staleMs &&
+    lastTrade >= exchangeNow()-staleMs ? start * 1000 : undefined;
+  currentTrade = trade;
   const suspend = () => { suspended = true; };
   const resume = () => {
     if (abort.signal.aborted) return;
@@ -266,7 +282,7 @@ export function startLiveChart(start: number, el: Elements, quote: (q: Quote) =>
       } else el.targetLabel.style.visibility = "hidden";
       el.point.style.color = color;
       for (const element of [el.point, el.badge]) {
-        element.style.top = "0"; element.style.translate = "0 "+tipY.toFixed(2)+"px"; element.style.backgroundColor = color; element.style.visibility = "visible";
+        element.style.top = "0"; element.style.translate = "0 "+tipY.toFixed(2)+"px"; element.style.backgroundColor = element === el.badge ? (!live ? "#606e7f" : tip >= target ? "#008329" : "#c5344c") : color; element.style.visibility = "visible";
       }
       if (mode.current === "detail" && (timestamp - tickGridUpdated >= 500 || !tickGrid)) {
         tickGrid = stableDetailTicks(minY, maxY, tickGrid);
@@ -407,7 +423,8 @@ export function startLiveChart(start: number, el: Elements, quote: (q: Quote) =>
   void connect();
   return (preserveFrame = false) => {
     abort.abort(); releaseFeed(); window.clearInterval(watchdog); cancelAnimationFrame(frame);
-    visibility.disconnect();layers.disconnect();clearTimeout(wakeTimer);
+    if(currentTrade===trade)currentTrade=undefined;
+    panel.disconnect();visibility.disconnect();layers.disconnect();clearTimeout(wakeTimer);
     observer.disconnect(); document.removeEventListener("visibilitychange", refreshTimezone);
     window.clearTimeout(transitionTimer);
     outgoing.forEach(old => old.remove());

@@ -61,7 +61,7 @@ try {
     const open=async()=>{
       await press(amount)
       await view.evaluate(()=>new Promise(done=>requestAnimationFrame(()=>requestAnimationFrame(done))))
-      assert.equal(await amount.getAttribute('aria-expanded'),'true',engine+' '+(touch?'tap':'click'))
+      assert.equal(await view.locator('.amount-control').getAttribute('data-open'),'true',engine+' '+(touch?'tap':'click'))
       assert.ok(await amount.evaluate(el=>document.activeElement===el))
       assert.ok(await view.locator('.amount-close').isVisible())
     }
@@ -69,17 +69,17 @@ try {
     await view.keyboard.press('Control+a')
     await view.keyboard.type('17.42')
     await press(view.locator('.amount-close'))
-    await view.locator('#amount[aria-expanded=false]').waitFor()
+    await view.locator('.amount-control[data-open=false]').waitFor()
     assert.equal(await amount.inputValue(),'17.42')
     await open()
     await press(view.locator('button.down'))
-    await view.locator('#amount[aria-expanded=false]').waitFor()
+    await view.locator('.amount-control[data-open=false]').waitFor()
     assert.equal(await view.locator('button.down').getAttribute('aria-pressed'),'true')
     assert.equal(await amount.inputValue(),'17.42')
     await press(view.locator('label[for="amount"]'))
-    await view.locator('#amount[aria-expanded=true]').waitFor()
+    await view.locator('.amount-control[data-open=true]').waitFor()
     await view.keyboard.press('Escape')
-    await view.locator('#amount[aria-expanded=false]').waitFor()
+    await view.locator('.amount-control[data-open=false]').waitFor()
     assert.equal(await amount.inputValue(),'17.42')
   }
   // Check the visible button, not the dock (which includes bottom padding).

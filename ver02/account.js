@@ -70,7 +70,7 @@ const storeKey='ca.ver02.sample'
 function readSaved(){
   try{return JSON.parse(localStorage.getItem(storeKey))||{}}catch{return {}}
 }
-export function mount({logo,css,openWallet,qr,shouldDismiss,afterTap=(_,show)=>show(),book=createPractice()}){
+export function mount({logo,css,liveStart,openWallet,qr,shouldDismiss,afterTap=(_,show)=>show(),book=createPractice()}){
   const host=document.createElement('div')
   const root=host.attachShadow({mode:'open'})
   root.innerHTML=`<style>${css}</style><main></main><dialog aria-labelledby="modal-heading"></dialog><div class="toast" role="status" aria-atomic="true" hidden></div>`
@@ -155,7 +155,7 @@ export function mount({logo,css,openWallet,qr,shouldDismiss,afterTap=(_,show)=>s
     afterTap(button,()=>{if(!inArena&&!dialog.open&&page===expected)action(key,button)})
   })
   const motion=suppress&&sheetMotion(dialog,shouldDismiss,suppress,()=>{step++;entry.reset();claimInFlight=false},finishClose)
-  let overflow='',refreshSheet,claimInFlight=false
+  let overflow='',refreshSheet,claimInFlight=false,returnPicker
   let flow=0,selectionVersion=0
   function finishClose(sync=true){
     flow++
@@ -167,11 +167,20 @@ export function mount({logo,css,openWallet,qr,shouldDismiss,afterTap=(_,show)=>s
       dialog.close()
       document.documentElement.style.overflow=overflow
       if(sync)routes.close('account')
+      if(sync&&returnPicker)find('[data-a="pick:'+returnPicker+'"]')?.focus({preventScroll:true})
+      returnPicker=undefined
     }
   }
   function close(immediate=false){
     if(dialog.open&&motion&&!immediate)return motion.dismiss()
     step++;finishClose()
+  }
+  function applyPicker(key){
+    // Applying a choice replaces the opener while the sheet animates out.
+    returnPicker=key
+    limit=0
+    close()
+    render()
   }
   function sheet(title,body,reopen=false,config={}){
     hideNotice()
@@ -715,7 +724,7 @@ export function mount({logo,css,openWallet,qr,shouldDismiss,afterTap=(_,show)=>s
       '<p class="center">XP tracks your level and has no cash value.</p>').replace('class="grid"','class="grid rounds"')
   }
   const batchSize=()=>page==='list'?25:page==='rounds'&&desktop.matches?7:10
-  function fill(scope=root){
+  function fill(scope=root,append=false){
     const out=scope.querySelector('#results')
     if(!out)return
     let items,draw,summary='',label='',batch=batchSize()
@@ -742,32 +751,41 @@ export function mount({logo,css,openWallet,qr,shouldDismiss,afterTap=(_,show)=>s
       label='Activities'
     }
     const count=Math.min(items.length,batch+limit)
-    if(desktop.matches&&page==='rounds'&&items.length){
-      const columns='<div class="history-row history-labels">'+
-        ['Round ID','Time (Local)','Selection','Entry (USDT)','P/L (USDT)','Status'].map(label=>tag(label,'')).join('')+'</div>'
-      out.innerHTML=items.slice(0,count).map((item,i)=>{
-        const start=!i||day(item.t)!==day(items[i-1].t)
-        return (start?'<div class="history-date">'+date(item.t)+'</div>'+columns:'')+draw(item)
-      }).join('')+(count<items.length?act('more','Show More '+icon('down'),'show-more'):'')
-      return
-    }
-    const tally=num(count,0)+' of '+num(items.length,0)
-    const countLabel=desktop.matches&&scope.querySelector('.result-count')
-    if(countLabel)countLabel.textContent=tally
+    const desktopRounds=page==='rounds'&&desktop.matches
     const mobileRounds=page==='rounds'&&!desktop.matches
+    const tally=num(count,0)+' of '+num(items.length,0)
+    const countLabel=!desktopRounds&&desktop.matches&&scope.querySelector('.result-count')
+    if(countLabel)countLabel.textContent=tally
     if(!items.length){
       out.innerHTML=summary+empty('No matches','Try another search or filter.',act('clear','Clear filters'),
         mobileRounds?roundDateHeader(label):'')
       return
     }
-    const rows=items.slice(0,count).map((item,i)=>{
-      if(!mobileRounds)return draw(item)
-      if(!i)return roundDateHeader(date(item.t))+draw(item)
-      const divider=day(item.t)!==day(items[i-1].t)?'<div class="mini">'+date(item.t)+'</div>':''
-      return divider+draw(item)
-    }).join('')
+    const columns=desktopRounds?'<div class="history-row history-labels">'+
+      ['Round ID','Time (Local)','Selection','Entry (USDT)','P/L (USDT)','Status'].map(label=>tag(label,'')).join('')+'</div>':''
+    // Keep existing nodes and their measured hit areas on Show More. Use
+    // absolute indices so a day boundary between two batches gets one header.
+    const trigger=append&&out.querySelector('button[data-a="more"]')
+    let rows=''
+    for(let i=trigger?limit:0;i<count;i++){
+      const item=items[i]
+      if(page==='rounds'&&(!i||day(item.t)!==day(items[i-1].t))){
+        const label=date(item.t)
+        rows+=desktopRounds?'<div class="history-date">'+label+'</div>'+columns:
+          i?'<div class="mini">'+label+'</div>':roundDateHeader(label)
+      }
+      rows+=draw(item)
+    }
     const more=count<items.length?act('more','Show More '+icon('down'),'show-more'):''
-    out.innerHTML=summary+(countLabel?'':row(tag(label),tag(tally)))+card(rows+more,'table')
+    if(trigger){
+      const label=out.querySelector('[data-tally]')
+      if(label)label.textContent=tally
+      trigger.insertAdjacentHTML('beforebegin',rows)
+      if(!more)trigger.remove()
+      return
+    }
+    const countRow=countLabel?'':row(tag(label),'<span data-tally class="sub">'+tally+'</span>')
+    out.innerHTML=desktopRounds?rows+more:summary+countRow+card(rows+more,'table')
   }
   const payoutLabel=x=>x.action.startsWith('round:')?x.title+' #'+x.k:x.title
   function chooseAmounts(){
@@ -841,6 +859,7 @@ export function mount({logo,css,openWallet,qr,shouldDismiss,afterTap=(_,show)=>s
   const inviter=new URLSearchParams(location.search).get('ref')
   const entry=entryFlow({
     book,sheet,close,toast,account:()=>address,
+    live:liveStart && (next=>roundId(liveStart())+1===next),
     retryTime:()=>retryClock?.(),
     ui:{row,inside,primary,btn,act,usd,date,period,pickSide}
   })
@@ -860,7 +879,7 @@ export function mount({logo,css,openWallet,qr,shouldDismiss,afterTap=(_,show)=>s
       case 'arena':return arena()
       case 'account':return address?switchMode('wallet'):openWallet()
       case 'close':return close()
-      case 'more':limit+=batchSize();return fill()
+      case 'more':limit+=batchSize();return fill(root,true)
       case 'clear':q='';limit=0;f=fresh();return render()
       case 'outcome':return nav('rounds',null,{period:f.period,from:f.from,to:f.to,status:arg})
       case 'myRounds':case 'myFees':return nav(key==='myRounds'?'rounds':'ledger',null,{period:f.period,from:f.from,to:f.to})
@@ -870,12 +889,12 @@ export function mount({logo,css,openWallet,qr,shouldDismiss,afterTap=(_,show)=>s
         const choice=options[arg][val]
         if(choice==='Custom dates')return sheet('Custom dates · Local',
           '<label>From<input type="date" id="start" value="'+(f.from||day(book.now()||anchor,30))+'"></label><label>Through<input type="date" id="end" value="'+(f.to||day(book.now()||anchor))+'"></label><p class="red" role="alert"></p>'+primary('range','Apply dates'))
-        f[arg]=choice;limit=0;close();return render()
+        f[arg]=choice;return applyPicker(arg)
       }
       case 'range':{
         const from=find('#start').value,to=find('#end').value
         if(!from||!to||from>to){find('[role=alert]').textContent='Enter a valid start and end date.';return}
-        Object.assign(f,{from,to,period:'Custom dates'});limit=0;close();return render()
+        Object.assign(f,{from,to,period:'Custom dates'});return applyPicker('period')
       }
       case 'binance':return binance()
       case 'compare':return compare()
@@ -964,7 +983,11 @@ export function mount({logo,css,openWallet,qr,shouldDismiss,afterTap=(_,show)=>s
       }
       case 'alerts':return sheet('Notifications',()=>(isSample()&&hasAlerts()?alerts()+btn('read',read?'All read':'Mark all as read'):'<p>No notifications.</p>')+act('prefs','Notification settings'))
       case 'prefs':return sheet('Notification settings',()=>keys.map((k,i)=>`<label class="row"><span>${k}</span><input type="checkbox" data-pref="${i}" ${prefs[i]?'checked':''}></label>`).join('')+tag('In-app previews only. Settings are saved in this browser.')+primary('donePrefs','Done'))
-      case 'donePrefs':close();render();if(!persist())toast('Temporary settings only');return
+      case 'donePrefs':
+        // The checkboxes hold the draft. Dismissing a sheet never mutates
+        // persisted preferences, even when an alias is saved afterwards.
+        for(const box of dialog.querySelectorAll('[data-pref]'))prefs[box.dataset.pref]=box.checked
+        close();render();if(!persist())toast('Temporary settings only');return
       case 'read':read=true;close();render();return toast('All caught up')
       case 'wallet':return displayWallet()
       case 'disconnect':return disconnectWallet()
@@ -1019,9 +1042,7 @@ export function mount({logo,css,openWallet,qr,shouldDismiss,afterTap=(_,show)=>s
     if(e.target.type!=='checkbox')return
     const label=e.target.closest?.('label.row')
     if(label)paint(label,e,true)
-    const {pref}=e.target.dataset
-    if(pref!=null)prefs[pref]=e.target.checked
-    else {
+    if(e.target.dataset.pref==null){
       selectionVersion++
       selected[e.target.checked?'add':'delete'](Number(e.target.value))
     }

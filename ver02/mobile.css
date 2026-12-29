@@ -1,3 +1,7 @@
+/* Keep long private aliases inside the same card and earnings action. */
+.row > span:has(> [data-a="alias"]) { flex:none }
+.btn[data-a^="ledger:"] { overflow-wrap:anywhere }
+
 @media (width < 960px) {
   /* Clip both layers during a return to a live account page. */
   .layout>div.moving { position:relative;overflow:hidden;overflow:clip;overflow-anchor:none }

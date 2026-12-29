@@ -17,14 +17,14 @@ const round=Date.UTC(2026,11,25,11,30)
 const exchange=round+570000
 const errors=[]
 
-async function arena(timezoneId) {
+async function arena(timezoneId,feed) {
   const page=await browser.newPage({viewport:{width:1440,height:900},timezoneId,
     serviceWorkers:'block',reducedMotion:'reduce'})
   page.setDefaultTimeout(7500)
   page.on('pageerror',error=>errors.push(error.message))
   await page.routeWebSocket('**/*',ws=>{
     const connected=Date.now()
-    const timer=setInterval(()=>ws.send(JSON.stringify({
+    const timer=setInterval(()=>feed.active&&ws.send(JSON.stringify({
       e:'aggTrade',s:'BTCUSDT',p:'105060.12',T:exchange+Date.now()-connected
     })),150)
     ws.onClose(()=>clearInterval(timer))
@@ -64,7 +64,7 @@ async function arena(timezoneId) {
   await page.locator('.plot[data-clock-error]').waitFor()
   assert.equal(await predict.isEnabled(),false)
   fail=false
-  await plot.press('Enter')
+  await (home?plot:plot.getByRole('button')).press('Enter')
   await page.locator('.retry-history').waitFor()
   assert.equal(await predict.isEnabled(),false)
   historyUnavailable=false
@@ -102,6 +102,9 @@ async function arena(timezoneId) {
 
   // Recovery must not depend on scrolling back up to redraw the chart.
   await page.setViewportSize({width:393,height:739})
+  // The desktop pool is collapsed. Wait for the responsive form to finish
+  // expanding before scrolling, or its old bottom can leave the chart in view.
+  await page.locator('.pool[data-expanded=true]').waitFor()
   await page.evaluate(()=>scrollTo(0,document.documentElement.scrollHeight))
   await page.locator('canvas[data-in-view=false]').waitFor({state:'attached'})
   await page.evaluate(()=>window.dispatchEvent(new Event('offline')))
@@ -137,11 +140,12 @@ try {
     ['Asia/Tehran','up','102.60','181.85','79.25'],
     ['Europe/Amsterdam','down','77.60','134.35','56.75']
   ]){
-    const page=await arena(zone)
+    const feed={active:true}
+    const page=await arena(zone,feed)
     await page.locator('button.'+side).click()
     await page.locator('#amount').fill(amount)
     await page.keyboard.press('Escape')
-    await page.locator('#amount[aria-expanded=false]').waitFor()
+    await page.locator('.amount-control[data-open=false]').waitFor()
     assert.deepEqual(await page.locator('.payout-row strong').allTextContents(),[payout+' USDT','+'+profit+' USDT'])
     await page.locator('.predict').click()
     await page.locator('button[data-a=practiceStart]:visible').click()
@@ -157,6 +161,18 @@ try {
     await page.locator('button[data-a=practiceSubmit]').waitFor()
     await page.goBack()
     await page.locator('button[data-a=practiceConfirm]').waitFor()
+    if(!home&&side==='up'){
+      // A silent socket is different from a browser offline event.
+      feed.active=false
+      const retry=page.locator('button[data-a=practiceRetry]')
+      await retry.waitFor({timeout:9500})
+      assert.equal(await page.locator('button[data-a=practiceConfirm]').count(),0)
+      assert.equal(await page.evaluate(k=>JSON.parse(sessionStorage.getItem(k)).picks.length,practiceKey),0)
+      feed.active=true
+      await page.locator('.feed[data-live=true]').waitFor()
+      await retry.click()
+      await page.locator('button[data-a=practiceConfirm]').waitFor()
+    }
     // Saving a pick refreshes the open sheet before it closes. Verify the
     // entire path, including a second activation as soon as the first click returns.
     const confirm=page.locator('button[data-a=practiceConfirm]')
@@ -178,6 +194,10 @@ try {
     await page.goto(url+'?preview=1')
     const button=key=>page.locator('button[data-a="'+key+'"]:visible').first()
     await button('myRounds').waitFor()
+    if(!home){
+      await page.waitForFunction(()=>document.querySelector('.plot canvas')?.dataset.inView==='false')
+      assert.equal(await page.locator('.plot canvas').first().getAttribute('data-render-fps'),'0')
+    }
     await button('wallet').click()
     await button('connect').click()
     await page.locator('dialog.wa[open]').waitFor()
@@ -196,6 +216,14 @@ try {
     await page.locator('.live-time:visible').first().waitFor()
     const active=zone==='Asia/Tehran'?'15:00–15:15':'12:30–12:45'
     assert.ok((await page.locator('.live-time:visible').first().innerText()).includes(active+' Local'))
+    if(!home){
+      const rows=page.locator('#results .history-row[data-a]')
+      const before=await rows.count()
+      const first=await rows.first().elementHandle()
+      await button('more').click()
+      await rows.nth(before).waitFor()
+      assert.equal(await first.evaluate(el=>el.isConnected),true)
+    }
     await button('pick:period').click()
     await button('set:period:4').click()
     for(const id of ['start','end']) await page.locator('#'+id).fill('2026-12-24')

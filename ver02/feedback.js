@@ -166,7 +166,9 @@ function observeRows(root){
   new MutationObserver(records=>{
     for(const record of records){
       visit(record.removedNodes,row=>resize.unobserve(row))
-      visit(record.addedNodes,row=>resize.observe(row))
+      // The outgoing swipe layer is inert and discarded at animation end.
+      // Measuring its rows would repeat the incoming panel's layout work.
+      visit(record.addedNodes,row=>{if(!row.closest('.neighbour'))resize.observe(row)})
     }
   }).observe(root,{childList:true,subtree:true})
 }
@@ -360,7 +362,7 @@ export function feedback(root){
       track=null
       if(button&&blocked){e.preventDefault();e.stopImmediatePropagation();return}
     }
-    if(!button||e.defaultPrevented||e.button!==0||button.matches('[role="button"]'))return
+    if(!button||e.defaultPrevented||e.button!==0||button.matches('[role="button"],.chart-action'))return
     paint(button,e,panel)
   },true)
   return cancel
