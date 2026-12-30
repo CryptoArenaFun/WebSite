@@ -12,6 +12,9 @@ import {sheetMotion} from '../ver01/gestures.js'
 import {makeSample,example,slot,anchor,sum,time} from '../ver01/sample.js'
 
 const paths = {
+  purse:'M20 8V5a2 2 0 0 0-2-2H5a2.5 2.5 0 0 0 0 5h15a1 1 0 0 1 1 1v3m0 5v2a2 2 0 0 1-2 2H5a2.5 2.5 0 0 1-2.5-2.5v-13M22 12h-5a2.5 2.5 0 0 0 0 5h5zM17.5 14.5h.1',
+  group:'M15 20v-1a5 5 0 0 0-5-5H7a5 5 0 0 0-5 5v1M12 7a3.5 3.5 0 1 1-7 0 3.5 3.5 0 0 1 7 0M16 4a3.2 3.2 0 0 1 0 6.2M17 14a5 5 0 0 1 5 5v1',
+  check:'M21 12a9 9 0 1 1-18 0 9 9 0 1 1 18 0M8 12l3 3 5-6',
   overview:'M3 3h7v7H3zM14 3h7v7h-7zM3 14h7v7H3zM14 14h7v7h-7z',
   shield:'M12 2l9 3v6q0 7-9 11Q3 18 3 11V5z',
   copy:'M8 8h13v13H8zM15 5V3H3v12h2',
@@ -148,11 +151,11 @@ export function mount({logo,css,liveStart,openWallet,qr,shouldDismiss,afterTap=(
   else desktop.addListener(resizeAccount)
   const tabLabel=text=>'<span class="tab-label">'+text+'</span>'
   function desktopMenu(){
-    const icons={home:'overview',rounds:'history',refs:'people',xp:'star'}
+    const icons={home:'overview',rounds:'history',refs:'group',xp:'star'}
     const active=group[page]||page
     const links=tabKeys.map(key=>act(key,icon(icons[key])+tabLabel(tabs[key])+(key===active?'<span class="tab-marker"></span>':''),key===active?'on':'')).join('')
-    return '<aside class="account-nav"><div><div><h2>My Account</h2><nav aria-label="Account">'+links+
-      '</nav></div></div><footer>'+act('privacy',icon('shield')+'Privacy & local data')+'</footer></aside>'
+    return '<aside class="account-nav"><div><div><nav aria-label="Account">'+links+
+      '</nav></div></div></aside>'
   }
   const suppress=feedback(root)
   const slides=suppress&&pager(main,dialog,tabKeys,previewTab,nav,suppress,back,previous)
@@ -324,7 +327,8 @@ export function mount({logo,css,liveStart,openWallet,qr,shouldDismiss,afterTap=(
     const label=isSample()?'Preview':address?short(address):'Connect Wallet'
     const dot=isSample()?'<span class="preview-dot" role="img" aria-label="Practice funds"></span>':
       address?'<span class="connected-dot" role="img" aria-label="Wallet connected"></span>':''
-    const mark=dot?'<span class="wallet-mark">'+icon('wallet')+dot+'</span>':icon('wallet')
+    const walletIcon=icon(desktop.matches?'purse':'wallet')
+    const mark=dot?'<span class="wallet-mark">'+walletIcon+dot+'</span>':walletIcon
     const walletAction=inArena?(book.enabled?'practiceAccount':address?'account':'native'):'wallet'
     return `<div class="top"><header><button class="brand" data-a="arena"><img alt="" src="${logo}"><span>Crypto<b>Arena</b></span></button>
       ${inArena?'':act(returnAction,returnLabel,'chip desktop')}
@@ -434,7 +438,7 @@ export function mount({logo,css,liveStart,openWallet,qr,shouldDismiss,afterTap=(
       card(heading('Earnings Summary',unavailable)+row('Rounds Profit/Loss','—','rounds')+
         row('Referral Earnings','—','refs')+'<hr>'+row('<h3>Total Profit/Loss</h3>','—')+
         small('Round and referral data are not connected yet.'))+
-      sample+act('privacy','Privacy & local data','link full'))
+      sample+(desktop.matches?'':act('privacy','Privacy & local data','link full')))
     const intro=(symbol,title,description)=>'<div class="section-intro"><span class="section-icon">'+icon(symbol)+'</span><div><h2>'+title+'</h2>'+small(description)+'</div></div>'
     if(page==='rounds')return stack(liveCard()+
       card(intro('history','Round Performance','BTC/USDT · 15 min · Binance Spot')+'<hr>'+metrics('Rounds','Wins','Win rate'))+
@@ -489,13 +493,13 @@ export function mount({logo,css,liveStart,openWallet,qr,shouldDismiss,afterTap=(
     return '<div class="meter" style="--pct:'+rate+'%;--rest:'+rest+'"><div><b>'+label+'</b>'+small(caption)+'</div></div>'
   }
   function dashboard({pl,earned,played,winnings,losses,rate}){
-    const walletCard=card(heading(tag(icon('wallet'),'tile-icon')+'Wallet Balance',
+    const walletCard=card(heading(tag(icon('purse'),'tile-icon')+'Wallet Balance',
       controls(btn('refresh','Refresh')+btn('guest','Exit preview','exit-preview')))+
       small('Sample wallet · '+network.name)+
       '<div class="currency-list"><div>'+tag('₮','coin-usdt')+'<span>'+tag(network.currency)+'<b>'+balance()+'</b></span></div>'+
-      '<div>'+tag('◆','coin-bnb')+'<span>'+tag(network.native)+'<b>'+bnb()+'</b></span></div>'+
+      '<div>'+tag('<svg aria-hidden="true" viewBox="0 0 24 24" fill="currentColor"><path d="M12 1 19 8 16 11 12 7 8 11 5 8ZM1 12l3-3 3 3-3 3Zm8 0 3-3 3 3-3 3Zm8 0 3-3 3 3-3 3Zm-12 4 3-3 4 4 4-4 3 3-7 7Z"/></svg>','coin-bnb')+'<span>'+tag(network.native)+'<b>'+bnb()+'</b></span></div>'+
       act('copy:me',short(wallet())+' '+icon('copy'))+'</div>','funds-tile')
-    const rewards=card(heading('Claimable Balance',tag(icon('wallet'),'blue'))+
+    const rewards=card(heading('Claimable Balance')+
       row(amount(num(total()/100)+' '+tag(network.currency)),btn('claim',total()?'View Payouts '+arrow:'History','primary')),'claim-tile')
     const earnings=card(heading('Earnings Summary',dates(true))+
       amount(cash(pl+earned,true))+small('Total Profit/Loss · Before network fees')+
@@ -504,7 +508,7 @@ export function mount({logo,css,liveStart,openWallet,qr,shouldDismiss,afterTap=(
       '<div class="breakdown">'+ring(rate,played?num(rate)+'%':'—','Win rate',played?'var(--red)':'var(--line)')+
       '<div>'+row('Settled rounds',played)+'<hr>'+row(tag('●','green')+' Won',tag(winnings,'green'),'outcome:Won')+
       row(tag('●','red')+' Lost',tag(losses,'red'),'outcome:Lost')+'</div></div>'+small('Wins and losses only'))
-    const refs=act('refs',heading(tag(icon('people'),'tile-icon')+'My Referrals',tag('View List '+arrow,'blue'))+
+    const refs=act('refs',heading(tag(icon('group'),'tile-icon')+'My Referrals',tag('View List '+arrow,'blue'))+
       split(['3,500','Total referrals'],['1,200','Active in 30 days'])+
       '<div class="bar"><i style="width:34.29%;background:var(--green)"></i></div>','card account-shortcut')
     const xp=act('xp',row('<span class="align">'+levels+'<span><b>Level '+rank+'</b>'+small(remaining)+'</span></span>',tag('View XP '+arrow,'blue'))+
@@ -785,7 +789,7 @@ export function mount({logo,css,liveStart,openWallet,qr,shouldDismiss,afterTap=(
       }
       return '<div class="round-desk payouts">'+stack(breakdown+
         card(heading('Claim History',act('log','View All '+arrow))+(recent.join('')||small('No past claims.')),'recent-claims'))+stack(
-        card(heading('Claimable Balance',tag(icon('wallet'),'blue'))+amount(usd(total()))+small('Only confirmed amounts are included.'),'claim-tile')+
+        card(heading('Claimable Balance')+amount(usd(total()))+small('Only confirmed amounts are included.'),'claim-tile')+
         card(heading('Review')+review+submit+small('Practice only · Simulated BNB fee'))+
         card(heading('Referral Rewards')+row('Paid commissions',tag('History','blue'),'paid')+row('Pending · excluded',tag(usd(sum(fees.filter(x=>x.status==='Pending'),'value')),'gold'),'pending')))+'</div>'
     }
@@ -841,7 +845,7 @@ export function mount({logo,css,liveStart,openWallet,qr,shouldDismiss,afterTap=(
       draw=x=>line('activity:'+xp.indexOf(x),x.title,tag((x.value?'+':'')+x.value+' XP',x.value?'blue':'sub'),x.round?'#'+x.round:name(people[x.person]),date(x.t))
       if(desktop.matches){
         summary='<div class="xp-line sub"><span>Activity</span><span>Round / Referral</span><span>Date</span><span>Earned</span></div>'
-        draw=x=>act('activity:'+xp.indexOf(x),'<span class="align">'+tag(icon(x.round?'clock':'people'),'tile-icon')+x.title+'</span><span>'+
+        draw=x=>act('activity:'+xp.indexOf(x),'<span class="align">'+tag(icon(x.round?'check':'group'),'tile-icon')+x.title+'</span><span>'+
           (x.round?'#'+x.round:name(people[x.person]))+'</span><span>'+date(x.t)+'</span>'+
           tag((x.value?'+':'')+x.value+' XP',x.value?'blue':'sub')+arrow,'line xp-line')
       }
@@ -933,7 +937,7 @@ export function mount({logo,css,liveStart,openWallet,qr,shouldDismiss,afterTap=(
     if(!isSample()&&!address)return openWallet()
     if(desktop.matches){
       const changeMode=isSample()?btn('connect',address?'Show my wallet':'Connect wallet','full'):btn('sample','View sample','full')
-      return sheet('Wallet',()=>'<div class="desktop-wallet">'+walletInfo()+'</div>'+changeMode)
+      return sheet('Wallet',()=>'<div class="desktop-wallet">'+walletInfo()+'</div>'+changeMode+act('privacy','Privacy & local data','link full'))
     }
     const focusCard=()=>{
       window.scrollTo(0,0)

@@ -1,5 +1,4 @@
-import {game,desktopQuery,candlesURL} from '../catalog';
-import {history as loadSeries,lineFor} from '../historyChart';
+import {game,candlesURL} from '../catalog';
 import {clock, date, detailZone, readZone, watchZone, utcCandle} from '../../ver02/localTime';
 import {afterTap} from '../../src/fast/feedback';
 import {usePractice} from '../../src/fast/practice';
@@ -51,9 +50,9 @@ function CandleGraphic({r}:{r:Candle}) {
 
 
 const batchSize=()=>Math.max(5,Math.ceil(window.innerHeight/rowHeight));
-const Tile=memo(function Tile({r,dated,open,path}:{r:Candle;path?:string;dated?:boolean;open:(r:Candle)=>void}){
+const Tile=memo(function Tile({r,dated,open}:{r:Candle;dated?:boolean;open:(r:Candle)=>void}){
   useSyncExternalStore(watchZone,readZone);
-  return <button onClick={e=>afterTap(e.currentTarget,()=>open(r))}><small>{dated && date(r.t)} {range(r.t)}</small><b data-tone={direction(r)}>{outcome(r)}</b>{path&&<svg className="spark" data-result-tone={direction(r)} width="84" height="36" aria-hidden="true" viewBox="0 0 300 100" preserveAspectRatio="none"><path d={path} fill="none" stroke="currentColor" strokeWidth="1.6" vectorEffect="non-scaling-stroke"/></svg>}</button>;
+  return <button onClick={e=>afterTap(e.currentTarget,()=>open(r))}><small>{dated && date(r.t)} {range(r.t)}</small><b data-tone={direction(r)}>{outcome(r)}</b></button>;
 });
 
 type ArchiveProps={rows:Candle[];open:(r:Candle)=>void;more:()=>void;error:boolean;loading:boolean;finished:boolean;
@@ -203,24 +202,6 @@ export const RecentRounds=memo(function RecentRounds({start}:{start?:number}){
     history?.close(selected?'result':'rounds');
     setArchive(false);setSelected(undefined);
   }
-  const [sparks,setSparks]=useState<Map<number,string|undefined>>(new Map());
-  const latest=rows[0]?.t;
-  useEffect(()=>{
-    if(latest==null)return;
-    const query=matchMedia(desktopQuery);
-    let active=true;
-    const refresh=async()=>{
-      if(!query.matches||document.hidden)return;
-      const recent=cursor.current.slice(0,3);
-      if(!recent.length||recent[0].t!==latest)return;
-      await loadSeries(latest-period*(recent.length-1),recent.length);
-      if(active)setSparks(new Map(recent.map(c=>[c.t,lineFor(c.t,c.o,c.c)])));
-    };
-    void refresh();
-    document.addEventListener('visibilitychange',refresh);
-    query.addEventListener('change',refresh);
-    return ()=>{active=false;query.removeEventListener('change',refresh);document.removeEventListener('visibilitychange',refresh)};
-  },[latest]);
   const refunded=selected?.c===selected?.o;
   const book=usePractice();
   const pick=selected && book?.position(selected.t);
@@ -230,7 +211,7 @@ export const RecentRounds=memo(function RecentRounds({start}:{start?:number}){
   const won=side===result;
 
   return <section className="rr panel"><header><h2>Recent rounds</h2><button disabled={!rows.length} onClick={e=>afterTap(e.currentTarget,openList)}>View all ›</button></header>
-    {rows.length>0?<div className="rr-strip">{rows.slice(0,3).map(r=><Tile path={sparks.get(r.t)} r={r} key={r.t} open={open}/>)}</div>:!error&&<p>{finished?'No closed rounds available.':'Loading recent rounds…'}</p>}
+    {rows.length>0?<div className="rr-strip">{rows.slice(0,10).map(r=><Tile r={r} key={r.t} open={open}/>)}</div>:!error&&<p>{finished?'No closed rounds available.':'Loading recent rounds…'}</p>}
     {error&&<small>Binance unavailable <button onClick={()=>retry.current()}>Retry</button></small>}
     <dialog ref={panel} className={selected ? 'rr-sheet':'rr-sheet rr-archive'} aria-label={selected?'Round result':'Recent rounds'} onClose={reset}>
       {(archive||selected) && <div className="rr-inner">
