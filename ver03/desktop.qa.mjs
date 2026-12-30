@@ -68,6 +68,8 @@ try{
   for(const [width,height] of [[960,720],[980,1900],[1024,768],[1099,720],[1100,720],[1280,720],[1440,900],[1920,1080]]){
     await page.setViewportSize({width,height})
     await page.locator('.dashboard').waitFor()
+    assert.deepEqual(await page.locator('.account-nav button').allTextContents(),['Overview','Rounds','Referrals','XP'])
+    assert.equal(await page.locator('.account-nav h2').count(),0)
     await bounds('dashboard '+width)
     await shot('overview'+width)
   }
@@ -113,7 +115,8 @@ try{
   await page.setViewportSize({width:1440,height:900})
   await click('arena')
   await page.locator('.feed[data-live=true]').waitFor()
-  await page.locator('.rr-strip .spark').nth(2).waitFor()
+  await page.locator('.rr-strip button').nth(2).waitFor()
+  assert.equal(await page.locator('.rr-strip .spark').count(),0)
   // The animated selection is an independent layer in fast.css. Inspect the
   // layer itself, as the underlying button color can be correct while hidden.
   for(const reducedMotion of ['no-preference','reduce']){
@@ -144,6 +147,7 @@ try{
     if(width<960){
       assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),'narrow viewport scrolls horizontally')
     }else await bounds('arena '+width)
+    assert.equal(await page.locator('.rr-strip button:visible').count(),height>=1170?10:3)
     await shot('arena'+width)
     if(width<960){
       assert.equal(await page.locator('.zoom').count(),0)

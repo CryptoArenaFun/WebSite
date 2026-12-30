@@ -1,4 +1,4 @@
-.round-timer .desk-only,.rr .spark {display:none}
+.round-timer .desk-only,#root .rr-strip button:nth-child(n+4){display:none}
 @media(min-width:960px){
   :root {font-size:10px;scroll-padding-bottom:16px}
   #root .shell[data-version]{
@@ -55,16 +55,11 @@
   #root .rr>header h2{font-size:18px;letter-spacing:-.03em}
   #root .rr>header button,#root .section-title .help-link{color:#79c3ff;font-size:14px}
   #root .rr .rr-strip{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:0;margin:0}
-  #root .rr-strip button{display:grid;text-align:left;align-items:center;grid-template-rows:auto auto;grid-template-columns:auto 1fr;gap:6px;padding:0 18px;border:0;border-radius:0;background:none;height:auto}
+  #root .rr-strip button{display:grid;text-align:left;align-items:center;grid-template-rows:auto auto;grid-template-columns:1fr;gap:6px;padding:0 18px;border:0;border-radius:0;background:none;height:auto}
   #root .rr-strip button+button{border-left:var(--edge)}
-  #root .rr-strip button:first-child{padding-left:0}
-  #root .rr-strip button:last-child{padding-right:0}
   #root .rr-strip button:hover small{color:white}
   #root .rr-strip small{font-size:14px;color:var(--muted)}
   #root .rr-strip b{font-size:17px}
-  #root .rr-strip .spark{display:block;grid-area:1/2/3;justify-self:end;width:min(82px,92%);height:34px;color:var(--muted)}
-  #root .spark[data-result-tone=Up]{color:var(--up)}
-  #root .spark[data-result-tone=Down]{color:var(--down)}
   #root .shell>.prediction{
     padding:var(--gutter) var(--gutter) 0;gap:12px;
     border-bottom:0;border-radius:16px 16px 0 0;justify-content:space-between
@@ -139,10 +134,9 @@
   #root .plot .chart-grid{background-image:linear-gradient(to right,#30435355 1px,transparent 1px),linear-gradient(to top,#30435355 1px,transparent 1px);background-size:16.6667% 25%}
   #root .plot .chart-grid .icon{display:none}
   #root .rr .rr-strip{border:none}
-  #root .rr-strip button small,#root .rr-strip button b{grid-column:1;justify-self:start;margin:0}
+  #root .rr-strip button small,#root .rr-strip button b{grid-column:1;justify-self:center;margin:0}
   #root .rr-strip button b{grid-row:2}
   #root .rr-strip button small{grid-row:1}
-  #root .rr-strip button .spark{border:0}
   #root .rr>header{text-transform:capitalize}
   #root .timing span{font-size:clamp(11px,.83vw,13px)}
   @media(max-width:1200px){
@@ -205,11 +199,10 @@
   #root .shell[data-version]>.prediction{grid-area:3/2;gap:12px}
   #root .shell[data-version]>.predict-dock{grid-area:4/2;min-height:142px}
   #root .shell[data-version]>.rr{grid-area:3/1/5/2;justify-content:flex-start;padding:var(--gutter);gap:18px}
-  #root .shell .rr .rr-strip{grid-template-columns:1fr;grid-template-rows:repeat(3,minmax(0,1fr));flex:1 1 0;min-height:0}
-  #root .shell .rr-strip button{padding:18px 0;border:0;border-top:var(--edge);grid-template-columns:1fr auto;grid-template-rows:auto 1fr;gap:14px}
-  #root .rr-strip button small{font-size:17px}
-  #root .rr-strip button b{grid-area:1/2;font-size:19px;justify-self:end}
-  #root .rr-strip button .spark{grid-area:2/1/3/3;width:100%;height:100%;max-height:172px;min-height:0;contain:size}
+  #root .shell .rr .rr-strip{grid-template-columns:1fr;grid-auto-rows:minmax(0,1fr);flex:1 1 0;min-height:0}
+  #root .shell .rr-strip button{display:grid;padding:0 2px;border:0;border-top:var(--edge);grid-template-columns:1fr auto;grid-template-rows:1fr;gap:12px;font-variant-numeric:tabular-nums}
+  #root .rr-strip button small{font-size:17px;justify-self:start}
+  #root .shell .rr-strip button b{grid-area:1/2;font-size:18px;justify-self:end}
   #root .market h1,#root .section-title h2,#root .rr>header h2{font-size:23px}
   #root .market .bitcoin{width:50px;height:50px}
   #root .market p,#root .market .feed,#root .section-title .help-link,#root .rr>header button{font-size:16px}

@@ -14,8 +14,6 @@
   .page-body .layout :is(.account-nav,.card){border-radius:15px}
   .page-body .account-nav{padding:16px 11px}
   .page-body .account-nav button{font-size:15px;min-height:48px;gap:11px;border-radius:9px}
-  .page-body .account-nav h2{font-size:19px;margin:6px 12px 23px}
-  .page-body .account-nav footer button{font-size:13px;gap:6px}
   .page-body .account-nav .icon svg{width:19px;height:19px}
   .page-body .account-nav nav button:not(.on):hover{background:#1c3041}
   .page-body .title h1{font-size:clamp(26px,2.2vw,34px);line-height:1.15}
@@ -153,9 +151,6 @@
   :host{--margin:20px}
   .page-body .layout{grid-template-columns:164px minmax(0,1fr);gap:14px}
   .page-body .account-nav{padding-inline:7px}
-  .page-body .account-nav h2{font-size:17px}
-  .page-body .account-nav footer{margin-inline:3px}
-  .page-body .account-nav footer button{font-size:12px;gap:4px;padding-inline:0;white-space:nowrap}
   .page-body .layout .card{padding:14px}
   .page-body .account-rounds .history-panel{padding-bottom:0}
   .page-body .dashboard .balances{grid-template-columns:1.32fr 1fr}
@@ -177,11 +172,8 @@
     display:flex;flex-direction:row;align-items:center;gap:8px
   }
   .page-body .account-nav{padding:10px 14px}
-  .page-body .account-nav h2{margin:0 12px 0 0}
   .page-body .account-nav nav{flex:1}
   .page-body .account-nav nav button{flex:1;justify-content:center;gap:6px}
-  .page-body .account-nav footer{border:0;margin:0;padding:0}
-  .page-body .account-nav footer button{font-size:14px}
   .page-body .dashboard .balances{grid-template-columns:1fr}
   .page-body .dashboard{grid-template-rows:auto minmax(max-content,1.3fr) minmax(max-content,.8fr)}
   .page-body .layout .dashboard .card{padding:clamp(24px,3dvh,48px)}
@@ -214,4 +206,16 @@
   .page-body .dashboard .funds-tile .btn,.page-body .dashboard .account-shortcut .blue{font-size:16px}
   .page-body .account-rounds .history-panel{padding-bottom:0}
   .page-body .round-desk .row{min-height:40px}
+}
+
+@media(min-width:960px){
+  main .top header .chip .icon,.page-body .tile-icon .icon,.page-body .account-nav .icon{display:inline-flex;align-items:center;justify-content:center;flex:none;line-height:1}
+  main .top header .chip .icon svg,.page-body .tile-icon .icon svg,.page-body .account-nav .icon svg{width:20px;height:20px;display:block;stroke-width:1.9}
+  main .top header .wallet-chip{gap:9px}
+  main .top header .wallet-chip .wallet-label{margin:0}
+  main .top header .wallet-label+.icon svg{width:15px;height:15px}
+  main .top header .wallet-mark :is(.preview-dot,.connected-dot){bottom:-2px;right:-2px;box-shadow:0 0 0 2px #1c2b39}
+  .page-body .coin-bnb svg{width:23px;height:23px;display:block}
+  .page-body .xp-line .tile-icon{background:transparent;width:21px;height:21px;color:#90b3cd}
+  .page-body .account-nav nav button{gap:10px}
 }

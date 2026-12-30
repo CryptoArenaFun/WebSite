@@ -9,7 +9,7 @@ The Vite target `ver03` serves [/ver03/](https://cryptoarena.fun/ver03/) and the
 - On tall desktops (height at least 1170 px and aspect ratio at most 9:10), the full-width chart sits above recent rounds and the entry form. Account navigation runs across the top. Rounds and XP start with up to 24 rows and retain Show More.
 - The account uses the same header and content margins as the Arena. Balance and claimable amounts remain separate. Period filters affect results, never the wallet balance. Referral earnings, round outcomes and XP retain their individual actions.
 - At 1280 px and above a history row opens an inspection panel. The dedicated detail action opens the complete record. Back restores list state. Narrower screens go directly to the record.
-- Completed-round mini charts use the Binance Spot one-minute close sequence plus the opening price. Only a sequence matching the verified 15-minute endpoints can appear. A missing sequence leaves the original OHLC evidence available. Mini charts have no settlement role.
+- Recent Rounds displays local times and outcomes for three rounds, or up to ten in the tall desktop layout. View All and round details stay available. The four account tabs are Overview, Rounds, Referrals and XP. Privacy & local data is available in Wallet.
 
 ## Adding a game or network
 
