@@ -343,6 +343,28 @@ export function mount({logo,css,liveStart,openWallet,qr,shouldDismiss,afterTap=(
     }
     return isSample()?({home,rounds:roundList,round:detail,refs,list,person,ledger,claim,xp:level})[page]():real()
   }
+  // No tab cache. Metadata is reachable only through the gesture's own node.
+  const previews=new WeakMap()
+  let walletRevision=0
+  function takePreview(view,pane){
+    const saved=previews.get(pane)
+    if(!saved)return
+    previews.delete(pane)
+    if(pane.parentNode!==view||pane.dataset.page!==page||mode!==saved.mode||
+      walletRevision!==saved.walletRevision||book.snapshot()!==saved.revision||
+      book.played!==saved.played||roundId(book.now())!==saved.round||
+      (isSample()&&(!book.ready||book.error)))return
+    // IDs must be unique even during the handoff. The outgoing layer will
+    // be retired by the pager. The active pane regains its real controls.
+    for(const node of view.firstElementChild.querySelectorAll('[id]'))node.removeAttribute('id')
+    for(const [node,key] of saved.ids)node.id=key
+    for(const key of ['class','data-page','inert','aria-hidden'])pane.removeAttribute(key)
+    for(const timer of pane.querySelectorAll('[data-timer]')){
+      const value=countdown(Number(timer.dataset.timer))
+      if(timer.textContent!==value)timer.textContent=value
+    }
+    return pane
+  }
   function previewTab(target,whole){
     // Project the previous screen without popping its filters or scroll position.
     const prev=snapshot()
@@ -359,10 +381,18 @@ export function mount({logo,css,liveStart,openWallet,qr,shouldDismiss,afterTap=(
         el.innerHTML=top()
         return el
       }
+      const round=roundId(book.now())
       el.innerHTML=whole?top('back','')+'<div class="layout"><div>'+surface()+'</div></div>':goingBack?surface():content()
       fill(el)
       if(page==='rounds'||page==='round')updateLive(el)
-      for(const node of el.querySelectorAll('[id]'))node.removeAttribute('id')
+      const ids=[]
+      for(const node of el.querySelectorAll('[id]')){
+        ids.push([node,node.id])
+        node.removeAttribute('id')
+      }
+      if(!whole&&!goingBack&&Number.isFinite(round)&&(!isSample()||book.ready&&!book.error)){
+        previews.set(el,{ids,mode,walletRevision,round,revision:book.snapshot(),played:book.played})
+      }
       return el
     }finally{
       restore(prev)
@@ -394,22 +424,43 @@ export function mount({logo,css,liveStart,openWallet,qr,shouldDismiss,afterTap=(
     const returnLabel='Back to '+(sub&&routes.previous()?.mode!=='arena'?(previous().page==='rounds'?'Rounds':pages[previous().page]):'Arena')
     const dock='<div class="return-dock">'+act(returnAction,icon('back')+returnLabel,'return-link')+'</div>'
     document.title=pageTitle()+' · CryptoArena'
-    // Keep the outgoing layer attached during ordinary mobile tab changes.
-    // The pager retires it at animation end. Always build live controls from
-    // current state, including filters, round boundaries and the latest quote.
-    const view=quick===true&&!sub&&!desktop.matches&&main.querySelector('.page-body .pager')
+    // Only an accepted top-level mobile visit can promote a preview.
+    const view=quick&&!sub&&!desktop.matches&&main.querySelector('.page-body .pager')
     if(view){
-      const incoming=document.createElement('div')
-      incoming.innerHTML=content()
-      fill(incoming)
+      let incoming=takePreview(view,quick.pane)
+      if(!incoming){
+        incoming=document.createElement('div')
+        incoming.innerHTML=content()
+        fill(incoming)
+      }
       if(page==='rounds')updateLive(incoming)
-      main.querySelector('.layout>aside').outerHTML=sidebar
+      if(incoming===quick.pane){
+        // Slide the existing marker. Preserve both menus and their hit areas.
+        const strip=main.querySelector('.tabs')
+        const from=strip.querySelector('.on')
+        const to=strip.querySelector('[data-a="'+page+'"]')
+        from.classList.remove('on')
+        from.removeAttribute('aria-current')
+        to.classList.add('on')
+        to.setAttribute('aria-current','page')
+        to.append(strip.querySelector('.tab-line'))
+        const aside=main.querySelector('.layout>aside')
+        const oldLink=aside.querySelector('.on')
+        const newLink=aside.querySelector('[data-a="'+page+'"]')
+        oldLink.classList.remove('on')
+        oldLink.append(newLink.querySelector('.arrow'))
+        newLink.classList.add('on')
+      }else{
+        main.querySelector('.layout>aside').outerHTML=sidebar
+        main.querySelector('.tabs').outerHTML=tabMenu()
+        main.querySelector('.tabs .on').setAttribute('aria-current','page')
+      }
       main.querySelector('.title .desktop').textContent=pageTitle()
-      main.querySelector('.tabs').outerHTML=tabMenu()
-      main.querySelector('.tabs .on').setAttribute('aria-current','page')
       main.querySelector('.bell').classList.toggle('unread',isSample()&&!read&&hasAlerts())
       view.dataset.index=String(tabKeys.indexOf(page))
-      view.prepend(incoming)
+      // Both moves notify the row observer once the pane is interactive.
+      if(incoming.parentNode===view&&view.moveBefore)view.moveBefore(incoming,view.firstElementChild)
+      else view.prepend(incoming)
       return true
     }
     const body=sub?'<div class="detail-view"><div>'+surface()+'</div></div>':surface()
@@ -1149,6 +1200,7 @@ export function mount({logo,css,liveStart,openWallet,qr,shouldDismiss,afterTap=(
     session=controls
     refresh=reload
     const changed=address!==(next||''),updated=JSON.stringify(funds)!==JSON.stringify(values)
+    if(changed||updated||providerChanged)walletRevision++
     address=next||'';funds=values
     if(changed){
       if(dialog.open)entry.update()
