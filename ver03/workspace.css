@@ -1,0 +1,151 @@
+@media(min-width:1100px){
+  :host{--margin:clamp(24px,3.333vw,56px);--edge:#304353}
+  main .top,main .page-body .top{background:#131f2b;border:0;box-shadow:inset 0 -1px var(--edge)}
+  main .top header,.page-body .layout{max-width:1600px;padding-inline:var(--margin)}
+  main .top header{grid-template-columns:1fr auto 48px 178px;gap:14px;height:76px;font-size:15px}
+  main .top header .brand{font-size:22px;gap:8px;letter-spacing:-.04em;margin:0}
+  main .top header .brand img{width:53px}
+  main .top header .chip{height:43px;font-size:14px;background:#1c2b39;border:1px solid var(--edge);border-radius:9px}
+  .page-body{--space:clamp(12px,2vh,18px);--text:clamp(14px,1.05vw,16px);--line:var(--edge);--live-action:42px}
+  .page-body .layout{
+    max-height:980px;grid-template-columns:clamp(181px,15vw,214px) minmax(0,1fr);
+    gap:clamp(16px,1.66vw,26px);padding-block:clamp(16px,calc(8vh - 44px),28px) clamp(16px,calc(10vh - 54px),36px)
+  }
+  .page-body .layout :is(.account-nav,.card){border-radius:15px}
+  .page-body .account-nav{padding:16px 11px}
+  .page-body .account-nav button{font-size:15px;min-height:48px;gap:11px;border-radius:9px}
+  .page-body .account-nav h2{font-size:19px;margin:6px 12px 23px}
+  .page-body .account-nav footer button{font-size:13px;gap:6px}
+  .page-body .account-nav .icon svg{width:19px;height:19px}
+  .page-body .account-nav nav button:not(.on):hover{background:#1c3041}
+  .page-body .title h1{font-size:clamp(26px,2.2vw,34px);line-height:1.15}
+  .page-body .title .sub{font-size:13px}
+  .page-body .title .sub:before{content:"";display:inline-block;width:6px;height:6px;background:#ffbc53;border-radius:50%;margin:0 7px 2px 0}
+  .page-body .layout>div,.page-body .tab-area,.page-body .pager,.page-body .pager>div,.page-body .detail-view{min-width:0}
+  .page-body .layout .card h2,.page-body .layout .card h3{font-size:clamp(16px,1.26vw,19px);font-weight:650;letter-spacing:-.03em}
+  .page-body :is(.xp-desk,.round-desk){font-size:var(--text);gap:var(--space);height:100%;display:grid}
+  .page-body .layout .card{padding:clamp(16px,1.55vw,24px)}
+  .page-body .layout .current-strip .card{padding:0 16px 0 0;border-radius:0}
+  .page-body .dashboard{grid-template-rows:minmax(max-content,.95fr) minmax(max-content,1.37fr) minmax(max-content,1fr)}
+  .dashboard .balances{grid-column:1/-1;display:grid;grid-template-columns:1.42fr 1fr;gap:var(--space)}
+  .dashboard .balances>.card,.page-body .claim-tile,.page-body .dashboard>section{display:flex;flex-direction:column;justify-content:center}
+  .page-body .layout .claim-tile,.page-body .layout .xp-banner{
+    background:radial-gradient(ellipse at 115% -50%,#28527b66 0 39%,transparent 39.5%),linear-gradient(130deg,#19334b,#172839)
+  }
+  .dashboard .funds-tile .heading{margin:0}
+  .dashboard .funds-tile .heading h2,.dashboard .account-shortcut h2{display:flex;align-items:center;gap:10px}
+  .page-body .tile-icon{background:#1c3852;color:var(--blue);border-radius:7px;display:inline-grid;place-items:center;width:31px;height:31px}
+  .page-body .tile-icon svg{width:18px;height:18px}
+  .dashboard .funds-tile small{font-size:12px;margin:0 0 20px 41px}
+  .dashboard .funds-tile .btn{font-size:13px;min-height:35px}
+  .dashboard .claim-tile .amount .sub{font-size:14px;letter-spacing:0}
+  .dashboard .claim-tile .row{flex-wrap:wrap}
+  .dashboard .claim-tile .amount{margin:0}
+  .dashboard .claim-tile .heading{margin-bottom:28px}
+  .dashboard .currency-list,.dashboard .currency-list>div{display:flex;align-items:center;gap:10px}
+  .dashboard .currency-list{justify-content:space-between}
+  .dashboard .currency-list>div+div{padding-left:6%;border-left:1px solid var(--line)}
+  .dashboard .currency-list b{display:block;font-size:clamp(20px,1.7vw,26px);letter-spacing:-.04em}
+  .dashboard .currency-list .link{color:var(--sub);font-size:13px}
+  .coin-usdt,.coin-bnb{background:#20b794;color:#fff;font-size:20px;display:grid;place-items:center;width:31px;height:31px;border-radius:50%;font-weight:700}
+  .coin-bnb{background:#f8bc22;font-size:17px}
+  .dashboard .account-shortcut .blue{font-size:14px}
+  .page-body .dashboard>.account-shortcut{gap:12px}
+  .dashboard .account-shortcut .heading,.dashboard .account-shortcut .bar{margin:0}
+  .dashboard .account-shortcut .bar,.page-body .xp-banner .bar{height:8px}
+  .page-body .breakdown{display:flex;align-items:center;gap:clamp(20px,2vw,32px)}
+  .breakdown>div+div{flex:auto}
+  .page-body .breakdown .meter{
+    display:grid;place-items:center;width:clamp(114px,15vh,142px);aspect-ratio:1;border-radius:50%;
+    background:conic-gradient(var(--green) var(--pct),var(--rest) 0)
+  }
+  .meter>div{background:var(--panel);border-radius:50%;width:86%;height:86%;display:grid;justify-items:center;align-content:center}
+  .meter b{font-size:clamp(19px,1.53vw,24px);letter-spacing:-.045em}
+  .page-body .account-referrals .breakdown{margin-block:16px}
+  .page-body .account-referrals>section:not(.invite-panel){display:flex;flex-direction:column;justify-content:space-between}
+  .page-body .account-referrals .breakdown .meter{width:clamp(106px,13vh,128px)}
+  .page-body .account-rounds .history-panel{padding-bottom:0}
+  .page-body .account-rounds .current-strip{padding-block:15px}
+  .account-rounds .history-row{font-size:14px;min-height:clamp(40px,5.25vh,54px)}
+  .account-rounds .history-labels{font-size:13px;min-height:32px}
+  .account-rounds .history-row.selected{background:#1c3852;box-shadow:inset 3px 0 var(--blue);border-radius:6px}
+  .page-body .with-preview{display:grid;grid-template-columns:minmax(0,1fr) clamp(294px,23vw,358px);gap:var(--space);flex:1 0 295px;min-height:0;grid-template-rows:minmax(0,1fr)}
+  .page-body .with-preview .history-panel{padding:16px 14px 0;min-width:0}
+  .with-preview .history-row{grid-template-columns:1fr 1.27fr .94fr .81fr .82fr 1.55fr 1em;font-size:clamp(12px,.9vw,14px);padding-inline:6px}
+  .with-preview .history-labels{font-size:11px}
+  .with-preview .history-tools{display:grid;grid-template-columns:1fr 1fr 104px 104px;font-size:13px;gap:6px}
+  .with-preview .history-tools>*{min-width:0;width:100%}
+  .with-preview .history-tools .select{font-size:12px;padding-inline:6px}
+  .page-body .inspection{display:flex;flex-direction:column;gap:10px;overflow:auto;scrollbar-width:thin}
+  .page-body .inspection>*{flex-shrink:0}
+  .page-body .inspection .heading,.page-body .inspection .row,.page-body .inspection hr{margin:0}
+  .page-body .inspection .btn{margin-top:auto}
+  .round-desk{grid-template-columns:minmax(0,1.7fr) minmax(335px,1fr)}
+  .round-desk>.stack{gap:var(--space)}
+  .round-desk>.stack>.card{flex:auto;display:flex;flex-direction:column;justify-content:center;font-size:var(--text)}
+  .round-desk .round-prices{display:flex;flex-direction:column}
+  .round-desk .round-prices .inset{margin-top:auto}
+  .series{flex:1;min-height:195px;display:grid;grid-template-rows:1fr auto;gap:8px;margin:22px 0}
+  .series svg{height:100%;width:100%;min-height:0;background:linear-gradient(to top,#31435280 1px,transparent 1px) 0 0 / 100% 25%,linear-gradient(to right,#30435366 1px,transparent 1px) 0 0 / 16.6667% 100%}
+  .series>div{display:flex;justify-content:space-between;color:var(--sub);font-size:12px}
+  .inspection .series{min-height:95px;margin:6px 0}
+  .inspection .series>div{font-size:11px}
+  .payout-items{display:grid;grid-template-rows:auto minmax(0,1fr) auto;min-height:300px;gap:16px;overflow:hidden}
+  .payment-rows{overflow:auto}
+  .page-body .xp-desk{grid-template-rows:auto minmax(250px,1fr) auto}
+  .xp-banner{display:grid;align-items:center;grid-template-columns:1fr 1.6fr auto;gap:6%;min-height:clamp(130px,18vh,172px)}
+  .xp-banner .level{font-size:22px}
+  .xp-banner>div:first-of-type{padding-left:10%;border-left:1px solid var(--line)}
+  .xp-banner>.stack{gap:10px}
+  .page-body .xp-list{display:flex;flex-direction:column;gap:15px;min-height:0}
+  .xp-list #results{min-height:0;flex:auto}
+  .page-body .xp-list .table{padding:0;border:0}
+  .page-body .xp-list .xp-line{display:grid;grid-template-columns:1.4fr 1fr 1fr .6fr 20px;align-items:center;gap:12px;padding:10px 12px;min-height:52px;font-size:15px}
+  .xp-line.sub{font-size:13px}
+  @media(max-width:1260px){
+    .dashboard .balances{grid-template-columns:1.28fr 1fr}
+    .dashboard .claim-tile .amount{font-size:23px}
+    .dashboard .funds-tile .controls{gap:4px}
+    .dashboard .funds-tile .btn{font-size:12px}
+    .dashboard .currency-list>div+div{padding-left:3%}
+  }
+  @media(max-height:810px){
+    .page-body .layout .card{padding:14px 16px}
+    .page-body .layout .dashboard .meter{width:105px}
+    .page-body .dashboard .card .heading{margin-bottom:8px}
+    .dashboard .funds-tile small{margin-bottom:8px}
+    .page-body .dashboard>.account-shortcut{gap:6px}
+    .page-body .account-rounds .history-panel{padding-bottom:0}
+  }
+}
+@media(min-width:1100px){
+  .page-body .inspection .btn{flex:none;min-height:44px}
+  .page-body .balances .controls .btn{white-space:nowrap;flex:none}
+  .page-body .payouts>.stack:first-child{display:grid;grid-template-rows:minmax(320px,1fr) auto;min-height:0}
+  .page-body .payouts .payout-items{display:grid;min-height:0}
+  .page-body .payouts .recent-claims .row{min-height:38px}
+  .page-body .payouts .stack .primary{margin-block:18px 10px}
+  .page-body .payouts .claim-tile .amount{font-size:30px}
+  .page-body .round-desk>.stack{height:100%;align-content:stretch;display:flex;flex-direction:column}
+  .page-body .round-desk .row+.row{margin-top:11px}
+  .page-body .round-desk .stack .card .btn,.page-body .round-desk .stack .card>.link{flex:0 0 auto}
+  .page-body .account-referrals .card>.btn{flex:0 0 auto;margin-top:12px}
+  .page-body .series:not(:has(svg)){visibility:hidden}
+  .page-body .series[hidden]{display:none}
+  .page-body .current-strip .live-stats{font-size:14px}
+  .page-body .round-desk .round-prices{font-size:var(--text)}
+  .page-body .round-desk .round-date{justify-content:flex-start}
+  .page-body .round-desk .candle>div{font-size:16px}
+  .page-body .round-desk .candle{padding-block:8px}
+}
+@media(min-width:1100px){
+  .page-body .payouts .payout-items{grid-template-columns:minmax(0,1fr);justify-content:stretch}
+  .page-body .payouts .payment-rows .line{font-size:15px;min-height:72px}
+  .page-body .payouts .payment-rows .line small{font-size:13px}
+  .page-body .payouts .payment-rows .line .right{font-weight:620}
+  .page-body .payouts .payment-rows .line:last-child{border-bottom:0}
+  .page-body .payouts .recent-claims .heading{margin-bottom:10px}
+  .page-body .payouts .recent-claims .row+.row{margin-top:5px}
+  .page-body .payouts .recent-claims .row{border-top:1px solid var(--line);min-height:42px}
+  .page-body .layout .account-nav button:focus-visible,.page-body .layout button.history-row:focus-visible{outline:2px solid var(--blue);outline-offset:-2px}
+}
