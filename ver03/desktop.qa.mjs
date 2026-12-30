@@ -97,6 +97,22 @@ try{
   await click('arena')
   await page.locator('.feed[data-live=true]').waitFor()
   await page.locator('.rr-strip .spark').nth(2).waitFor()
+  // The animated selection is an independent layer in fast.css. Inspect the
+  // layer itself, as the underlying button color can be correct while hidden.
+  for(const reducedMotion of ['no-preference','reduce']){
+    await page.emulateMedia({reducedMotion})
+    for(const side of ['down','up']){
+      const choice=page.locator('.choices button.'+side)
+      await choice.click()
+      await page.locator('.choices button.'+side+'[aria-pressed=true]').waitFor()
+      const shade=await choice.evaluate(el=>{
+        const layer=getComputedStyle(el,'::before')
+        return layer.content==='none'||layer.content==='normal'?getComputedStyle(el).backgroundImage:layer.backgroundImage
+      })
+      assert.ok(shade.includes(side==='up'?'18, 71, 61':'75, 40, 52'),side+' '+reducedMotion+' '+shade)
+      if(reducedMotion==='no-preference')await shot('motion-'+side)
+    }
+  }
   await shot('arena')
   await page.locator('.zoom').click()
   await page.locator('.plot[data-chart-view=detail]').waitFor()

@@ -85,6 +85,14 @@
   #root .choices .up{--tone:var(--up);--shade:#12473d;--deep:#10352e}
   #root .choices .down{--tone:var(--down);--shade:#4b2834;--deep:#381f29}
   #root .choices :is(.up,.down):is([aria-pressed=true],div){background:linear-gradient(115deg,var(--shade),var(--deep));border-color:var(--tone);color:var(--tone)}
+  /* Keep the shared opacity transition, with the same dark surface and
+     outline as the reduced-motion treatment on this desktop layout. */
+  #root .choices button::before{inset:0;background:linear-gradient(115deg,var(--shade),var(--deep))}
+  #root .choices button.up[aria-pressed=true] span{color:#c3e6dc}
+  #root .choices button.down[aria-pressed=true] span{color:#ffced3}
+  @media(prefers-reduced-motion:no-preference){
+    #root .choices button:is(.up,.down)[aria-pressed=true]{background:#1b2b39}
+  }
   #root .choices .choice-check{position:absolute;top:10px;right:10px;padding:2px;border-radius:50%;color:#0e202b;stroke-width:3;background:var(--tone)}
   #root .choices button:hover{border-color:var(--tone)}
   #root .amount-label label{font-size:16px}
