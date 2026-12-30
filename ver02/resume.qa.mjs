@@ -11,6 +11,10 @@ const origin='http://127.0.0.1:4173'
 const page=await browser.newPage({viewport:{width:390,height:844},hasTouch:true,serviceWorkers:'block'})
 page.setDefaultTimeout(7500)
 const errors=[]
+const preview=!process.argv.includes('--home')
+let delayOpen=preview,holdHistory=false,held=0
+let releaseOpen
+const gate=new Promise(resolve=>{releaseOpen=resolve})
 page.on('pageerror',e=>errors.push(e.message))
 const base=Date.now()
 let jump=0,streams=0,lag=0,paused=false
@@ -44,7 +48,7 @@ try{
     ws.onClose(()=>clearInterval(timer))
     page.once('close',()=>clearInterval(timer))
   })
-  await page.route('**/*',route=>{
+  await page.route('**/*',async route=>{
     const {origin:host,pathname,searchParams:q}=new URL(route.request().url())
     if(host===origin){
       const path=pathname.endsWith('/')?pathname+'index.html':pathname
@@ -55,10 +59,25 @@ try{
     if(!pathname.endsWith('/klines'))return route.abort()
     const n=Number(q.get('limit')),step=q.get('interval')==='1s'?1000:900000
     const first=q.has('startTime')?Number(q.get('startTime')):Number(q.get('endTime'))+1-step*n
+    if (q.has('startTime') && step===900000 && n===1 && delayOpen) await gate
+    if (holdHistory && step===1000 && n===900) {
+      held++
+      // Leave the request pending. It must not delay a verified round or
+      // cause a working stream to be discarded on the history timeout.
+      return
+    }
     const json=Array.from({length:n},(_,i)=>[first+step*i,'49400.12','49500','48700','49444.44','100',first+step*(i+1)-1,'20',10,'1','1','0'])
     return route.fulfill({json,headers})
   })
   await page.goto(origin+(process.argv.includes('--home')?'/':'/ver02/')+'?practice=1')
+  if (preview) {
+    for(let i=0;i<60&&!streams;i++)await page.waitForTimeout(50)
+    assert.equal(streams,1,'connect the socket before history resolves')
+    await page.waitForTimeout(350)
+    await blocked()
+    delayOpen=false
+    releaseOpen()
+  }
   await active.waitFor()
   await page.locator('button.down').tap()
   await page.locator('#amount').fill('32.75')
@@ -101,6 +120,35 @@ try{
   paused=false
   await recovered()
   assert.equal(streams,3)
+  if (preview) {
+    const opening=await page.locator('.plot canvas').getAttribute('data-round-open')
+    assert.ok(opening)
+    holdHistory=true
+    await hide(true)
+    await network(false,true)
+    await blocked()
+    const begin=Date.now()
+    await network(true)
+    await hide(false)
+    await recovered()
+    const ms=Date.now()-begin
+    assert.ok(ms<4000,'stalled history blocked a same-round recovery')
+    await page.waitForTimeout(5350)
+    assert.ok(held>0)
+    assert.equal(streams,4,'a history timeout must not tear down the socket')
+    await recovered()
+    assert.equal(await page.locator('.plot canvas').getAttribute('data-round-open'),opening)
+    console.log(engine,'same round with stalled history recovered in',ms,'ms')
+    holdHistory=false
+    // A socket that stays open but stops delivering must get replaced.
+    paused=true
+    await blocked()
+    for(let i=0;i<100&&streams===4;i++)await page.waitForTimeout(50)
+    assert.equal(streams,5)
+    await blocked()
+    paused=false
+    await recovered()
+  }
   // Wake in a new round. Reject the old round's trades until fresh data arrives.
   const label=await page.locator('.market-title p').innerText()
   await hide(true)
