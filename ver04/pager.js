@@ -73,7 +73,8 @@ export function pager(main,dialog,keys,preview,commit,suppress,back,previous){
     const sizes=bar?geometry?.sizes??Array.from(bar.closest('.tabs').querySelectorAll('button'),b=>[b.offsetLeft,b.offsetWidth]):null
     const labels=bar?[...bar.closest('.tabs').querySelectorAll('.tab-label')]:[]
     run={view,labels,current:view.firstElementChild,whole,game,y:prior?.y||0,detail,bar,sizes,index,width:geometry?.width??view.offsetWidth,animations:[]}
-    if(!tap)view.classList.add('moving')
+    // Let preview read scroll state before changing the strip's layout.
+    if(!tap&&(detail||whole||geometry))view.classList.add('moving')
     return true
   }
   function underline(r,progress){
@@ -83,11 +84,15 @@ export function pager(main,dialog,keys,preview,commit,suppress,back,previous){
   }
   function draw(delta,target){
     const r=run,dir=Math.sign(target-r.index)
-    if(target!==r.target){
+    const changed=target!==r.target
+    if(!changed&&delta===r.delta)return
+    r.delta=delta
+    if(changed){
       r.other?.remove()
       r.target=target;r.dir=dir;r.other=null
       if(r.detail||keys[target]){
         r.other=preview(r.detail?null:keys[target],r.whole)
+        if(r.bar)r.view.classList.add('moving')
         r.view.append(r.other)
         if(r.game){
           // Reuse the mounted chart rather than previewing an unrelated account tab.
@@ -101,7 +106,7 @@ export function pager(main,dialog,keys,preview,commit,suppress,back,previous){
           const y=r.game?r.game.scrollTop:Math.min(r.y,Math.max(0,r.other.offsetHeight-window.innerHeight))
           r.other.style.top=(window.scrollY-y)+'px'
         }
-      }
+      }else if(r.bar)r.view.classList.add('moving')
     }
     const progress=Math.min(1,Math.abs(delta)/r.width)
     r.offset=-dir*(r.other?progress:progress*.13)*100
@@ -111,7 +116,16 @@ export function pager(main,dialog,keys,preview,commit,suppress,back,previous){
     if(r.bar){
       r.bar.style.transform=underline(r,progress)
       const t=r.other?progress:0
-      r.labels.forEach((label,i)=>Object.assign(label.style,labelStyle(i===r.index?1-t:i===target?t:0)))
+      // A reversal resets the previous destination. Between direction
+      // changes only the two participating labels have changing styles.
+      if(changed||!r.styled){
+        r.labels.forEach((label,i)=>{
+          if(i!==r.index&&i!==target)Object.assign(label.style,labelStyle(0))
+        })
+        r.styled=true
+      }
+      Object.assign(r.labels[r.index].style,labelStyle(1-t))
+      if(r.labels[target])Object.assign(r.labels[target].style,labelStyle(t))
     }
   }
   // Continue the same motion on live controls. Only the outgoing page is
@@ -158,11 +172,23 @@ export function pager(main,dialog,keys,preview,commit,suppress,back,previous){
     }
     if(change&&!run.detail){
       const source=run,y=window.scrollY
-      reset()
-      // A top-of-page tab switch keeps the strip geometry. Avoid forcing
-      // layout of the new list before the browser can paint the handoff.
+      // Keep just this gesture's candidate until synchronous navigation
+      // accepts it. Never carry nodes into history or an asynchronous Back.
       const geometry=animate&&!source.whole&&!y&&!source.refresh?source:null
-      commit(keys[source.target],!!geometry)
+      const pane=geometry?.other
+      // Leave both layers in their last painted positions while the router
+      // captures scroll state. Resetting styles here would force layout.
+      if(pane)run=null
+      else reset()
+      try{
+        commit(keys[source.target],geometry?{pane}:false)
+      }finally{
+        if(pane&&source.current.isConnected&&source.view.firstElementChild===source.current){
+          // History declined the visit. Restore the original interactive pane.
+          run=source
+          reset()
+        }else if(pane?.classList.contains('neighbour'))pane.remove()
+      }
       // A pending history traversal can decline a tab visit.
       if(source.current.isConnected&&source.view.firstElementChild===source.current)return
       if(!animate||!start(false,source.whole,geometry))return after?.()

@@ -6,7 +6,8 @@ This route starts from the ver02 interface at 8d7810e. Keep the existing layout,
 
 - Keep receiving quotes while the account covers Arena. Skip only the covered price pulse and digit transitions. A back gesture can reveal Arena.
 - A height-only phone resize leaves row observation intact. Width changes and desktop flex layout changes still trigger measurement.
-- A synchronous mobile tab switch at the top retains the outgoing layer until the animation finishes. Reuse tab geometry for this handoff only. The destination controls use the current data. Full-page slides, history restoration and deferred updates use the complete render.
+- A synchronous mobile tab switch at the top retains the outgoing layer until the animation finishes. Reuse tab geometry for this handoff only. A horizontal drag builds an inert preview with no live IDs. After synchronous navigation accepts the visit, the same pane can become interactive if the wallet, mode, practice revision, play state and round still match. Restore IDs, update live values and enroll rows for hit testing. Keep both layers in place while reading scroll state. No preview is saved in history or retained for future gestures.
+- A canceled gesture discards the preview. A reversal builds the other destination. Missing or stale data, full-page slides, history restoration and deferred updates retain the fresh render path. During a drag, update only the two changing labels after direction lock.
 - Compute local date boundaries once per filter pass. Keep the exchange clock and candle IDs unchanged.
 
 ## Verification
@@ -20,4 +21,4 @@ node ver04/reliability.qa.mjs chromium
 node ver04/viewport.qa.mjs chromium
 ```
 
-Compare ver02 and ver04 at the same viewport and motion preference. Check the tab strip mid-slide, interruption by another tap, detail Back, search and Show More. With an active feed and sample history open, compare the cost of style recalculation during the same scroll gesture. Confirm that the visible price still updates on return. Compare existing output files byte for byte before releasing.
+Compare the previous and current ver04 builds at the same viewport and motion preference. The first-tap suite checks pane identity, live controls, a simulated candle rollover during a swipe, cancellation, history and the DOM fallback for older browsers. Check the tab strip mid-slide, interruption by another tap, detail Back, search and Show More. With an active feed and sample history open, compare the cost of style recalculation during the same scroll gesture. Confirm that the visible price still updates on return. Compare existing output files byte for byte before releasing.

@@ -12,6 +12,7 @@ try{
   page.on('pageerror',e=>errors.push(e.message))
   const base=process.argv.includes('--home')?'/':'/ver04/'
   const origin='http://127.0.0.1:4173'
+  let serverTime=1797423600000
   await page.routeWebSocket('**/*',()=>{})
   await page.route('**/*',route=>{
     const {origin:host,pathname,searchParams:q}=new URL(route.request().url())
@@ -19,7 +20,7 @@ try{
       const path=pathname===base?pathname+'index.html':pathname
       return route.fulfill({path:fileURLToPath(new URL('../dist'+path,import.meta.url))})
     }
-    const serverTime=1797423600000,headers={'Access-Control-Allow-Origin':'*'}
+    const headers={'Access-Control-Allow-Origin':'*'}
     if(pathname.endsWith('/time'))return route.fulfill({json:{serverTime},headers})
     if(!pathname.endsWith('/klines'))return route.abort()
     const n=Number(q.get('limit')),step=q.get('interval')==='1s'?1000:900000
@@ -81,6 +82,74 @@ try{
   }
   await page.goto(origin+base+'?preview=1',{waitUntil:'domcontentloaded'})
   await live('myRounds').waitFor()
+  if(base==='/ver04/'){
+    const panel=page.locator('.pager')
+    const visible=page.locator('.pager>div:first-child')
+    const begin=async()=>{
+      await touch('touchStart',{x:323,y:345})
+      for(const x of [295,230,142,90]){
+        await wait(24)
+        await touch('touchMove',{x,y:345})
+      }
+      const preview=panel.locator('.neighbour')
+      await preview.waitFor({state:'attached'})
+      assert.ok(await preview.evaluate(n=>n.hasAttribute('inert')&&n.getAttribute('aria-hidden')==='true'&&!n.querySelector('[id]')))
+      return preview.elementHandle()
+    }
+    const finish=async candidate=>{
+      await touch('touchEnd')
+      await wait(380)
+      assert.equal(await panel.locator(':scope > div').count(),1)
+      assert.ok(await visible.evaluate(n=>!n.hasAttribute('inert')&&!n.hasAttribute('aria-hidden')&&!n.hasAttribute('data-page')))
+      assert.equal(await page.locator('.tabs [aria-current=page]').count(),1)
+      return visible.evaluate((n,old)=>n===old,candidate)
+    }
+    const first=await begin()
+    assert.ok(await finish(first),'fresh swipe must retain the actual pane')
+    const rows=visible.locator('#results button.line')
+    assert.equal(await rows.count(),10)
+    assert.ok(await rows.first().evaluate(b=>b.style.getPropertyValue('--row-hit')!==''))
+    const search=visible.locator('input[type=search]')
+    await search.fill('9999999999')
+    assert.equal(await rows.count(),0)
+    await search.fill('')
+    assert.equal(await rows.count(),10)
+    await search.blur()
+    await page.evaluate(()=>window.scrollTo(0,0))
+    await tap('home')
+    // A canceled visit cannot leak controls, a new history entry or IDs.
+    const before=await page.evaluate(()=>history.length)
+    const aborted=await begin()
+    await touch('touchCancel')
+    await wait(400)
+    assert.equal(await aborted.evaluate(n=>n.isConnected),false)
+    assert.equal(await page.evaluate(()=>history.length),before)
+    assert.equal(await page.locator('.tabs .on').getAttribute('data-a'),'home')
+    // Move the simulated exchange forward one candle while the finger is down.
+    const stale=await begin()
+    const oldTime=await stale.evaluate(n=>Number(n.querySelector('[data-live]').dataset.live))
+    const synced=page.waitForResponse(r=>r.url().endsWith('/time'))
+    serverTime+=900000
+    await page.evaluate(()=>window.dispatchEvent(new Event('online')))
+    await synced
+    await wait(350)
+    assert.equal(await finish(stale),false,'a changed round requires fresh controls')
+    assert.equal(Number(await visible.locator('[data-live]').getAttribute('data-live')),oldTime+900000)
+    assert.equal(await rows.count(),10)
+    await tap('home')
+    // Also cover engines without the state-preserving DOM move API.
+    await page.evaluate(()=>Object.defineProperty(Element.prototype,'moveBefore',{configurable:true,value:undefined}))
+    assert.ok(await finish(await begin()))
+    assert.ok(await rows.first().evaluate(b=>b.style.getPropertyValue('--row-hit')!==''))
+    await page.goBack()
+    await wait(380)
+    assert.equal(await page.locator('.tabs .on').getAttribute('data-a'),'home')
+    await page.goForward()
+    await wait(380)
+    assert.equal(await rows.count(),10)
+    await tap('home')
+    console.log('Verified swipe reuse, row hit areas, filtering, cancellation, round rollover, fallback moves and history.')
+  }
   await tap('rounds')
   await drag({x:316,y:283},-178)
   await firstTap(225)
