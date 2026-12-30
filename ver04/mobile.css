@@ -1,3 +1,9 @@
+/* Pre-layout only. No scroll extent, pointer target or visible layer until a swipe. */
+.pager > [data-prepared] {
+  position:absolute;top:0;left:0;width:100%;height:0;overflow:hidden;
+  visibility:hidden;pointer-events:none;will-change:auto
+}
+
 /* Keep long private aliases inside the same card and earnings action. */
 .row > span:has(> [data-a="alias"]) { flex:none }
 .btn[data-a^="ledger:"] { overflow-wrap:anywhere }

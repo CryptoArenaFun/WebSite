@@ -115,7 +115,7 @@ function observeRows(root){
     const changes=[]
     const footers=[]
     for(const {target:button} of entries){
-      if(!button.isConnected||button.closest('.neighbour'))continue
+      if(!button.isConnected||button.closest('.neighbour,[data-prepared]'))continue
       const rect=button.getBoundingClientRect()
       if(!rect.height)continue
       if(button.hasAttribute('data-live')){
@@ -160,7 +160,7 @@ function observeRows(root){
     measuredWidth=width
     for(const row of root.querySelectorAll(accountRows)){
       resize.unobserve(row)
-      resize.observe(row)
+      if(!row.closest('.neighbour,[data-prepared]'))resize.observe(row)
     }
   })
   const visit=(nodes,add)=>{
@@ -175,7 +175,7 @@ function observeRows(root){
       visit(record.removedNodes,row=>resize.unobserve(row))
       // The outgoing swipe layer is inert and discarded at animation end.
       // Measuring its rows would repeat the incoming panel's layout work.
-      visit(record.addedNodes,row=>{if(!row.closest('.neighbour'))resize.observe(row)})
+      visit(record.addedNodes,row=>{if(!row.closest('.neighbour,[data-prepared]'))resize.observe(row)})
     }
   }).observe(root,{childList:true,subtree:true})
 }

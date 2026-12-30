@@ -35,9 +35,35 @@ export function desktopGlide(main,previous){
   from.querySelector('.tab-label').animate({transform:['scale(1.08)','scale(1)']},timing)
 }
 
-// Render one inert neighbour on direction lock. Pointer moves only translate layers.
+// Prepare one adjacent pane per idle period. A cold gesture still works synchronously.
 export function pager(main,dialog,keys,preview,commit,suppress,back,previous){
-  let drag,run
+  let drag,run,pending=false
+  function prepare(retries=2){
+    if(pending||window.innerWidth>=960||quiet())return
+    pending=true
+    const build=deadline=>{
+      pending=false
+      if(run||drag||dialog.open||document.hidden||window.innerWidth>=960||window.scrollY||quiet())return
+      const view=main.querySelector('.pager')
+      if(!view||main.querySelector('input:focus,textarea:focus'))return
+      const i=Number(view.dataset.index)
+      const missing=[keys[i+1],keys[i-1]].filter(key=>key&&!view.querySelector('[data-prepared][data-page="'+key+'"]'))
+      if(!missing.length)return
+      // Avoid polling indefinitely on busy or high-refresh displays.
+      if(deadline&&deadline.timeRemaining()<6){
+        if(retries)prepare(retries-1)
+        return
+      }
+      const pane=preview(missing[0],false,true)
+      if(!pane)return
+      view.append(pane)
+      if(missing.length>1)prepare()
+    }
+    setTimeout(()=>{
+      if(window.requestIdleCallback)window.requestIdleCallback(build)
+      else build()
+    },60)
+  }
   function reset(){
     drag=null
     if(!run)return
@@ -55,6 +81,7 @@ export function pager(main,dialog,keys,preview,commit,suppress,back,previous){
     current.style.transform=''
     if(bar)bar.style.transform=''
     for(const label of labels)label.removeAttribute('style')
+    prepare()
     if(refresh)queueMicrotask(()=>{if(current.isConnected)refresh()})
   }
   function start(detail=false,full=false,geometry=null,tap=false){
@@ -93,7 +120,7 @@ export function pager(main,dialog,keys,preview,commit,suppress,back,previous){
       if(r.detail||keys[target]){
         r.other=preview(r.detail?null:keys[target],r.whole)
         if(r.bar)r.view.classList.add('moving')
-        r.view.append(r.other)
+        if(r.other.parentNode!==r.view)r.view.append(r.other)
         if(r.game){
           // Reuse the mounted chart rather than previewing an unrelated account tab.
           document.body.dataset.peek=''
@@ -281,7 +308,7 @@ export function pager(main,dialog,keys,preview,commit,suppress,back,previous){
   })
   window.addEventListener('blur',()=>{if(drag)reset()})
   window.addEventListener('resize',()=>{if(run&&run.width!==run.view.offsetWidth)reset()})
-  return {reset,returning,defer(fn){
+  return {reset,returning,prepare,defer(fn){
     if(!run)return false
     run.refresh=fn
     return true
