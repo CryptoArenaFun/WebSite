@@ -343,35 +343,49 @@ export function mount({logo,css,liveStart,openWallet,qr,shouldDismiss,afterTap=(
     }
     return isSample()?({home,rounds:roundList,round:detail,refs,list,person,ledger,claim,xp:level})[page]():real()
   }
-  // No tab cache. Metadata is reachable only through the gesture's own node.
+  // Prepared nodes belong to one mounted mobile pager, never to history.
   const previews=new WeakMap()
   let walletRevision=0
-  function takePreview(view,pane){
+  function validPreview(pane,target){
     const saved=previews.get(pane)
-    if(!saved)return
+    return saved&&pane.dataset.page===target&&mode===saved.mode&&
+      walletRevision===saved.walletRevision&&book.snapshot()===saved.revision&&
+      book.played===saved.played&&roundId(book.now())===saved.round&&
+      (!isSample()||book.ready&&!book.error)
+  }
+  function takePreview(view,pane){
+    if(!validPreview(pane,page)||pane.parentNode!==view)return
+    const saved=previews.get(pane)
     previews.delete(pane)
-    if(pane.parentNode!==view||pane.dataset.page!==page||mode!==saved.mode||
-      walletRevision!==saved.walletRevision||book.snapshot()!==saved.revision||
-      book.played!==saved.played||roundId(book.now())!==saved.round||
-      (isSample()&&(!book.ready||book.error)))return
     // IDs must be unique even during the handoff. The outgoing layer will
     // be retired by the pager. The active pane regains its real controls.
     for(const node of view.firstElementChild.querySelectorAll('[id]'))node.removeAttribute('id')
     for(const [node,key] of saved.ids)node.id=key
     for(const key of ['class','data-page','inert','aria-hidden'])pane.removeAttribute(key)
-    for(const timer of pane.querySelectorAll('[data-timer]')){
-      const value=countdown(Number(timer.dataset.timer))
-      if(timer.textContent!==value)timer.textContent=value
-    }
+    refreshTimers(pane)
     return pane
   }
-  function previewTab(target,whole){
+  function previewTab(target,whole,prepare=false){
+    if(prepare){
+      if(isSample()&&(!book.ready||book.error))return
+    }else if(target&&!whole){
+      const pane=main.querySelector('.pager > [data-prepared][data-page="'+target+'"]')
+      if(validPreview(pane,target)){
+        pane.className='neighbour'
+        delete pane.dataset.prepared
+        refreshTimers(pane)
+        if(target==='rounds')updateLive(pane)
+        return pane
+      }
+      pane?.remove()
+    }
     // Project the previous screen without popping its filters or scroll position.
     const prev=snapshot()
     const goingBack=target==null
     const next=goingBack?previous():{...prev,page:target,f:fresh(),q:'',limit:0,y:0}
     const el=document.createElement('div')
-    el.className='neighbour'
+    if(prepare)el.dataset.prepared=''
+    else el.className='neighbour'
     el.dataset.page=next.page
     el.setAttribute('aria-hidden','true')
     el.setAttribute('inert','')
@@ -384,7 +398,7 @@ export function mount({logo,css,liveStart,openWallet,qr,shouldDismiss,afterTap=(
       const round=roundId(book.now())
       el.innerHTML=whole?top('back','')+'<div class="layout"><div>'+surface()+'</div></div>':goingBack?surface():content()
       fill(el)
-      if(page==='rounds'||page==='round')updateLive(el)
+      if(!prepare&&(page==='rounds'||page==='round'))updateLive(el)
       const ids=[]
       for(const node of el.querySelectorAll('[id]')){
         ids.push([node,node.id])
@@ -392,7 +406,7 @@ export function mount({logo,css,liveStart,openWallet,qr,shouldDismiss,afterTap=(
       }
       if(!whole&&!goingBack&&Number.isFinite(round)&&(!isSample()||book.ready&&!book.error)){
         previews.set(el,{ids,mode,walletRevision,round,revision:book.snapshot(),played:book.played})
-      }
+      }else if(prepare)return
       return el
     }finally{
       restore(prev)
@@ -426,7 +440,9 @@ export function mount({logo,css,liveStart,openWallet,qr,shouldDismiss,afterTap=(
     document.title=pageTitle()+' · CryptoArena'
     // Only an accepted top-level mobile visit can promote a preview.
     const view=quick&&!sub&&!desktop.matches&&main.querySelector('.page-body .pager')
+    if(!sub&&!desktop.matches)slides?.prepare()
     if(view){
+      for(const pane of view.querySelectorAll(':scope > [data-prepared]'))pane.remove()
       let incoming=takePreview(view,quick.pane)
       if(!incoming){
         incoming=document.createElement('div')
@@ -1155,7 +1171,11 @@ export function mount({logo,css,liveStart,openWallet,qr,shouldDismiss,afterTap=(
     if(dialog.open)entry.update()
     if(inArena||document.hidden)return
     if(page==='rounds'||page==='round')updateLive()
-    for(const timer of root.querySelectorAll?.('[data-timer]')||[]){
+    refreshTimers(root)
+  }
+  function refreshTimers(scope){
+    for(const timer of scope.querySelectorAll?.('[data-timer]')||[]){
+      if(timer.closest?.('[data-prepared]'))continue
       const label=countdown(Number(timer.dataset.timer))
       if(timer.textContent!==label)timer.textContent=label
     }

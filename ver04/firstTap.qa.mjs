@@ -99,12 +99,20 @@ try{
     const finish=async candidate=>{
       await touch('touchEnd')
       await wait(380)
-      assert.equal(await panel.locator(':scope > div').count(),1)
+      assert.equal(await panel.locator(':scope > div:not([data-prepared])').count(),1)
+      assert.ok(await panel.locator('[data-prepared]').count()<=2)
       assert.ok(await visible.evaluate(n=>!n.hasAttribute('inert')&&!n.hasAttribute('aria-hidden')&&!n.hasAttribute('data-page')))
       assert.equal(await page.locator('.tabs [aria-current=page]').count(),1)
       return visible.evaluate((n,old)=>n===old,candidate)
     }
+    const staged=panel.locator('[data-prepared][data-page="rounds"]')
+    await staged.waitFor({state:'attached'})
+    const ready=await staged.elementHandle()
+    assert.ok(await ready.evaluate(n=>n.hasAttribute('inert')&&n.getAttribute('aria-hidden')==='true'&&
+      !n.querySelector('[id]')&&n.offsetHeight===0&&getComputedStyle(n).visibility==='hidden'))
+    assert.equal(await staged.locator('button.line').count(),10)
     const first=await begin()
+    assert.ok(await first.evaluate((n,old)=>n===old,ready),'first move must reuse prepared rows')
     assert.ok(await finish(first),'fresh swipe must retain the actual pane')
     const rows=visible.locator('#results button.line')
     assert.equal(await rows.count(),10)
@@ -137,7 +145,9 @@ try{
     assert.equal(Number(await visible.locator('[data-live]').getAttribute('data-live')),oldTime+900000)
     assert.equal(await rows.count(),10)
     await tap('home')
-    // Also cover engines without the state-preserving DOM move API.
+    // A cold gesture must still work without preparation or state-preserving moves.
+    await staged.waitFor({state:'attached'})
+    await staged.evaluate(n=>n.remove())
     await page.evaluate(()=>Object.defineProperty(Element.prototype,'moveBefore',{configurable:true,value:undefined}))
     assert.ok(await finish(await begin()))
     assert.ok(await rows.first().evaluate(b=>b.style.getPropertyValue('--row-hit')!==''))
