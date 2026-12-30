@@ -1,4 +1,4 @@
-import {game,seriesURL,desktopQuery} from '../catalog';
+import {game,seriesURL} from '../catalog';
 // Preview-specific lifecycle. The renderer is based on src/fast/live-chart.ts
 // at a94388f. The published home and other previews still use their own feeds.
 import { appendKeyframe, recordMotion, stableDetailTicks, blend, controls, detailRange, visiblePoints, ema, paddedRange, viewport, type Point, type TickGrid } from "../../ver02/windowPoints";
@@ -26,7 +26,6 @@ export function startLiveChart(start: number, el: Elements, quote: (q: Quote) =>
   const priceTicks = Array.from(el.priceAxis.querySelectorAll("span"));
   const timeTicks = Array.from(el.timeAxis.querySelectorAll("span"));
   const axis = el.host.parentElement?.querySelector<HTMLElement>(".axis-frame");
-  const workspace = matchMedia(desktopQuery);
   let width = 0, height = 0, dpr = 1, tipX = 0;
   function resize() {
     const box = el.host.getBoundingClientRect();
@@ -250,7 +249,7 @@ export function startLiveChart(start: number, el: Elements, quote: (q: Quote) =>
         // Straight segments close only the fill boundary; historical prices are cubic curves.
         area.lineTo(tipX, targetY); area.lineTo(x(series[0].time), targetY); area.closePath();
         const regions = [
-          { top: 0, bottom: split, color: workspace.matches?"#27e1a3":"#00c52e", from: workspace.matches?"#27e1a345":"#00c52e40", to: workspace.matches?"#27e1a304":"#00c52e03" },
+          { top: 0, bottom: split, color: "#00c52e", from: "#00c52e40", to: "#00c52e03" },
           { top: split, bottom: height, color: "#ee5264", from: "#ee526406", to: "#ee526438" },
         ];
         for (const region of regions) {
@@ -259,7 +258,7 @@ export function startLiveChart(start: number, el: Elements, quote: (q: Quote) =>
           const gradient = ctx!.createLinearGradient(0, region.top, 0, region.bottom);
           gradient.addColorStop(0, region.from); gradient.addColorStop(1, region.to);
           ctx!.fillStyle = gradient; ctx!.fill(area);
-          ctx!.strokeStyle = region.color; ctx!.lineWidth = mode.current === "detail" || workspace.matches ? 2 : 1.5; ctx!.lineJoin = "round"; ctx!.lineCap = "round"; ctx!.stroke(path);
+          ctx!.strokeStyle = region.color; ctx!.lineWidth = mode.current === "detail" ? 2 : 1.5; ctx!.lineJoin = "round"; ctx!.lineCap = "round"; ctx!.stroke(path);
           ctx!.restore();
         }
       }
@@ -276,7 +275,7 @@ export function startLiveChart(start: number, el: Elements, quote: (q: Quote) =>
         transitionTimer = window.setTimeout(() => outgoing.forEach(old => old.remove()), 400);
       }
 
-      const targetY = y(target), tipY = y(tip), color = !live ? "#929ba4" : tip >= target ? (workspace.matches?"#27e1a3":"#00c52e") : (workspace.matches?"#ff6975":"#ee5264");
+      const targetY = y(target), tipY = y(tip), color = !live ? "#929ba4" : tip >= target ? "#00c52e" : "#ee5264";
       if (targetY >= 0 && targetY <= height) {
         ctx!.beginPath(); ctx!.setLineDash([4, 3]); ctx!.lineWidth = 1; ctx!.strokeStyle = "#969da3";
         ctx!.moveTo(0, targetY); ctx!.lineTo(width, targetY); ctx!.stroke(); ctx!.setLineDash([]);
@@ -284,7 +283,7 @@ export function startLiveChart(start: number, el: Elements, quote: (q: Quote) =>
       } else el.targetLabel.style.visibility = "hidden";
       el.point.style.color = color;
       for (const element of [el.point, el.badge]) {
-        element.style.top = "0"; element.style.translate = "0 "+tipY.toFixed(2)+"px"; element.style.backgroundColor = element === el.badge && !workspace.matches ? (!live ? "#606e7f" : tip >= target ? "#008329" : "#c5344c") : color; element.style.visibility = "visible";
+        element.style.top = "0"; element.style.translate = "0 "+tipY.toFixed(2)+"px"; element.style.backgroundColor = element === el.badge ? (!live ? "#606e7f" : tip >= target ? "#008329" : "#c5344c") : color; element.style.visibility = "visible";
       }
       if (mode.current === "detail" && (timestamp - tickGridUpdated >= 500 || !tickGrid)) {
         tickGrid = stableDetailTicks(minY, maxY, tickGrid);

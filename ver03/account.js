@@ -1,5 +1,4 @@
-import {game,network,profile,desktopQuery} from './catalog.ts'
-import {drawHistory} from './historyChart.ts'
+import {profile} from './catalog.ts'
 import {day,date,clock,watchZone,detailZone,utcCandle} from '../ver02/localTime.ts'
 import {entryFlow} from './entry.js'
 import {listInput} from '../ver02/listInput.js'
@@ -12,9 +11,6 @@ import {sheetMotion} from '../ver01/gestures.js'
 import {makeSample,example,slot,anchor,sum,time} from '../ver01/sample.js'
 
 const paths = {
-  purse:'M20 8V5a2 2 0 0 0-2-2H5a2.5 2.5 0 0 0 0 5h15a1 1 0 0 1 1 1v3m0 5v2a2 2 0 0 1-2 2H5a2.5 2.5 0 0 1-2.5-2.5v-13M22 12h-5a2.5 2.5 0 0 0 0 5h5zM17.5 14.5h.1',
-  group:'M15 20v-1a5 5 0 0 0-5-5H7a5 5 0 0 0-5 5v1M12 7a3.5 3.5 0 1 1-7 0 3.5 3.5 0 0 1 7 0M16 4a3.2 3.2 0 0 1 0 6.2M17 14a5 5 0 0 1 5 5v1',
-  check:'M21 12a9 9 0 1 1-18 0 9 9 0 1 1 18 0M8 12l3 3 5-6',
   overview:'M3 3h7v7H3zM14 3h7v7h-7zM3 14h7v7H3zM14 14h7v7h-7z',
   shield:'M12 2l9 3v6q0 7-9 11Q3 18 3 11V5z',
   copy:'M8 8h13v13H8zM15 5V3H3v12h2',
@@ -140,18 +136,13 @@ export function mount({logo,css,liveStart,openWallet,qr,shouldDismiss,afterTap=(
   const routes=navigation(window,capture,display,options)
   const tabKeys=Object.keys(tabs)
   // Rebuild only across the existing layout boundary. Keep route, filters and list state.
-  const desktop=window.matchMedia(desktopQuery)
-  const portraitDesk=window.matchMedia(desktopQuery+' and (min-height:1170px) and (max-aspect-ratio:9/10)')
-  const inspector=window.matchMedia('(min-width: 1280px)')
-  let inspect
+  const desktop=window.matchMedia('(min-width: 960px)')
   const resizeAccount=()=>{if(!inArena)render()}
-  portraitDesk.addEventListener('change',()=>{if(page==='rounds'||page==='xp')resizeAccount()})
-  inspector.addEventListener('change',()=>{if(page==='rounds')resizeAccount()})
   if(desktop.addEventListener)desktop.addEventListener('change',resizeAccount)
   else desktop.addListener(resizeAccount)
   const tabLabel=text=>'<span class="tab-label">'+text+'</span>'
   function desktopMenu(){
-    const icons={home:'overview',rounds:'history',refs:'group',xp:'star'}
+    const icons={home:'overview',rounds:'history',refs:'people',xp:'star'}
     const active=group[page]||page
     const links=tabKeys.map(key=>act(key,icon(icons[key])+tabLabel(tabs[key])+(key===active?'<span class="tab-marker"></span>':''),key===active?'on':'')).join('')
     return '<aside class="account-nav"><div><div><nav aria-label="Account">'+links+
@@ -187,7 +178,6 @@ export function mount({logo,css,liveStart,openWallet,qr,shouldDismiss,afterTap=(
   }
   function applyPicker(key){
     // Applying a choice replaces the opener while the sheet animates out.
-    if(page==='rounds')inspect=undefined
     returnPicker=key
     limit=0
     close()
@@ -254,10 +244,10 @@ export function mount({logo,css,liveStart,openWallet,qr,shouldDismiss,afterTap=(
   const search=label=>`<input type="search" autocomplete="off" aria-label="${label}" placeholder="${label}" maxlength="80" value="${esc(q)}">`
   const query=()=>q.toLowerCase().trim().replace(/^#/,'')
   function snapshot(){
-    return {page,id,user,inspect,f:{...f},q,limit,scoped,y:window.scrollY||0}
+    return {page,id,user,f:{...f},q,limit,scoped,y:window.scrollY||0}
   }
   function restore(state){
-    ;({page,id,user,inspect,f,q,limit,scoped}=state)
+    ;({page,id,user,f,q,limit,scoped}=state)
     if(scoped!=null){ensureSample();if(!people[scoped])scoped=null}
   }
   const panelScrollArea=()=>find('.pager>div,.detail-view>div>:last-child')
@@ -293,13 +283,11 @@ export function mount({logo,css,liveStart,openWallet,qr,shouldDismiss,afterTap=(
       document.body.dataset.panel=''
       restore({f:fresh(),q:'',limit:0,scoped:null,id:128456,user:0,...state})
     }
-    const returningRow=page==='rounds'&&!inArena&&!state.inspect&&main.querySelector('.history-row.selected')?.dataset.a
     const resume=!inArena&&slides?.returning()
     if(!inArena)book.activate(mode==='sample')
     render()
     waitingForData=!inArena&&isSample()&&!book.ready&&(state.y||state.panelY||state.listY)?state:null
     position(state)
-    if(returningRow)find('[data-a="'+returningRow+'"]')?.focus({preventScroll:true})
     if(resume)resume()
     input?.arrived(inArena?'arena':page)
   }
@@ -308,7 +296,7 @@ export function mount({logo,css,liveStart,openWallet,qr,shouldDismiss,afterTap=(
     return {...snapshot(),page:group[page]||'home',q:'',limit:0,f:fresh(),y:0,...prev}
   }
   function nav(target,arg,extra={}){
-    const next={...snapshot(),mode:isSample()?'sample':mode,page:target,inspect:undefined,q:'',limit:0,y:0,f:{...fresh(),...extra}}
+    const next={...snapshot(),mode:isSample()?'sample':mode,page:target,q:'',limit:0,y:0,f:{...fresh(),...extra}}
     if(target==='round')next.id=Number(arg||rounds[0]?.id||id)
     if(target==='person')next.user=Number(arg??user)
     if(target==='ledger')next.scoped=arg!=null?Number(arg):null
@@ -327,8 +315,7 @@ export function mount({logo,css,liveStart,openWallet,qr,shouldDismiss,afterTap=(
     const label=isSample()?'Preview':address?short(address):'Connect Wallet'
     const dot=isSample()?'<span class="preview-dot" role="img" aria-label="Practice funds"></span>':
       address?'<span class="connected-dot" role="img" aria-label="Wallet connected"></span>':''
-    const walletIcon=icon(desktop.matches?'purse':'wallet')
-    const mark=dot?'<span class="wallet-mark">'+walletIcon+dot+'</span>':walletIcon
+    const mark=dot?'<span class="wallet-mark">'+icon('wallet')+dot+'</span>':icon('wallet')
     const walletAction=inArena?(book.enabled?'practiceAccount':address?'account':'native'):'wallet'
     return `<div class="top"><header><button class="brand" data-a="arena"><img alt="" src="${logo}"><span>Crypto<b>Arena</b></span></button>
       ${inArena?'':act(returnAction,returnLabel,'chip desktop')}
@@ -381,10 +368,9 @@ export function mount({logo,css,liveStart,openWallet,qr,shouldDismiss,afterTap=(
   const pageTitle=()=>desktop.matches&&tabs[page]?tabs[page]:pages[page]
   function surface(){
     const sub=!tabs[page]
-    const mainTitle=desktop.matches&&page==='round'?'<h1>Round #'+id+'</h1>':
-      desktop.matches&&page==='claim'?'<h1>Payouts</h1>':sub?'<h1>'+pages[page]+'</h1>':
+    const mainTitle=sub?'<h1>'+pages[page]+'</h1>':
       '<h1 class="mobile">My Account</h1><h1 class="desktop">'+pageTitle()+'</h1>'
-    const title=`<div class="title">${mainTitle}${sub&&desktop.matches?tag(isSample()?'Preview · '+game.source:network.name):sub?tag(page==='round'?'#'+id:'Preview','fine'):tag(isSample()?'Preview · Binance Spot':'BNB Smart Chain','desktop sub')}</div>`
+    const title=`<div class="title">${mainTitle}${sub?tag(page==='round'?'#'+id:'Preview','fine'):tag(isSample()?'Preview · Binance Spot':'BNB Smart Chain','desktop sub')}</div>`
     const index=tabKeys.indexOf(page)
     const menu=sub?'':`<nav class="tabs" aria-label="Account">${Object.entries(tabs).map(([k,v])=>act(k,tabLabel(v)+(page===k?'<span class="tab-line"></span>':''),page===k?'tab-button on':'tab-button')).join('')}</nav>`
     const body=sub?content():`<div class="tab-area">${menu}<div class="pager" data-index="${index}"><div>${content()}</div></div></div>`
@@ -406,15 +392,10 @@ export function mount({logo,css,liveStart,openWallet,qr,shouldDismiss,afterTap=(
     const body=sub?'<div class="detail-view"><div>'+surface()+'</div></div>':surface()
     document.title=pageTitle()+' · CryptoArena'
     main.innerHTML='<div class="page-body">'+top(returnAction,returnLabel)+`<div class="layout">${sidebar}<div>${body}</div></div></div>`+dock
-    main.querySelector('.account-nav nav .on')?.setAttribute('aria-current','page')
-    for(const el of main.querySelectorAll('[data-series]')){
-      const r=rounds.find(r=>String(r.t)===el.dataset.series)
-      if(r)void drawHistory(el,r)
-    }
     if(desktop.matches){
       desktopGlide(main,previousTab)
       // The shared tab animation handles vertical travel and label scaling.
-      if(portraitDesk.matches&&previousTab&&!matchMedia('(prefers-reduced-motion: reduce)').matches&&
+      if(matchMedia('(max-aspect-ratio:9/10)').matches&&previousTab&&!matchMedia('(prefers-reduced-motion: reduce)').matches&&
          !document.documentElement.hasAttribute('data-still')){
         const from=find('.account-nav nav [data-a="'+previousTab+'"]')
         const active=find('.account-nav nav .on')
@@ -438,7 +419,7 @@ export function mount({logo,css,liveStart,openWallet,qr,shouldDismiss,afterTap=(
       card(heading('Earnings Summary',unavailable)+row('Rounds Profit/Loss','—','rounds')+
         row('Referral Earnings','—','refs')+'<hr>'+row('<h3>Total Profit/Loss</h3>','—')+
         small('Round and referral data are not connected yet.'))+
-      sample+(desktop.matches?'':act('privacy','Privacy & local data','link full')))
+      sample+act('privacy','Privacy & local data','link full'))
     const intro=(symbol,title,description)=>'<div class="section-intro"><span class="section-icon">'+icon(symbol)+'</span><div><h2>'+title+'</h2>'+small(description)+'</div></div>'
     if(page==='rounds')return stack(liveCard()+
       card(intro('history','Round Performance','BTC/USDT · 15 min · Binance Spot')+'<hr>'+metrics('Rounds','Wins','Win rate'))+
@@ -461,7 +442,7 @@ export function mount({logo,css,liveStart,openWallet,qr,shouldDismiss,afterTap=(
     const compact=desktop.matches&&demo
     const info='<div class="wallet-identity">'+
       row('<h3>Wallet Balance</h3>',compact?'':tag(status,demo?'gold fine':funds==='error'?'red fine':'fine'))+
-      small(provider+' · '+network.name+(demo&&!compact?' · '+me:''))+
+      small(provider+' · BNB Smart Chain'+(demo&&!compact?' · '+me:''))+
       '<div class="wallet-address"><span class="address" dir="ltr">'+esc(compact?short(wallet()):wallet())+'</span>'+
       (compact?'<button class="copy-wallet" data-a="copy:me" aria-label="Copy address">'+icon('copy')+'</button>':act('copy:me','Copy address','link copy-wallet'))+'</div></div>'
     const balances='<div class="wallet-actions">'+
@@ -489,40 +470,20 @@ export function mount({logo,css,liveStart,openWallet,qr,shouldDismiss,afterTap=(
     }
   }
   const playButton=()=>primary('play',book.played?'Resume practice':'Play with practice USDT')
-  function ring(rate,label,caption,rest='var(--red)'){
-    return '<div class="meter" style="--pct:'+rate+'%;--rest:'+rest+'"><div><b>'+label+'</b>'+small(caption)+'</div></div>'
-  }
-  function dashboard({pl,earned,played,winnings,losses,rate}){
-    const walletCard=card(heading(tag(icon('purse'),'tile-icon')+'Wallet Balance',
-      controls(btn('refresh','Refresh')+btn('guest','Exit preview','exit-preview')))+
-      small('Sample wallet · '+network.name)+
-      '<div class="currency-list"><div>'+tag('₮','coin-usdt')+'<span>'+tag(network.currency)+'<b>'+balance()+'</b></span></div>'+
-      '<div>'+tag('<svg aria-hidden="true" viewBox="0 0 24 24" fill="currentColor"><path d="M12 1 19 8 16 11 12 7 8 11 5 8ZM1 12l3-3 3 3-3 3Zm8 0 3-3 3 3-3 3Zm8 0 3-3 3 3-3 3Zm-12 4 3-3 4 4 4-4 3 3-7 7Z"/></svg>','coin-bnb')+'<span>'+tag(network.native)+'<b>'+bnb()+'</b></span></div>'+
-      act('copy:me',short(wallet())+' '+icon('copy'))+'</div>','funds-tile')
-    const rewards=card(heading('Claimable Balance')+
-      row(amount(num(total()/100)+' '+tag(network.currency)),btn('claim',total()?'View Payouts '+arrow:'History','primary')),'claim-tile')
-    const earnings=card(heading('Earnings Summary',dates(true))+
-      amount(cash(pl+earned,true))+small('Total Profit/Loss · Before network fees')+
-      '<hr>'+row('Rounds Profit/Loss',cash(pl,true),'myRounds')+row('Referral Earnings',cash(earned,true),'myFees'))
-    const perf=card(heading('Round Performance',act('myRounds','View All '+arrow))+
-      '<div class="breakdown">'+ring(rate,played?num(rate)+'%':'—','Win rate',played?'var(--red)':'var(--line)')+
-      '<div>'+row('Settled rounds',played)+'<hr>'+row(tag('●','green')+' Won',tag(winnings,'green'),'outcome:Won')+
-      row(tag('●','red')+' Lost',tag(losses,'red'),'outcome:Lost')+'</div></div>'+small('Wins and losses only'))
-    const refs=act('refs',heading(tag(icon('group'),'tile-icon')+'My Referrals',tag('View List '+arrow,'blue'))+
-      split(['3,500','Total referrals'],['1,200','Active in 30 days'])+
-      '<div class="bar"><i style="width:34.29%;background:var(--green)"></i></div>','card account-shortcut')
-    const xp=act('xp',row('<span class="align">'+levels+'<span><b>Level '+rank+'</b>'+small(remaining)+'</span></span>',tag('View XP '+arrow,'blue'))+
-      row('<h3>'+num(points,0)+' XP</h3>',tag(progress+'%','blue'))+
-      '<div class="bar"><i style="width:'+progress+'%"></i></div>','card account-shortcut')
-    return '<div class="account-overview dashboard"><div class="balances">'+walletCard+rewards+'</div>'+earnings+perf+refs+xp+'</div>'
-  }
   function home(){
     const items=rounds.filter(matches), winnings=items.filter(r=>r.status==='Won').length, losses=items.filter(r=>r.status==='Lost').length
     const played=winnings+losses, rate=played?winnings*100/played:0
     const pl=sum(items,'pl'), earned=sum(fees.filter(x=>matches(x)&&x.status!=='Pending'),'value')
-    if(desktop.matches)return dashboard({pl,earned,played,winnings,losses,rate})
-    const summary=card(heading('Earnings Summary',dates(true))+row('Rounds Profit/Loss',cash(pl,true),'myRounds')+row('Referral Earnings',cash(earned,true),'myFees')+'<hr>'+row('<h3>Total Profit/Loss</h3>',cash(pl+earned,true))+small('Rounds + referrals · Before network fees')+(f.period==='All time'?'':small('Local · Wallet and claims show current totals')))
-    const perf=card(heading('Round Performance',act('myRounds','View all '+arrow))+row('<b>'+played+' rounds</b>',played?num(rate)+'% win rate':'—')+`<div class="bar win"><i style="width:${rate}%"></i></div>`+row(act('outcome:Won','● '+winnings+' won','green'),act('outcome:Lost',losses+' lost ●','red'))+small('Wins and losses only'))
+    const wide=desktop.matches
+    const summary=card(heading('Earnings Summary',dates(true))+row('Rounds Profit/Loss',cash(pl,true),'myRounds')+row('Referral Earnings',cash(earned,true),'myFees')+'<hr>'+row('<h3>Total Profit/Loss</h3>',cash(pl+earned,true))+small(wide?'Before network fees':'Rounds + referrals · Before network fees')+(f.period==='All time'?'':small('Local · Wallet and claims show current totals')))
+    const perf=card(heading('Round Performance',act('myRounds',(wide?'View All ':'View all ')+arrow))+row('<b>'+played+' rounds</b>',played?num(rate)+'% win rate':'—')+`<div class="bar win"><i style="width:${rate}%"></i></div>`+row(act('outcome:Won','● '+winnings+' won','green'),act('outcome:Lost',losses+' lost ●','red'))+small('Wins and losses only'))
+    if(wide){
+      const referrals=act('refs',heading('<span class="align blue">'+icon('people')+'<span>My Referrals</span></span>',arrow)+
+        split(['3,500','Total referrals'],['1,200','Active in 30 days']),'card account-shortcut')
+      const level=act('xp',row('<span class="align">'+levels+'<span><b>Level '+rank+'</b>'+small(remaining)+'</span></span>',
+        tag(num(points,0)+' XP','blue'))+'<div class="bar"><i style="width:'+progress+'%"></i></div>','card account-shortcut')
+      return '<div class="account-overview">'+walletInfo()+summary+perf+referrals+level+'</div>'
+    }
     return grid(summary+perf,card(act('refs',`<span class="align"><span class="bigicon blue">${icon('people')}</span><span><h3>My Referrals</h3>${small('3,500 total · 1,200 active in 30 days')}</span></span>${arrow}`,'row full'))+
       card(act('xp',row(`<span class="align">${levels}<span><h3>Level ${rank}</h3>${small(remaining)}</span></span>`,tag(num(points,0)+' XP','blue')+arrow)+'<div class="bar"><i style="width:'+progress+'%"></i></div>','full'))+
       (address?'':btn('connect','Connect wallet','full'))+act('privacy','Privacy & local data','link full'),
@@ -530,7 +491,7 @@ export function mount({logo,css,liveStart,openWallet,qr,shouldDismiss,afterTap=(
   }
   const roundHeader=(status,number='')=>
     '<div class="round-head"><span class="coin">₿</span><h3>BTC/USDT</h3>'+status+
-    small(game.source+' · '+game.candle)+(number?small('#'+number):'')+'</div>'
+    small('Binance Spot · 15m')+(number?small('#'+number):'')+'</div>'
   const output='<div class="feed" id="results"></div>'
   const pickSide=r=>tag(r.side,r.side==='Up'?'green':'red')
   function countdown(end){
@@ -580,25 +541,11 @@ export function mount({logo,css,liveStart,openWallet,qr,shouldDismiss,afterTap=(
     return '<div class="history-tools"><h2>'+title+'</h2><div>'+icon('search')+
       search(placeholder)+'</div>'+filters+'</div>'
   }
-  const series=r=>r.close!=null&&r.open!=null&&desktop.matches?'<div class="series" data-series="'+r.t+'"></div>':''
-  function previewRound(r){
-    const settled=r.close!=null, canceled=r.status==='Canceled'
-    const result=settled?usd(r.entry+r.pl):canceled?usd(r.entry):'Pending'
-    return card(heading('Round #'+r.id,act('dismiss','Close','link'))+
-      row(tag(r.status+(r.claim?' · '+r.claim:''),r.status==='Lost'?'red':r.status==='Won'?'green':'sub'),tag(period(r.t)+' Local'))+
-      series(r)+row('Your selection',r.side)+row('Entry',usd(r.entry))+
-      row(canceled?'Refund':'Payout',result)+'<hr>'+row('Profit / Loss',settled||canceled?cash(r.pl,true):'—')+
-      primary('round:'+r.id,'Open Round Details '+arrow),'inspection')
-  }
   function roundList(){
     if(desktop.matches){
       const controls=historyTools('Round History','Search round ID',dates()+pick('status',roundLabel(f.status)))
       const current=card(liveCard()+stack(playButton()+btn('claim','View Payouts','full')),'current-strip')
       const error=book.error?card('<p>Binance unavailable. Settlement is pending.</p>'+btn('retryMarket','Retry')):''
-      const selected=inspector.matches&&inspect&&rounds.find(r=>r.id===inspect&&matches(r)&&
-        (f.status==='All statuses'||[r.status,r.claim].includes(f.status))&&String(r.id).includes(query()))
-      if(selected)return '<div class="account-rounds">'+current+error+'<div class="with-preview">'+
-        card(controls+output,'history-panel')+previewRound(selected)+'</div></div>'
       return '<div class="account-rounds">'+current+error+card(controls+output,'history-panel')+'</div>'
     }
     const filters='<div class="round-filters"><h2>My Round History</h2>'+
@@ -618,9 +565,9 @@ export function mount({logo,css,liveStart,openWallet,qr,shouldDismiss,afterTap=(
     if(desktop.matches){
       const profit=r.close!=null||r.status==='Canceled'?tag((r.pl>0?'+':'')+num(r.pl/100),r.pl>0?'green':r.pl<0?'red':''):
         r.status==='Settling'?'—':timerAt(r.status==='Queued'?r.t:r.t+slot)
-      return act((inspector.matches?'inspect:':'round:')+r.id,'<b>#'+r.id+'</b>'+tag(period(r.t),'')+
+      return act('round:'+r.id,'<b>#'+r.id+'</b>'+tag(period(r.t),'')+
         '<b>'+(r.side==='Up'?'↑ ':'↓ ')+r.side+'</b>'+tag(num(r.entry/100),'')+
-        '<b>'+profit+'</b>'+tag(status+(r.claim?' · '+r.claim:''),'sub')+arrow,'line history-row'+(inspector.matches&&r.id===inspect?' selected':''))
+        '<b>'+profit+'</b>'+tag(status+(r.claim?' · '+r.claim:''),'sub')+arrow,'line history-row')
     }
     return line('round:'+r.id,'#'+r.id,r.close!=null||r.status==='Canceled'?cash(r.pl,true):r.status==='Settling'?'—':timerAt(r.status==='Queued'?r.t:r.t+slot),
       period(r.t),status+(r.claim?' · '+r.claim:''),'<span class="middle">'+r.side+small(usd(r.entry))+'</span>')
@@ -655,7 +602,7 @@ export function mount({logo,css,liveStart,openWallet,qr,shouldDismiss,afterTap=(
     const prices=card(roundHeader(badge)+
       '<div class="round-date">'+icon(waiting?'clock':'calendarCheck')+date(r.t)+' · '+period(r.t)+' Local</div>'+
       small(detailZone(r.t,r.t+slot))+
-      series(r)+inside(waiting?split([open,'Open'],second):chart(r))+
+      inside(waiting?split([open,'Open'],second):chart(r))+
       (waiting?timing:'<div class="price-change"><span>'+change+'</span>'+act('binance','Verify on Binance '+arrow)+'</div>'),'round-prices')
     const active=queued||live
     const direction=r.side==='Up'?'↗︎ Up':'↘︎ Down'
@@ -671,7 +618,6 @@ export function mount({logo,css,liveStart,openWallet,qr,shouldDismiss,afterTap=(
     if(active)return grid(prices+pred,card(records+'<hr>'+pending))
     const status=due?card(row(won?'Claimable payout':'Refund due',cash(r.entry+r.pl))+'<hr>'+primary('single:'+r.id,won?'View Payout':'View Refund')):
       card(heading(r.claim||r.status)+(waiting?pending:'<p>'+(r.status==='Lost'?'The entry amount is included in rounds profit/loss.':'Credited to the practice balance.')+'</p>'+act('log','Claim History')))
-    if(desktop.matches&&!waiting)return '<div class="round-desk">'+prices+stack(pred+card(records)+status)+'</div>'
     return grid(prices+pred,card(records)+status)
   }
   function proof(which){
@@ -714,13 +660,10 @@ export function mount({logo,css,liveStart,openWallet,qr,shouldDismiss,afterTap=(
     const inviteCard=desktop.matches?'':card(heading('<span class="align"><span class="blue">'+icon('people')+'</span>Invite friends</span>',act('guide','How it works '+arrow))+
       inside('<span class="address">'+invite.slice(8)+'</span>')+'<div class="actions space">'+btn('copy:link','Copy link','primary')+btn('share','Share & QR')+'</div>')
     const wide=desktop.matches
-    const activity=desktop.matches?'<div class="breakdown">'+ring(1200/35,'34.29%','Active','#475f72')+
-      '<div>'+row('Active',tag('1,200','green'),'filter:Active')+row('Inactive','2,300','filter:Inactive')+'</div></div>':
-      '<div class="bar"><i style="width:34.29%;background:#00b781"></i></div>'+
-      row(act('filter:Active','<i class="dot"></i>1,200 active'),act('filter:Inactive','<i class="dot off"></i>2,300 inactive'))
     const directory=card(heading('My Referrals',act('list',(wide?'View List ':'View list ')+arrow))+
       inside(act('guide',split(['10,000','Link visits'],[tag('64','gold'),'Pending'],['3,500','Confirmed']),'full'))+
-      '<hr>'+row('Confirmed wallets',tag('Last 30 days'))+activity+act('filter:Pending','64 pending wallets '+arrow,wide?'btn full':'link'))
+      '<hr>'+row('Confirmed wallets',tag('Last 30 days'))+'<div class="bar"><i style="width:34.29%;background:#00b781"></i></div>'+
+      row(act('filter:Active','<i class="dot"></i>1,200 active'),act('filter:Inactive','<i class="dot off"></i>2,300 inactive'))+act('filter:Pending','64 pending wallets '+arrow,wide?'btn full':'link'))
     const earnings=card(heading('Referral Earnings',tag('All time'))+row(amount('85.00 USDT','green'),tag('Confirmed','green'))+'<hr>'+row('Paid to wallet',usd(paid),'paid')+row('Available to claim',usd(8500-paid),'available')+'<hr>'+row('Pending · excluded',tag(usd(pending),'gold'),'pending')+'<hr>'+btn('ledger',(wide?'View Earnings History ':'View earnings History ')+arrow,'full'))
     if(wide){
       const link=card(heading('<span class="align">'+tag(icon('people'),'blue')+'Invite Friends</span>',act('guide','How it works '+arrow))+
@@ -777,22 +720,6 @@ export function mount({logo,css,liveStart,openWallet,qr,shouldDismiss,afterTap=(
     const review=row('To wallet',short(example))+row('Est. network fee',gas)+'<hr>'+row('You receive',cash(total()))
     const submit=primary('all','Review Claim')
     const history=act('log','Claim History','link full')
-    if(desktop.matches&&items.length){
-      const breakdown=card(heading('Claim Breakdown',tag(items.length+' sources'))+
-        '<div class="payment-rows">'+items.map(x=>line(x.action,x.title,usd(x.value),x.desc)).join('')+
-        '</div>'+btn('select','Choose Amounts','full'),'payout-items')
-      const recent=claims.slice(0,3).map((x,i)=>row('Practice claim #'+(claims.length-i),cash(x.value)))
-      for(const r of rounds){
-        if(recent.length>=3)break
-        if(['Refunded','Paid'].includes(r.claim)&&!book.claimed(r.id))
-          recent.push(row((r.claim==='Refunded'?'Refund':'Payout')+' #'+r.id,usd(r.entry+r.pl),'round:'+r.id))
-      }
-      return '<div class="round-desk payouts">'+stack(breakdown+
-        card(heading('Claim History',act('log','View All '+arrow))+(recent.join('')||small('No past claims.')),'recent-claims'))+stack(
-        card(heading('Claimable Balance')+amount(usd(total()))+small('Only confirmed amounts are included.'),'claim-tile')+
-        card(heading('Review')+review+submit+small('Practice only · Simulated BNB fee'))+
-        card(heading('Referral Rewards')+row('Paid commissions',tag('History','blue'),'paid')+row('Pending · excluded',tag(usd(sum(fees.filter(x=>x.status==='Pending'),'value')),'gold'),'pending')))+'</div>'
-    }
     const payout=desktop.matches&&items.length?card(review+submit+history,'claim-review'):
       (items.length?card(review)+submit:'')+history
     return grid(card('Available to claim'+amount(usd(total()))+small('Only confirmed amounts are included.'))+
@@ -803,22 +730,12 @@ export function mount({logo,css,liveStart,openWallet,qr,shouldDismiss,afterTap=(
   }
   function level(){
     const history=heading('XP History',pick('activity',f.activity,true))
-    if(desktop.matches)return '<div class="xp-desk">'+card(
-      '<span class="align">'+levels+'<span><h2>Level '+rank+'</h2>'+small(remaining)+'</span></span>'+
-      '<div>'+row('<h3>'+num(points,0)+' XP</h3>',tag(progress+'%','blue'))+
-      '<div class="bar"><i style="width:'+progress+'%"></i></div><div class="mini"><span>'+num(rank*1000,0)+' XP</span><span>'+num((rank+1)*1000,0)+' XP</span></div></div>'+
-      stack(btn('rules','XP Rules')+act('levels','View Levels '+arrow)),'xp-banner')+
-      '<div class="card xp-list">'+heading('XP History',controls(resultCount+pick('activity',f.activity,true)))+output+'</div>'+
-      small('XP tracks your level and has no cash value.')+'</div>'
-    return grid(history+output,
+    return grid(history+(desktop.matches?row(tag('Activities'),resultCount):'')+output,
       card(row('<span class="align">'+levels+'<span><h2>Level '+rank+'</h2>'+tag(num(points,0)+' XP','blue')+'</span></span>',btn('rules','XP rules','compact'))+
         '<div class="bar"><i style="width:'+progress+'%"></i></div><div class="mini"><span>'+num(rank*1000,0)+'</span><span>'+num((rank+1)*1000,0)+'</span></div>'+row(remaining,tag(progress+'%','blue'),'levels'))+
       '<p class="center">XP tracks your level and has no cash value.</p>').replace('class="grid"','class="grid rounds"')
   }
-  const batchSize=()=>{
-    if(portraitDesk.matches&&(page==='rounds'||page==='xp'))return 24
-    return page==='list'?25:page==='rounds'&&desktop.matches?7:10
-  }
+  const batchSize=()=>page==='list'?25:page==='rounds'&&desktop.matches?7:10
   function fill(scope=root,append=false){
     const out=scope.querySelector('#results')
     if(!out)return
@@ -843,12 +760,6 @@ export function mount({logo,css,liveStart,openWallet,qr,shouldDismiss,afterTap=(
     }else{
       items=xp.filter(x=>f.activity==='All activity'||(f.activity==='Rounds'?x.round:f.activity==='Invites'?x.person!=null:!x.value))
       draw=x=>line('activity:'+xp.indexOf(x),x.title,tag((x.value?'+':'')+x.value+' XP',x.value?'blue':'sub'),x.round?'#'+x.round:name(people[x.person]),date(x.t))
-      if(desktop.matches){
-        summary='<div class="xp-line sub"><span>Activity</span><span>Round / Referral</span><span>Date</span><span>Earned</span></div>'
-        draw=x=>act('activity:'+xp.indexOf(x),'<span class="align">'+tag(icon(x.round?'check':'group'),'tile-icon')+x.title+'</span><span>'+
-          (x.round?'#'+x.round:name(people[x.person]))+'</span><span>'+date(x.t)+'</span>'+
-          tag((x.value?'+':'')+x.value+' XP',x.value?'blue':'sub')+arrow,'line xp-line')
-      }
       label='Activities'
     }
     const count=Math.min(items.length,batch+limit)
@@ -972,16 +883,6 @@ export function mount({logo,css,liveStart,openWallet,qr,shouldDismiss,afterTap=(
   function action(a,button){
     const [key,arg,val]=a.split(':')
     if(key.startsWith('practice')&&key!=='practiceAccount')return entry.handle(key)
-    if(key==='inspect'||key==='dismiss'){
-      const selected=key==='inspect'?Number(arg):undefined
-      if(selected&&!inspector.matches)return nav('round',arg)
-      const prior=inspect
-      if(!selected&&routes.previous()?.page==='rounds')return back()
-      routes.visitPage({...capture(),inspect:selected},!!prior)
-      const focus=selected?find('.inspection [data-a=dismiss]'):find('[data-a="inspect:'+prior+'"]')
-      focus?.focus({preventScroll:true})
-      return
-    }
     if(Object.hasOwn(pages,key))return nav(key,arg)
     const p=people?.[user], r=getRound()
     switch(key){
@@ -991,7 +892,7 @@ export function mount({logo,css,liveStart,openWallet,qr,shouldDismiss,afterTap=(
       case 'account':return address?switchMode('wallet'):openWallet()
       case 'close':return close()
       case 'more':limit+=batchSize();return fill(root,true)
-      case 'clear':inspect=undefined;q='';limit=0;f=fresh();return render()
+      case 'clear':q='';limit=0;f=fresh();return render()
       case 'outcome':return nav('rounds',null,{period:f.period,from:f.from,to:f.to,status:arg})
       case 'myRounds':case 'myFees':return nav(key==='myRounds'?'rounds':'ledger',null,{period:f.period,from:f.from,to:f.to})
       case 'pick':return sheet(({period:'Date range · Local',status:'Round status',activity:'XP activity',order:'Sort wallets',filter:'Wallet filters',fee:'Reward status'})[arg],
@@ -1148,15 +1049,7 @@ export function mount({logo,css,liveStart,openWallet,qr,shouldDismiss,afterTap=(
     const wasOpen=dialog.open,token=step
     return afterTap(b,()=>{if(dialog.open===wasOpen&&step===token)return action(a,b)})
   })
-  root.addEventListener('input',e=>{if(e.target.type==='search'){q=e.target.value;limit=0
-      if(inspect&&page==='rounds'){
-        inspect=undefined
-        const wrap=find('.with-preview')
-        if(wrap)wrap.replaceWith(wrap.querySelector('.history-panel'))
-        const field=find('input[type=search]')
-        field?.focus({preventScroll:true})
-      }
-      fill();if(desktop.matches)find('#results')?.scrollTo(0,0)}})
+  root.addEventListener('input',e=>{if(e.target.type==='search'){q=e.target.value;limit=0;fill();if(desktop.matches)find('#results')?.scrollTo(0,0)}})
   root.addEventListener('change',e=>{
     if(e.target.type!=='checkbox')return
     const label=e.target.closest?.('label.row')

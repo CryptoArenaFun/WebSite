@@ -14,7 +14,7 @@ const round=Date.UTC(2026,11,25,11,30)
 const exchange=round+570000
 const errors=[]
 
-async function arena(timezoneId) {
+async function arena(timezoneId,route=url) {
   const page=await browser.newPage({viewport:{width:1440,height:900},timezoneId,
     serviceWorkers:'block',reducedMotion:'reduce'})
   page.setDefaultTimeout(7500)
@@ -45,7 +45,7 @@ async function arena(timezoneId) {
     return route.fulfill({json,headers})
   })
 
-  await page.goto(url+'?preview=1')
+  await page.goto(route+'?preview=1')
   return page
 }
 const page=await arena('UTC')
@@ -57,114 +57,87 @@ const shot=async label=>{
 }
 async function bounds(label){
   await page.evaluate(()=>new Promise(r=>requestAnimationFrame(()=>requestAnimationFrame(r))))
-  const bad=await page.locator('.layout,.pager>div,.history-tools,.current-strip,.dashboard .card,.account-rounds,.inspection,.xp-list,.shell,.market,.metrics,.timing,.prediction,.overview,.rr-strip').evaluateAll(nodes=>
+  const bad=await page.locator('.layout,.pager>div,.history-tools,.current-strip,.account-overview .card,.account-rounds,.inspection,.xp-list,.shell,.market,.metrics,.timing,.prediction,.overview,.rr-strip').evaluateAll(nodes=>
     nodes.filter(el=>el.clientWidth&&el.scrollWidth>el.clientWidth+3).map(el=>[el.className,el.clientWidth,el.scrollWidth]))
   assert.deepEqual(bad,[],label+' overflows '+JSON.stringify(bad))
 }
+const styles=async target=>target.locator('.choices button,.choices b,.amount-input,.pool-heading,.rr-strip button,.rr-strip b,.predict').evaluateAll(nodes=>
+  nodes.map(el=>[null,'::before','::after'].map(pseudo=>{
+    const css=getComputedStyle(el,pseudo)
+    return [css.color,css.backgroundImage,css.backgroundColor,css.border,css.borderRadius,css.font,css.transition,css.animationName]
+  })))
 try{
-  await page.locator('.dashboard').waitFor()
+  const original=await arena('UTC',origin+'/ver02/')
+  await original.locator('.account-overview').waitFor()
+  await original.locator('[data-a=arena]:visible').first().click()
+  await original.locator('.rr-strip button').nth(2).waitFor()
+  await page.locator('.account-overview').waitFor()
   await page.evaluate(()=>document.fonts.ready)
-  await shot('start')
-  for(const [width,height] of [[960,720],[980,1900],[1024,768],[1099,720],[1100,720],[1280,720],[1440,900],[1920,1080]]){
+  const sizes=[[960,720],[980,1900],[1024,1200],[1099,720],[1280,720],[1440,900],[1920,1080]]
+  for(const [width,height] of sizes){
     await page.setViewportSize({width,height})
-    await page.locator('.dashboard').waitFor()
+    await bounds('overview '+width)
     assert.deepEqual(await page.locator('.account-nav button').allTextContents(),['Overview','Rounds','Referrals','XP'])
-    assert.equal(await page.locator('.account-nav h2').count(),0)
-    await bounds('dashboard '+width)
     await shot('overview'+width)
   }
-  await page.setViewportSize({width:1440,height:900})
-  for(const key of ['claim','refs','xp','rounds']){
-    await click(key)
-    await bounds(key)
-    await shot(key)
-  }
-  await page.locator('button.history-row').first().click()
-  await page.locator('.inspection .series svg').waitFor()
-  for (const [width,height] of [[1280,720],[1440,900]]){
+  for(const [width,height] of [[980,1900],[1440,900]]){
     await page.setViewportSize({width,height})
-    await bounds('inspector '+width)
-    await shot('side'+width)
+    for(const key of ['home','claim','refs','xp','rounds']){
+      await click(key)
+      await bounds(key+width)
+      await shot(key+width)
+    }
+    const rows=page.locator('button.history-row')
+    await rows.first().click()
+    await page.locator('[data-a=binance]:visible').first().waitFor()
+    await page.goBack()
+    await rows.first().waitFor()
+    const before=await rows.count()
+    await click('more')
+    await rows.nth(before).waitFor()
   }
-  await page.locator('.inspection .primary').click()
-  await page.locator('.round-prices .series svg').waitFor()
-  await shot('details')
-  await page.goBack()
-  await page.locator('.inspection').waitFor()
-  await click('dismiss')
-  await page.locator('.with-preview').waitFor({state:'detached'})
-  await page.locator('.history-tools input').fill('999999999')
-  await page.getByText('No matches',{exact:true}).waitFor()
-  await click('clear')
-  await page.locator('button.history-row').first().waitFor()
-  await page.setViewportSize({width:980,height:1900})
-  await page.locator('button.history-row').nth(23).waitFor()
-  await bounds('portrait history')
-  await click('more')
-  await page.locator('button.history-row').nth(47).waitFor()
-  await page.locator('button.history-row').first().click()
-  await page.locator('.round-desk .round-prices').waitFor()
-  assert.equal(await page.locator('.inspection').count(),0)
-  await page.goBack()
-  await page.locator('button.history-row').first().waitFor()
-  for(const key of ['refs','xp','home','claim','home']){
-    await click(key)
-    await bounds('portrait '+key)
-  }
-  await page.locator('.dashboard').waitFor()
-  await page.setViewportSize({width:1440,height:900})
   await click('arena')
   await page.locator('.feed[data-live=true]').waitFor()
   await page.locator('.rr-strip button').nth(2).waitFor()
-  assert.equal(await page.locator('.rr-strip .spark').count(),0)
-  // The animated selection is an independent layer in fast.css. Inspect the
-  // layer itself, as the underlying button color can be correct while hidden.
+  for(const [width,height] of [...sizes,[959,900],[393,852],[1440,900]]){
+    for(const target of [page,original])await target.setViewportSize({width,height})
+    if(width>=960)await bounds('arena '+width)
+    else assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth))
+    await page.waitForTimeout(150)
+    assert.equal(await page.locator('.rr-strip button:visible').count(),3)
+    assert.deepEqual(await styles(page),await styles(original),'component styles at '+width)
+    if(width>=960){
+      const chart=await page.locator('.overview').boundingBox()
+      const form=await page.locator('.prediction').boundingBox()
+      const strip=await page.locator('.rr').boundingBox()
+      if(width/height<=.9)assert.ok(chart.y+chart.height<=strip.y+1&&strip.y+strip.height<=form.y+1)
+      else assert.ok(chart.x+chart.width<=form.x+1)
+    }
+    await shot('arena'+width)
+  }
   for(const reducedMotion of ['no-preference','reduce']){
-    await page.emulateMedia({reducedMotion})
+    for(const target of [page,original])await target.emulateMedia({reducedMotion})
     for(const side of ['down','up']){
-      const choice=page.locator('.choices button.'+side)
-      await choice.click()
-      await page.locator('.choices button.'+side+'[aria-pressed=true]').waitFor()
-      const shade=await choice.evaluate(el=>{
-        const layer=getComputedStyle(el,'::before')
-        return layer.content==='none'||layer.content==='normal'?getComputedStyle(el).backgroundImage:layer.backgroundImage
-      })
-      assert.ok(shade.includes(side==='up'?'18, 71, 61':'75, 40, 52'),side+' '+reducedMotion+' '+shade)
-      if(reducedMotion==='no-preference')await shot('motion-'+side)
+      await Promise.all([page,original].map(async target=>{
+        await target.locator('.choices button.'+side).click()
+        await target.locator('.choices button.'+side+'[aria-pressed=true]').waitFor()
+      }))
+      await page.waitForTimeout(550)
+      assert.deepEqual(await styles(page),await styles(original),side+' '+reducedMotion)
     }
   }
-  await shot('arena')
-  await page.locator('.zoom').click()
+  await page.locator('.chart-action').click()
   await page.locator('.plot[data-chart-view=detail]').waitFor()
   await page.locator('.pool-heading').click()
-  await page.locator('.pool-popover').waitFor()
-  await shot('pool')
-  await page.keyboard.press('Escape')
-  await page.locator('.pool-popover').waitFor({state:'detached'})
-  for(const [width,height] of [[1920,1080],[1366,768],[1280,720],[1100,720],[1099,720],[1024,768],[960,720],[959,900],[960,1170],[980,1900],[1024,1200],[393,852],[1440,900]]){
-    await page.setViewportSize({width,height})
-    await page.locator('.zoom').waitFor({state:width<960?'detached':'visible'})
-    if(width<960){
-      assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),'narrow viewport scrolls horizontally')
-    }else await bounds('arena '+width)
-    assert.equal(await page.locator('.rr-strip button:visible').count(),height>=1170?10:3)
-    await shot('arena'+width)
-    if(width<960){
-      assert.equal(await page.locator('.zoom').count(),0)
-      continue
-    }
-    const left=await page.locator('.shell>.rr').boundingBox(),right=await page.locator('.predict-dock').boundingBox()
-    if(height>=1170){
-      assert.ok((await page.locator('.overview').boundingBox()).width>width*.85,'full-width chart at '+width)
-      assert.ok(left.y+left.height>=height-65,'portrait workspace height at '+width)
-    }
-    assert.ok(Math.abs(left.y+left.height-right.y-right.height)<2,'bottom alignment at '+width)
-    assert.ok((await page.locator('.predict').boundingBox()).y+48<=height,'action visible at '+width)
-  }
+  await page.locator('.pool[data-expanded=true]').waitFor()
+  await page.locator('.pool-heading').click()
+  await page.locator('.rr-strip button').first().click()
+  await page.locator('.rr-candle').waitFor()
+  await page.locator('.rr-sheet [aria-label=Close]').click()
+  await page.locator('.rr-sheet').waitFor({state:'hidden'})
   await page.locator('#amount').fill('27.54')
   await page.locator('.amount-control[data-open=true]').waitFor()
-  await shot('editing')
   await bounds('amount')
   assert.deepEqual(errors,[])
-  console.log(engine,'passed desktop panels, round navigation, data plots, zoom, pool and layout checks')
+  console.log(engine,'passed ver02 component comparisons, panels, history, chart and entry controls')
 }finally{await browser.close()}
