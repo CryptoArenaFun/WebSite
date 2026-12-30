@@ -1,5 +1,5 @@
 // Production release for the #143 home promotion. Fail the full build before publication if any route
-// outside /ver02/ and the standalone /effects/ lab changed, even via a transitive import or a public file.
+// outside /ver02/, /ver03/ and the standalone /effects/ lab changed, even via a transitive import or a public file.
 import {createHash} from 'node:crypto'
 import {readFileSync,readdirSync} from 'node:fs'
 import {join,relative,sep} from 'node:path'
@@ -8,7 +8,7 @@ import assert from 'node:assert/strict'
 const root='dist'
 function files(dir){
   return readdirSync(dir,{withFileTypes:true}).flatMap(item=>{
-    if(dir===root && ['ver02','effects'].includes(item.name) && item.isDirectory())return []
+    if(dir===root && ['ver02','ver03','effects'].includes(item.name) && item.isDirectory())return []
     const path=join(dir,item.name)
     if(item.isDirectory())return files(path)
     assert.ok(item.isFile(),path)
@@ -39,5 +39,16 @@ assert.ok(js.length)
 const entry=js.map(path=>read('assets/'+path)).join('\n')
 for(const token of ['ca.home.sample','ca.home.practice.v1','cryptoarena.home.wc','cryptoarena.fun/?ref=','caHome','ca.home.views.v1'])
   assert.ok(entry.includes(token),token)
-assert.doesNotMatch(home+entry+worker,/caVer0[12]|ca\.ver0[12]\.|cryptoarena\.ver0[12]\.|\/ver0[12]\//)
+assert.doesNotMatch(home+entry+worker,/caVer0[123]|ca\.ver0[123]\.|cryptoarena\.ver0[123]\.|\/ver0[123]\//)
 console.log('Verified production identity, wallet and practice isolation.')
+
+const preview=JSON.parse(read('ver03/manifest.webmanifest'))
+for(const key of ['id','start_url','scope'])assert.equal(preview[key],'/ver03/')
+const cache=read('ver03/sw.js')
+assert.ok(cache.includes('ca-ver03-shell-'))
+const bundles=readdirSync(join(root,'ver03/assets')).filter(path=>path.endsWith('.js')&&cache.includes('assets/'+path))
+const app=bundles.map(path=>read('ver03/assets/'+path)).join('\n')
+for(const token of ['ca.ver03.','caVer03','cryptoarena.ver03.wc','cryptoarena.fun/ver03/?ref=','btc-direction-15m','eip155:56'])
+  assert.ok(app.includes(token),token)
+assert.doesNotMatch(app+cache,/ca\.(?:home|ver0[12])\.|cryptoarena\.(?:home|ver0[12])\.wc|\/ver0[12]\//)
+console.log('Verified ver03 install scope, storage, wallet and game identity.')
