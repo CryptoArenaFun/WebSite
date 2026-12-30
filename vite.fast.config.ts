@@ -10,7 +10,7 @@ const icons = Object.fromEntries(['BitcoinBadge','CryptoArenaLogo','Notification
 export default defineConfig(({mode}) => {
   const home = mode === 'home';
   // Keep the published theme flags, but pin production to the approved #143 sources.
-  const ui = home || mode === 'ver03' ? 'ver02' : mode;
+  const ui = home || mode === 'ver03' || mode === 'ver04' ? 'ver02' : mode;
   const source = home ? 'home-ui' : mode;
   const optimized = ui === 'ver02';
   const account = mode === 'ver01' || optimized;
@@ -27,7 +27,7 @@ export default defineConfig(({mode}) => {
       if (home && id.endsWith('/home-ui/account.js'))
         return code.replace('cryptoarena.fun/ver02/', 'cryptoarena.fun/').replace('ca.ver02.sample', 'ca.home.sample');
       if (optimized && id.endsWith('/ver01/navigation.js'))
-        return code.replaceAll('caVer01', home ? 'caHome' : mode === 'ver03' ? 'caVer03' : 'caVer02');
+        return code.replaceAll('caVer01', home ? 'caHome' : mode === 'ver04' ? 'caVer04' : mode === 'ver03' ? 'caVer03' : 'caVer02');
       if (optimized && id.endsWith('/ver01/market.js'))
         return code.replaceAll('ca.ver01.', 'ca.'+mode+'.');
       if (/\/test\/(WalletButton\.tsx|native\.ts|relay\.ts|directory\.ts|return\.ts)$/.test(id))
@@ -111,6 +111,6 @@ export default defineConfig(({mode}) => {
     // Use the same interaction and sheet behavior as the selected UI.
     define:{'import.meta.env.MODE':JSON.stringify(ui),__FAST_HOME__:JSON.stringify(home),__TAP_PREVIEW__:'true',__FAST_PREVIEW__:'true',__FAST_WALLET_ICON__:JSON.stringify(icons.WalletIcon),
       __INLINE_ICONS__:JSON.stringify(icons)},
-    build:{outDir:'../../'+out,emptyOutDir:mode==='ver02' || mode==='ver03',target:'es2022'}
+    build:{outDir:'../../'+out,emptyOutDir:mode==='ver02' || mode==='ver03' || mode==='ver04',target:'es2022'}
   };
 });
