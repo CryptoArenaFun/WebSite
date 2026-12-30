@@ -211,7 +211,7 @@ export const RecentRounds=memo(function RecentRounds({start}:{start?:number}){
   const won=side===result;
 
   return <section className="rr panel"><header><h2>Recent rounds</h2><button disabled={!rows.length} onClick={e=>afterTap(e.currentTarget,openList)}>View all ›</button></header>
-    {rows.length>0?<div className="rr-strip">{rows.slice(0,10).map(r=><Tile r={r} key={r.t} open={open}/>)}</div>:!error&&<p>{finished?'No closed rounds available.':'Loading recent rounds…'}</p>}
+    {rows.length>0?<div className="rr-strip">{rows.slice(0,3).map(r=><Tile r={r} key={r.t} open={open}/>)}</div>:!error&&<p>{finished?'No closed rounds available.':'Loading recent rounds…'}</p>}
     {error&&<small>Binance unavailable <button onClick={()=>retry.current()}>Retry</button></small>}
     <dialog ref={panel} className={selected ? 'rr-sheet':'rr-sheet rr-archive'} aria-label={selected?'Round result':'Recent rounds'} onClose={reset}>
       {(archive||selected) && <div className="rr-inner">

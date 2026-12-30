@@ -5,11 +5,8 @@ The Vite target `ver03` serves [/ver03/](https://cryptoarena.fun/ver03/) and the
 ## Layout and interactions
 
 - Below 960 CSS pixels the existing phone layout and in-page pool section remain.
-- Every desktop viewport from 960 CSS pixels uses the same workspace, including browsers requesting a 980 px desktop site. The chart and prediction columns use compact spacing up to 1099 px. The amount editor grows in normal flow. Pool details open in the native modal layer. The chart and zoom button share the ten-second view and retry logic.
-- On tall desktops (height at least 1170 px and aspect ratio at most 9:10), the full-width chart sits above recent rounds and the entry form. Account navigation runs across the top. Rounds and XP start with up to 24 rows and retain Show More.
-- The account uses the same header and content margins as the Arena. Balance and claimable amounts remain separate. Period filters affect results, never the wallet balance. Referral earnings, round outcomes and XP retain their individual actions.
-- At 1280 px and above a history row opens an inspection panel. The dedicated detail action opens the complete record. Back restores list state. Narrower screens go directly to the record.
-- Recent Rounds displays local times and outcomes for three rounds, or up to ten in the tall desktop layout. View All and round details stay available. The four account tabs are Overview, Rounds, Referrals and XP. Privacy & local data is available in Wallet.
+- At 960 CSS px and above the chart takes the remaining width beside the original entry controls. Portrait desktops up to a 9:10 aspect ratio stack the full-width chart, the three recent results and a two-column prediction form.
+- Preserve ver02 component styles and interactions. Tap the chart for detail, expand fees inline and open history rows directly. Account cards size to their contents. The same four account tabs move above the cards on portrait desktops. Privacy & local data remains in Wallet.
 
 ## Adding a game or network
 

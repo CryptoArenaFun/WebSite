@@ -1,5 +1,4 @@
-import {game,network,desktopQuery} from '../catalog';
-import {Maximize2,Minimize2,Clock3,ArrowRight,ChartPie,ShieldCheck,Check} from 'lucide-react';
+import {game,network} from '../catalog';
 import {clock, date, readZone, watchZone} from '../../ver02/localTime';
 import {practice,usePractice} from '../../src/fast/practice';
 import { memo, useEffect, useLayoutEffect, useRef, useState, useSyncExternalStore } from 'react';
@@ -29,10 +28,6 @@ type Result = {id:number; status:string; claim?:string};
 type Preview = NonNullable<ReturnType<typeof usePractice>> & {lastResult?:Result};
 
 const interval = game.seconds;
-const desk=matchMedia(desktopQuery);
-function watchDesk(fn:()=>void){desk.addEventListener('change',fn);return ()=>desk.removeEventListener('change',fn)}
-const isDesk=()=>desk.matches;
-
 const accountPreview = (import.meta.env.MODE === 'ver01' || import.meta.env.MODE === 'ver02');
 const haptics = new URLSearchParams(location.search).get('haptics')==='1';
 const usd = new Intl.NumberFormat('en-US',{style:'currency',currency:'USD'});
@@ -72,7 +67,7 @@ const historyStart = () => second === undefined ? undefined : Math.floor((second
 const left = () => second === undefined ? undefined : interval-second%interval;
 function Countdown() {
   const remaining = useSyncExternalStore(subscribe,left);
-  return <div className="round-timer"><span className="dial desk-only" aria-hidden="true" style={{background:'conic-gradient(#74bdff '+((remaining??0)*100/interval)+'%,#30485d 0)'}}><Clock3 size={24}/></span><span>Round Ends In</span><div className="countdown"><strong><RollingPrice value={remaining === undefined ? undefined : Math.floor(remaining / 60)} fractionDigits={0} minimumIntegerDigits={2} flash={false}/><small>MIN</small></strong><strong><RollingPrice value={remaining === undefined ? undefined : remaining % 60} fractionDigits={0} minimumIntegerDigits={2} flash={false}/><small>SECS</small></strong></div></div>;
+  return <div><span>Round Ends In</span><div className="countdown"><strong><RollingPrice value={remaining === undefined ? undefined : Math.floor(remaining / 60)} fractionDigits={0} minimumIntegerDigits={2} flash={false}/><small>MIN</small></strong><strong><RollingPrice value={remaining === undefined ? undefined : remaining % 60} fractionDigits={0} minimumIntegerDigits={2} flash={false}/><small>SECS</small></strong></div></div>;
 }
 function Timing({nextRound,entryStatus}:{nextRound:string;entryStatus?:string}) {
   const remaining = useSyncExternalStore(subscribe,left);
@@ -139,14 +134,12 @@ const Market = memo(function Market({start,participant,onLive}:Round) {
     setView(mode.current);
     setFlash(v => v+1);
   };
-  const large=useSyncExternalStore(watchDesk,isDesk);
   return <section className="overview panel" aria-label="Current Bitcoin round">
       <div className="market">
         <Icon name="BitcoinBadge" className="bitcoin"/>
-        <div className="market-title"><h1>{game.title}</h1><p title="Current round · Local time"><svg className="round-lock" viewBox="0 0 16 16" role="img" aria-label="Entry closed" fill="none" stroke="currentColor" strokeWidth="1.25" strokeLinejoin="round" strokeLinecap="round"><rect x="1.6" y="6.8" width="12.8" height="8.3" rx="1.7"/><path d="M4.6 6.8V4.5a3.4 3.4 0 0 1 6.8 0v2.3"/><circle cx="8" cy="10.9" r=".85" fill="currentColor" stroke="none"/></svg>{large && 'Current · '}{start === undefined ? '—' : `${time(start)}–${time(start + interval)}`}{accountPreview ? ' · Local'+(participant?' · '+participant:'') : ' Round'}</p></div>
-        {!large && <span className="change" data-negative={change !== undefined && change < 0}><Icon name={change !== undefined && change < 0 ? "DownRightArrow" : "UpRightArrow"}/>{change === undefined ? '—' : percent.format(change)}</span>}
+        <div className="market-title"><h1>{game.title}</h1><p title="Current round · Local time"><svg className="round-lock" viewBox="0 0 16 16" role="img" aria-label="Entry closed" fill="none" stroke="currentColor" strokeWidth="1.25" strokeLinejoin="round" strokeLinecap="round"><rect x="1.6" y="6.8" width="12.8" height="8.3" rx="1.7"/><path d="M4.6 6.8V4.5a3.4 3.4 0 0 1 6.8 0v2.3"/><circle cx="8" cy="10.9" r=".85" fill="currentColor" stroke="none"/></svg>{start === undefined ? '—' : `${time(start)}–${time(start + interval)}`}{accountPreview ? ' · Local'+(participant?' · '+participant:'') : ' Round'}</p></div>
+        <span className="change" data-negative={change !== undefined && change < 0}><Icon name={change !== undefined && change < 0 ? "DownRightArrow" : "UpRightArrow"}/>{change === undefined ? '—' : percent.format(change)}</span>
         <span className="feed" data-live={feedStatus === 'Live'} role="status" aria-label="Binance market data"><Icon name="LiveGreenDot"/>{feedLabel}</span>
-        {large&&<button type="button" className="zoom" aria-label={unavailable||retryHistory?'Retry market data':view==='round'?'Zoom to last 10 seconds':'Show entire round'} onClick={toggle}>{view==='round'?<Maximize2 size={16}/>:<Minimize2 size={16}/>}</button>}
       </div>
       <div className="plot" data-clock-error={unavailable || undefined} data-chart-view={view} data-chart-loading={chartLoading} data-chart-stale={!!quote && feedStatus !== 'Live'}>
         <div className="chart-grid" aria-hidden="true"><Icon name="FaintChartGrid"/></div>
@@ -165,12 +158,19 @@ const Market = memo(function Market({start,participant,onLive}:Round) {
         {flash > 0 && <span className="chart-switch-flash" key={flash} aria-hidden="true"/>}
       </div>
       <div className="metrics">
-        <div><span>Price To Beat</span><strong title={quote ? game.source+' '+game.symbol+' '+game.candle+' Open · ' + date(quote.start*1000)+' '+time(quote.start)+' Local' + ' · ' + quote.targetOpen : undefined}>{money(quote?.target)}</strong></div>
-        <div className="current-metric"><span>{large&&quote&&feedStatus!=='Live'?'Last Price':'Current Price'}</span><strong><RollingPrice value={quote?.price} currency/>{large&&<span className="change" data-negative={change !== undefined && change < 0}><Icon name={change !== undefined && change < 0 ? "DownRightArrow" : "UpRightArrow"}/>{change === undefined ? '—' : percent.format(change)}</span>}</strong></div>
+        <div><span>Price To Beat</span><strong title={quote ? 'Binance Spot BTCUSDT 15m Open · ' + date(quote.start*1000)+' '+time(quote.start)+' Local' + ' · ' + quote.targetOpen : undefined}>{money(quote?.target)}</strong></div>
+        <div><span>Current Price</span><strong><RollingPrice value={quote?.price} currency/></strong></div>
         <Countdown/>
       </div>
     </section>;
 });
+
+const wide = matchMedia('(min-width:960px)');
+function watchLayout(update: () => void) {
+  wide.addEventListener('change',update);
+  return () => wide.removeEventListener('change',update);
+}
+const wideScreen = () => wide.matches;
 
 // On shortened charts the badge is still full size. The chart writes both
 // coordinates in pixels relative to the same origin. Read only inline values
@@ -302,10 +302,10 @@ export function App() {
   const side = queued ? (queued.side==='Up' ? 'UP' : 'DOWN') : selectedSide;
   const availableBalance = book ? (book.ready ? book.balance()/100 : 0) : known ? Number(known.usdt / 10n**BigInt(network.decimals-2)) / 100 : 0;
   const availableText = book ? (book.ready ? ticks.format(availableBalance) : '—') : known ? formatUnits(known.usdt,2) : '—';
-  const large=useSyncExternalStore(watchDesk,isDesk);
+  const desktop = useSyncExternalStore(watchLayout,wideScreen);
   const [poolPreference,setPoolPreference] = useState<boolean>();
-  const expanded = poolPreference ?? !large;
-  const [dialog,setDialog] = useState<'help'|'notifications'|'payout'|'profit'|'pool'|null>(null);
+  const expanded = poolPreference ?? !desktop;
+  const [dialog,setDialog] = useState<'help'|'notifications'|'payout'|'profit'|null>(null);
   const info = useRef<HTMLDialogElement>(null);
   const opener = useRef<HTMLButtonElement>(null);
   const pointerOpen = useRef(false);
@@ -365,20 +365,7 @@ export function App() {
       if (trigger?.isConnected) trigger.focus({preventScroll:true});
     };
   },[dialog]);
-  const networkNote=result && result.id!==queued?.id ?
-        <button className="network-note result-link" data-result={result.id} aria-live="polite">
-          Practice #{result.id} · {result.status} · {result.claim==='Claimable' ? result.status==='Tied'?'View refund':'Claim' : 'View details'} ›
-        </button> :
-        <p className="network-note">{large&&<ShieldCheck size={16}/>}{book || large ? 'Practice funds only · No wallet required' : 'Network fee is shown in your wallet.'}</p>;
-  const poolDetails=<div id="pool-details" aria-hidden={dialog==='pool' ? false : !expanded} className="pool-details"><hr/><p>Next round · {nextRound}</p><div className="pool-balance-card">
-          <div className="pool-balance-total"><span>Total pool</span><strong>{(upPool + downPool).toFixed(2)} USDT</strong></div>
-          <div className="pool-balance-track" aria-hidden="true">
-            <span className="pool-balance-up" style={{width: (upPool + downPool > 0 ? upPool / (upPool + downPool) * 100 : 0) + '%'}}/>
-            <span className="pool-balance-down" style={{width: (upPool + downPool > 0 ? downPool / (upPool + downPool) * 100 : 0) + '%'}}/>
-          </div>
-          <div className="pool-balance-labels"><span className="pool-balance-up-label">UP {upPool.toFixed(2)} USDT</span><span className="pool-balance-down-label">DOWN {downPool.toFixed(2)} USDT</span></div>
-        </div><p>{queued ? `${canceled ? 'Refunded' : 'Excludes your confirmed'} ${stake.toFixed(2)} USDT entry.` : `Excludes your unconfirmed ${valid ? stake : 0} USDT entry.`}</p><hr/><div><span>Standard game fee</span><span>{game.pools.feePercent}% of total pool</span></div><div className="refund"><span>Canceled / tied round</span><span>100% refund · 0% fee</span></div><hr/><p>If you win, your payout will never be less than your entry amount.</p></div>;
-  return <main className="shell" data-version="ver03" data-game={game.id} data-chain={network.id}>
+  return <main className="shell" data-game={game.id} data-chain={network.id} data-version={__FAST_HOME__ ? 'home' : import.meta.env.MODE === 'ver02' ? 'ver02' : 'test6'}>
     <header className="header">
       <a className="brand" href="/"><Icon name="CryptoArenaLogo"/><span>Crypto<b>Arena</b></span></a>
       <button className="notifications" aria-label="Notifications" onClick={e=>openInfo('notifications',e)}><Icon name="Notifications"/></button>
@@ -386,18 +373,18 @@ export function App() {
     </header>
     <Market start={start} participant={participant} onLive={setLiveRound}/>
     <section className="prediction panel">
-      <div className="section-title"><h2>{large&&queued?'Your Next Round':'Predict the Next Round'}</h2><button className="help-link" onClick={e=>openInfo('help',e)}><Icon name="PoolInfoIcon"/>How it works</button></div>
+      <div className="section-title"><h2>Predict the Next Round</h2><button className="help-link" onClick={e=>openInfo('help',e)}><Icon name="PoolInfoIcon"/>How it works</button></div>
       <Timing nextRound={nextRound} entryStatus={canceled?'CANCELED':queued?'ENTERED':ready?'NOT ENTERED':undefined}/>
       {queued ? <div className="choices" role="status">
         <div className={side.toLowerCase()}><b><DirectionArrow direction={side}/>{queued.side}</b><span>Your prediction</span></div>
         <div><b>#{queued.id}</b><span>{canceled?'Entry refunded':'Entry confirmed'}</span></div>
-      </div> : <div className="choices">{(['UP','DOWN'] as const).map(s => <button key={s} className={s.toLowerCase()} aria-pressed={side === s} onClick={() => choose(s)}><b><DirectionArrow direction={s}/>{s === 'UP' ? 'Up' : 'Down'}<i aria-hidden="true"/>{large&&side===s&&<Check className="choice-check" size={16}/>}</b><span>{s === 'UP' ? 'Above' : 'Below'} opening price</span></button>)}</div>}
+      </div> : <div className="choices">{(['UP','DOWN'] as const).map(s => <button key={s} className={s.toLowerCase()} aria-pressed={side === s} onClick={() => choose(s)}><b><DirectionArrow direction={s}/>{s === 'UP' ? 'Up' : 'Down'}<i aria-hidden="true"/></b><span>{s === 'UP' ? 'Above' : 'Below'} opening price</span></button>)}</div>}
       <div className="entry" dir="ltr" onPointerDownCapture={event => {if (!queued && event.target instanceof Element && event.target.closest('.amount-input,label[for="amount"]')) captureAmountOrigin();}}>
         <div className="amount-label"><label htmlFor="amount">Amount</label><span>{book ? 'Practice' : 'Available'}: {availableText} USDT</span></div>
         <div className="amount-control" data-open={percentOpen}>
         <div className="amount-input" ref={amountField} onClick={() => {if(queued)return;openAmountPicker();if (document.activeElement !== amountInput.current) amountInput.current?.focus({preventScroll:true});}}>
           <input ref={amountInput} id="amount" autoComplete="off" inputMode="decimal" type="number" min="0.01" max={!queued && (book || known) ? availableBalance : undefined} step="0.01" value={queued ? stake.toFixed(2) : amount} disabled={!!queued} onFocus={queued ? undefined : openAmountPicker} onChange={e => setAmount(e.target.value)} aria-invalid={!valid} aria-describedby={error?'amount-error':queued?undefined:'amount-help'} aria-controls="amount-percent-picker"/>
-          <span className="amount-currency">{large&&<i aria-hidden="true">₮</i>}{network.currency}</span>
+          <span className="amount-currency">{network.currency}</span>
         </div>
         <span hidden id="amount-help">{percentOpen?'Percentage controls are open below.':'Focus to choose a percentage of the available balance.'}</span>
         <div className="percent-disclosure" data-open={percentOpen} inert={!percentOpen} aria-hidden={!percentOpen}>
@@ -420,8 +407,19 @@ export function App() {
         <hr/>{funded ? <div className="payout-row"><span className="estimate-label"><button type="button" className="help-link estimate-info" aria-haspopup="dialog" aria-label="About estimated profit" onClick={e=>openInfo('profit',e)}><Icon name="PoolInfoIcon"/>Estimated profit</button></span><strong className="profit">{payoutCents === undefined ? '—' : '+' + ((payoutCents-entryCents)/100).toFixed(2) + ' USDT'}</strong></div> : <><h3>Waiting for the opposite side</h3><p>Both sides need funds for the round to run.</p></>}
       </div>
       {!funded && <p className="payout-note"><Icon name="PoolInfoIcon"/>Payout appears once both sides have funds.</p>}
-      <div className="pool box" data-expanded={accountPreview ? expanded : undefined}><button className="pool-heading" aria-expanded={large?dialog==='pool':expanded} aria-controls={large?undefined:'pool-details'} aria-haspopup={large?'dialog':undefined} onClick={e => large?openInfo('pool',e):setPoolPreference(!expanded)}>{large&&<ChartPie size={18}/>}Pool details &amp; fees<Icon name="ChevronUp" className={expanded ? '' : 'collapsed'}/></button>{!large && dialog!=='pool' && poolDetails}</div>
-      {!large&&networkNote}
+      <div className="pool box" data-expanded={accountPreview ? expanded : undefined}><button className="pool-heading" aria-expanded={expanded} aria-controls="pool-details" onClick={() => setPoolPreference(!expanded)}>Pool details &amp; fees<Icon name="ChevronUp" className={expanded ? '' : 'collapsed'}/></button>{(accountPreview || expanded) && <div id="pool-details" aria-hidden={accountPreview ? !expanded : undefined} className="pool-details"><hr/><p>Next round · {nextRound}</p><div className="pool-balance-card">
+          <div className="pool-balance-total"><span>Total pool</span><strong>{(upPool + downPool).toFixed(2)} USDT</strong></div>
+          <div className="pool-balance-track" aria-hidden="true">
+            <span className="pool-balance-up" style={{width: (upPool + downPool > 0 ? upPool / (upPool + downPool) * 100 : 0) + '%'}}/>
+            <span className="pool-balance-down" style={{width: (upPool + downPool > 0 ? downPool / (upPool + downPool) * 100 : 0) + '%'}}/>
+          </div>
+          <div className="pool-balance-labels"><span className="pool-balance-up-label">UP {upPool.toFixed(2)} USDT</span><span className="pool-balance-down-label">DOWN {downPool.toFixed(2)} USDT</span></div>
+        </div><p>{queued ? `${canceled ? 'Refunded' : 'Excludes your confirmed'} ${stake.toFixed(2)} USDT entry.` : `Excludes your unconfirmed ${valid ? stake : 0} USDT entry.`}</p><hr/><div><span>Standard game fee</span><span>5% of total pool</span></div><div className="refund"><span>Canceled / tied round</span><span>100% refund · 0% fee</span></div><hr/><p>If you win, your payout will never be less than your entry amount.</p></div>}</div>
+      {result && result.id!==queued?.id ?
+        <button className="network-note result-link" data-result={result.id} aria-live="polite">
+          Practice #{result.id} · {result.status} · {result.claim==='Claimable' ? result.status==='Tied'?'View refund':'Claim' : 'View details'} ›
+        </button> :
+        <p className="network-note">{book ? 'Practice funds only · No wallet required' : 'Network fee is shown in your wallet.'}</p>}
     </section>
     {unavailable ? <section className="rr panel" data-clock-error="">
       <header><h2>Recent rounds</h2><button disabled>View all ›</button></header>
@@ -429,11 +427,10 @@ export function App() {
     </section> : <RecentRounds start={recent}/>}
     <footer className="predict-dock">
       <div className="predict-actions">
-        <button className="predict" data-side={side} data-entry={queued?.id} disabled={!valid || start === undefined || (!queued && start !== liveRound)} type="button">{canceled ? `View refund · ${stake.toFixed(2)} USDT` : queued ? `View entry · ${queued.side} ${stake.toFixed(2)} USDT` : <>{book ? 'Practice' : 'Predict'} {side} · {valid ? stake : '—'} USDT</>}{large&&<ArrowRight size={20}/>}</button>
+        <button className="predict" data-side={side} data-entry={queued?.id} disabled={!valid || start === undefined || (!queued && start !== liveRound)} type="button">{canceled ? `View refund · ${stake.toFixed(2)} USDT` : queued ? `View entry · ${queued.side} ${stake.toFixed(2)} USDT` : <>{book ? 'Practice' : 'Predict'} {side} · {valid ? stake : '—'} USDT</>}</button>
       </div>
-      {large&&networkNote}
     </footer>
-    {dialog && <dialog ref={info} className="dialog-backdrop" data-topic={dialog} aria-modal="true" aria-labelledby="dialog-title"
+    {dialog && <dialog ref={info} className="dialog-backdrop" aria-modal="true" aria-labelledby="dialog-title"
       onCancel={e=>{e.preventDefault();setDialog(null);}} onClick={()=>setDialog(null)}
       onKeyDown={e=>{
         e.currentTarget.removeAttribute('data-pointer-open');
@@ -442,7 +439,7 @@ export function App() {
           e.preventDefault();
           e.currentTarget.querySelector('button')?.focus({preventScroll:true});
         }
-      }}><section className="dialog" onClick={e => e.stopPropagation()}><button className="close" aria-label="Close" autoFocus onClick={e=>afterTap(e.currentTarget,()=>setDialog(null))}>{accountPreview ? 'Close' : '×'}</button><h2 id="dialog-title">{dialog === 'pool' ? 'Pool Details & Fees' : dialog === 'help' ? 'How it works' : dialog === 'payout' ? 'Estimated payout if you win' : dialog === 'profit' ? 'Estimated profit' : 'Notifications'}</h2>{dialog === 'pool' ? <div className="pool-popover">{poolDetails}</div> : dialog === 'help' ? <><p>Choose Up or Down for the next 15-minute BTC round. Both sides need funds. A canceled or tied round receives a full refund.</p><p>Practice entries use simulated USDT. Review your pick before the next round starts. You can try the wallet steps without signing or sending funds.</p><p>Tap the chart to zoom in on the last 10 seconds. Tap again to see the full round.</p></> : dialog === 'payout' ? <p>Includes your stake after the simulated game fee. A tie returns your entry.</p> : dialog === 'profit' ? <p>Estimated payout minus your entry. The estimate can change until entry closes.</p> : <p>No notifications. This page is a design preview.</p>}</section></dialog>}
+      }}><section className="dialog" onClick={e => e.stopPropagation()}><button className="close" aria-label="Close" autoFocus onClick={e=>afterTap(e.currentTarget,()=>setDialog(null))}>{accountPreview ? 'Close' : '×'}</button><h2 id="dialog-title">{dialog === 'help' ? 'How it works' : dialog === 'payout' ? 'Estimated payout if you win' : dialog === 'profit' ? 'Estimated profit' : 'Notifications'}</h2>{dialog === 'help' ? <><p>Choose Up or Down for the next 15-minute BTC round. Both sides need funds. A canceled or tied round receives a full refund.</p><p>Practice entries use simulated USDT. Review your pick before the next round starts. You can try the wallet steps without signing or sending funds.</p><p>Tap the chart to zoom in on the last 10 seconds. Tap again to see the full round.</p></> : dialog === 'payout' ? <p>Includes your stake after the simulated game fee. A tie returns your entry.</p> : dialog === 'profit' ? <p>Estimated payout minus your entry. The estimate can change until entry closes.</p> : <p>No notifications. This page is a design preview.</p>}</section></dialog>}
   </main>;
 }
 
