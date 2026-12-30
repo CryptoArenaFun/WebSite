@@ -65,8 +65,9 @@ try{
   await page.locator('.dashboard').waitFor()
   await page.evaluate(()=>document.fonts.ready)
   await shot('start')
-  for(const [width,height] of [[1100,720],[1280,720],[1440,900],[1920,1080]]){
+  for(const [width,height] of [[960,720],[980,1900],[1024,768],[1099,720],[1100,720],[1280,720],[1440,900],[1920,1080]]){
     await page.setViewportSize({width,height})
+    await page.locator('.dashboard').waitFor()
     await bounds('dashboard '+width)
     await shot('overview'+width)
   }
@@ -94,6 +95,22 @@ try{
   await page.getByText('No matches',{exact:true}).waitFor()
   await click('clear')
   await page.locator('button.history-row').first().waitFor()
+  await page.setViewportSize({width:980,height:1900})
+  await page.locator('button.history-row').nth(23).waitFor()
+  await bounds('portrait history')
+  await click('more')
+  await page.locator('button.history-row').nth(47).waitFor()
+  await page.locator('button.history-row').first().click()
+  await page.locator('.round-desk .round-prices').waitFor()
+  assert.equal(await page.locator('.inspection').count(),0)
+  await page.goBack()
+  await page.locator('button.history-row').first().waitFor()
+  for(const key of ['refs','xp','home','claim','home']){
+    await click(key)
+    await bounds('portrait '+key)
+  }
+  await page.locator('.dashboard').waitFor()
+  await page.setViewportSize({width:1440,height:900})
   await click('arena')
   await page.locator('.feed[data-live=true]').waitFor()
   await page.locator('.rr-strip .spark').nth(2).waitFor()
@@ -121,17 +138,22 @@ try{
   await shot('pool')
   await page.keyboard.press('Escape')
   await page.locator('.pool-popover').waitFor({state:'detached'})
-  for(const [width,height] of [[1920,1080],[1366,768],[1280,720],[1100,720],[1024,768],[393,852],[1440,900]]){
+  for(const [width,height] of [[1920,1080],[1366,768],[1280,720],[1100,720],[1099,720],[1024,768],[960,720],[959,900],[960,1170],[980,1900],[1024,1200],[393,852],[1440,900]]){
     await page.setViewportSize({width,height})
-    if(width<1100){
+    await page.locator('.zoom').waitFor({state:width<960?'detached':'visible'})
+    if(width<960){
       assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),'narrow viewport scrolls horizontally')
     }else await bounds('arena '+width)
     await shot('arena'+width)
-    if(width<1100){
+    if(width<960){
       assert.equal(await page.locator('.zoom').count(),0)
       continue
     }
     const left=await page.locator('.shell>.rr').boundingBox(),right=await page.locator('.predict-dock').boundingBox()
+    if(height>=1170){
+      assert.ok((await page.locator('.overview').boundingBox()).width>width*.85,'full-width chart at '+width)
+      assert.ok(left.y+left.height>=height-65,'portrait workspace height at '+width)
+    }
     assert.ok(Math.abs(left.y+left.height-right.y-right.height)<2,'bottom alignment at '+width)
     assert.ok((await page.locator('.predict').boundingBox()).y+48<=height,'action visible at '+width)
   }

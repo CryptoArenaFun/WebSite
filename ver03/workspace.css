@@ -1,4 +1,4 @@
-@media(min-width:1100px){
+@media(min-width:960px){
   :host{--margin:clamp(24px,3.333vw,56px);--edge:#304353}
   main .top,main .page-body .top{background:#131f2b;border:0;box-shadow:inset 0 -1px var(--edge)}
   main .top header,.page-body .layout{max-width:1600px;padding-inline:var(--margin)}
@@ -118,7 +118,7 @@
     .page-body .account-rounds .history-panel{padding-bottom:0}
   }
 }
-@media(min-width:1100px){
+@media(min-width:960px){
   .page-body .inspection .btn{flex:none;min-height:44px}
   .page-body .balances .controls .btn{white-space:nowrap;flex:none}
   .page-body .payouts>.stack:first-child{display:grid;grid-template-rows:minmax(320px,1fr) auto;min-height:0}
@@ -138,7 +138,7 @@
   .page-body .round-desk .candle>div{font-size:16px}
   .page-body .round-desk .candle{padding-block:8px}
 }
-@media(min-width:1100px){
+@media(min-width:960px){
   .page-body .payouts .payout-items{grid-template-columns:minmax(0,1fr);justify-content:stretch}
   .page-body .payouts .payment-rows .line{font-size:15px;min-height:72px}
   .page-body .payouts .payment-rows .line small{font-size:13px}
@@ -148,4 +148,70 @@
   .page-body .payouts .recent-claims .row+.row{margin-top:5px}
   .page-body .payouts .recent-claims .row{border-top:1px solid var(--line);min-height:42px}
   .page-body .layout .account-nav button:focus-visible,.page-body .layout button.history-row:focus-visible{outline:2px solid var(--blue);outline-offset:-2px}
+}
+@media (960px <= width < 1100px){
+  :host{--margin:20px}
+  .page-body .layout{grid-template-columns:164px minmax(0,1fr);gap:14px}
+  .page-body .account-nav{padding-inline:7px}
+  .page-body .account-nav h2{font-size:17px}
+  .page-body .account-nav footer{margin-inline:3px}
+  .page-body .account-nav footer button{font-size:12px;gap:4px;padding-inline:0;white-space:nowrap}
+  .page-body .layout .card{padding:14px}
+  .page-body .account-rounds .history-panel{padding-bottom:0}
+  .page-body .dashboard .balances{grid-template-columns:1.32fr 1fr}
+  .dashboard .funds-tile .heading h2{gap:6px}
+  .dashboard .funds-tile small{margin-left:37px}
+  .dashboard .currency-list,.dashboard .currency-list>div{gap:6px}
+  .dashboard .currency-list .link{font-size:12px}
+  .dashboard .claim-tile .row .btn{font-size:12px}
+  .page-body .breakdown{gap:12px}
+  .page-body .breakdown .meter{width:106px}
+  .page-body .round-desk{grid-template-columns:minmax(0,1fr) 312px}
+  .page-body .current-strip .live-stats{font-size:12px}
+  .account-rounds .history-row{font-size:13px}
+  .account-rounds .history-labels{font-size:12px}
+}
+@media(min-width:960px) and (min-height:1170px) and (max-aspect-ratio:9/10){
+  .page-body .layout{max-height:none;grid-template-columns:minmax(0,1fr);grid-template-rows:auto minmax(0,1fr);gap:24px}
+  .page-body .account-nav,.page-body .account-nav>div>div,.page-body .account-nav nav{
+    display:flex;flex-direction:row;align-items:center;gap:8px
+  }
+  .page-body .account-nav{padding:10px 14px}
+  .page-body .account-nav h2{margin:0 12px 0 0}
+  .page-body .account-nav nav{flex:1}
+  .page-body .account-nav nav button{flex:1;justify-content:center;gap:6px}
+  .page-body .account-nav footer{border:0;margin:0;padding:0}
+  .page-body .account-nav footer button{font-size:14px}
+  .page-body .dashboard .balances{grid-template-columns:1fr}
+  .page-body .dashboard{grid-template-rows:auto minmax(max-content,1.3fr) minmax(max-content,.8fr)}
+  .page-body .layout .dashboard .card{padding:clamp(24px,3dvh,48px)}
+  .page-body .dashboard .claim-tile,.page-body .dashboard .funds-tile{gap:14px}
+  .page-body .dashboard .claim-tile .heading{margin-bottom:0}
+  .page-body .dashboard .claim-tile .row .btn{font-size:16px}
+  .page-body .dashboard .breakdown{flex-direction:column;align-items:stretch}
+  .page-body .dashboard .meter{align-self:center;width:clamp(122px,11vh,210px)}
+  .page-body .dashboard .currency-list b{font-size:28px}
+  .page-body .dashboard .account-shortcut{justify-content:space-evenly}
+  .page-body .account-nav .tab-label{transform-origin:center}
+  .page-body .dashboard>section>.row{flex:none}
+  .page-body .dashboard>section:not(.balances){justify-content:space-evenly}
+  .page-body .account-rounds .history-row{min-height:62px;font-size:16px}
+  .page-body .account-rounds .history-labels{font-size:14px}
+  .page-body .round-desk{grid-template-columns:1fr;grid-template-rows:minmax(520px,1fr) auto}
+  .page-body .payouts>.stack:first-child{grid-template-rows:minmax(300px,1fr) auto}
+}
+@media(min-width:960px) and (min-height:1450px) and (max-aspect-ratio:9/10){
+  .page-body{--text:18px;--space:24px}
+  .page-body .title h1{font-size:32px}
+  .page-body .layout .card h2,.page-body .layout .card h3{font-size:21px}
+  .page-body .layout .card{padding:26px}
+  .page-body .account-nav nav button{font-size:17px}
+  .page-body .account-referrals{grid-template-columns:1fr;grid-template-rows:auto minmax(max-content,1fr) minmax(max-content,1fr)}
+  .page-body .account-referrals .breakdown{gap:54px}
+  .page-body .account-referrals .breakdown .meter{width:160px}
+  .page-body .account-referrals .breakdown button{min-height:55px}
+  .page-body .dashboard .currency-list .link,.page-body .dashboard .funds-tile small,
+  .page-body .dashboard .funds-tile .btn,.page-body .dashboard .account-shortcut .blue{font-size:16px}
+  .page-body .account-rounds .history-panel{padding-bottom:0}
+  .page-body .round-desk .row{min-height:40px}
 }

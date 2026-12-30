@@ -137,12 +137,12 @@ export function mount({logo,css,liveStart,openWallet,qr,shouldDismiss,afterTap=(
   const routes=navigation(window,capture,display,options)
   const tabKeys=Object.keys(tabs)
   // Rebuild only across the existing layout boundary. Keep route, filters and list state.
-  const desktop=window.matchMedia('(min-width: 960px)')
-  const studio=window.matchMedia(desktopQuery)
+  const desktop=window.matchMedia(desktopQuery)
+  const portraitDesk=window.matchMedia(desktopQuery+' and (min-height:1170px) and (max-aspect-ratio:9/10)')
   const inspector=window.matchMedia('(min-width: 1280px)')
   let inspect
   const resizeAccount=()=>{if(!inArena)render()}
-  studio.addEventListener('change',resizeAccount)
+  portraitDesk.addEventListener('change',()=>{if(page==='rounds'||page==='xp')resizeAccount()})
   inspector.addEventListener('change',()=>{if(page==='rounds')resizeAccount()})
   if(desktop.addEventListener)desktop.addEventListener('change',resizeAccount)
   else desktop.addListener(resizeAccount)
@@ -377,10 +377,10 @@ export function mount({logo,css,liveStart,openWallet,qr,shouldDismiss,afterTap=(
   const pageTitle=()=>desktop.matches&&tabs[page]?tabs[page]:pages[page]
   function surface(){
     const sub=!tabs[page]
-    const mainTitle=studio.matches&&page==='round'?'<h1>Round #'+id+'</h1>':
-      studio.matches&&page==='claim'?'<h1>Payouts</h1>':sub?'<h1>'+pages[page]+'</h1>':
+    const mainTitle=desktop.matches&&page==='round'?'<h1>Round #'+id+'</h1>':
+      desktop.matches&&page==='claim'?'<h1>Payouts</h1>':sub?'<h1>'+pages[page]+'</h1>':
       '<h1 class="mobile">My Account</h1><h1 class="desktop">'+pageTitle()+'</h1>'
-    const title=`<div class="title">${mainTitle}${sub&&studio.matches?tag(isSample()?'Preview · '+game.source:network.name):sub?tag(page==='round'?'#'+id:'Preview','fine'):tag(isSample()?'Preview · Binance Spot':'BNB Smart Chain','desktop sub')}</div>`
+    const title=`<div class="title">${mainTitle}${sub&&desktop.matches?tag(isSample()?'Preview · '+game.source:network.name):sub?tag(page==='round'?'#'+id:'Preview','fine'):tag(isSample()?'Preview · Binance Spot':'BNB Smart Chain','desktop sub')}</div>`
     const index=tabKeys.indexOf(page)
     const menu=sub?'':`<nav class="tabs" aria-label="Account">${Object.entries(tabs).map(([k,v])=>act(k,tabLabel(v)+(page===k?'<span class="tab-line"></span>':''),page===k?'tab-button on':'tab-button')).join('')}</nav>`
     const body=sub?content():`<div class="tab-area">${menu}<div class="pager" data-index="${index}"><div>${content()}</div></div></div>`
@@ -407,7 +407,18 @@ export function mount({logo,css,liveStart,openWallet,qr,shouldDismiss,afterTap=(
       const r=rounds.find(r=>String(r.t)===el.dataset.series)
       if(r)void drawHistory(el,r)
     }
-    if(desktop.matches)desktopGlide(main,previousTab)
+    if(desktop.matches){
+      desktopGlide(main,previousTab)
+      // The shared tab animation handles vertical travel and label scaling.
+      if(portraitDesk.matches&&previousTab&&!matchMedia('(prefers-reduced-motion: reduce)').matches&&
+         !document.documentElement.hasAttribute('data-still')){
+        const from=find('.account-nav nav [data-a="'+previousTab+'"]')
+        const active=find('.account-nav nav .on')
+        if(from&&active&&from!==active)active.querySelector('.tab-marker')?.animate?.(
+          {translate:[(from.offsetLeft-active.offsetLeft)+'px','0px']},
+          {duration:255,easing:'cubic-bezier(.33333,1,.66667,1)'})
+      }
+    }
     main.querySelector?.('.tabs .on')?.setAttribute('aria-current','page')
     fill()
     if(page==='rounds'||page==='round')updateLive()
@@ -505,17 +516,9 @@ export function mount({logo,css,liveStart,openWallet,qr,shouldDismiss,afterTap=(
     const items=rounds.filter(matches), winnings=items.filter(r=>r.status==='Won').length, losses=items.filter(r=>r.status==='Lost').length
     const played=winnings+losses, rate=played?winnings*100/played:0
     const pl=sum(items,'pl'), earned=sum(fees.filter(x=>matches(x)&&x.status!=='Pending'),'value')
-    const wide=desktop.matches
-    if(studio.matches)return dashboard({pl,earned,played,winnings,losses,rate})
-    const summary=card(heading('Earnings Summary',dates(true))+row('Rounds Profit/Loss',cash(pl,true),'myRounds')+row('Referral Earnings',cash(earned,true),'myFees')+'<hr>'+row('<h3>Total Profit/Loss</h3>',cash(pl+earned,true))+small(wide?'Before network fees':'Rounds + referrals · Before network fees')+(f.period==='All time'?'':small('Local · Wallet and claims show current totals')))
-    const perf=card(heading('Round Performance',act('myRounds',(wide?'View All ':'View all ')+arrow))+row('<b>'+played+' rounds</b>',played?num(rate)+'% win rate':'—')+`<div class="bar win"><i style="width:${rate}%"></i></div>`+row(act('outcome:Won','● '+winnings+' won','green'),act('outcome:Lost',losses+' lost ●','red'))+small('Wins and losses only'))
-    if(wide){
-      const referrals=act('refs',heading('<span class="align blue">'+icon('people')+'<span>My Referrals</span></span>',arrow)+
-        split(['3,500','Total referrals'],['1,200','Active in 30 days']),'card account-shortcut')
-      const level=act('xp',row('<span class="align">'+levels+'<span><b>Level '+rank+'</b>'+small(remaining)+'</span></span>',
-        tag(num(points,0)+' XP','blue'))+'<div class="bar"><i style="width:'+progress+'%"></i></div>','card account-shortcut')
-      return '<div class="account-overview">'+walletInfo()+summary+perf+referrals+level+'</div>'
-    }
+    if(desktop.matches)return dashboard({pl,earned,played,winnings,losses,rate})
+    const summary=card(heading('Earnings Summary',dates(true))+row('Rounds Profit/Loss',cash(pl,true),'myRounds')+row('Referral Earnings',cash(earned,true),'myFees')+'<hr>'+row('<h3>Total Profit/Loss</h3>',cash(pl+earned,true))+small('Rounds + referrals · Before network fees')+(f.period==='All time'?'':small('Local · Wallet and claims show current totals')))
+    const perf=card(heading('Round Performance',act('myRounds','View all '+arrow))+row('<b>'+played+' rounds</b>',played?num(rate)+'% win rate':'—')+`<div class="bar win"><i style="width:${rate}%"></i></div>`+row(act('outcome:Won','● '+winnings+' won','green'),act('outcome:Lost',losses+' lost ●','red'))+small('Wins and losses only'))
     return grid(summary+perf,card(act('refs',`<span class="align"><span class="bigicon blue">${icon('people')}</span><span><h3>My Referrals</h3>${small('3,500 total · 1,200 active in 30 days')}</span></span>${arrow}`,'row full'))+
       card(act('xp',row(`<span class="align">${levels}<span><h3>Level ${rank}</h3>${small(remaining)}</span></span>`,tag(num(points,0)+' XP','blue')+arrow)+'<div class="bar"><i style="width:'+progress+'%"></i></div>','full'))+
       (address?'':btn('connect','Connect wallet','full'))+act('privacy','Privacy & local data','link full'),
@@ -573,7 +576,7 @@ export function mount({logo,css,liveStart,openWallet,qr,shouldDismiss,afterTap=(
     return '<div class="history-tools"><h2>'+title+'</h2><div>'+icon('search')+
       search(placeholder)+'</div>'+filters+'</div>'
   }
-  const series=r=>r.close!=null&&r.open!=null&&studio.matches?'<div class="series" data-series="'+r.t+'"></div>':''
+  const series=r=>r.close!=null&&r.open!=null&&desktop.matches?'<div class="series" data-series="'+r.t+'"></div>':''
   function previewRound(r){
     const settled=r.close!=null, canceled=r.status==='Canceled'
     const result=settled?usd(r.entry+r.pl):canceled?usd(r.entry):'Pending'
@@ -664,7 +667,7 @@ export function mount({logo,css,liveStart,openWallet,qr,shouldDismiss,afterTap=(
     if(active)return grid(prices+pred,card(records+'<hr>'+pending))
     const status=due?card(row(won?'Claimable payout':'Refund due',cash(r.entry+r.pl))+'<hr>'+primary('single:'+r.id,won?'View Payout':'View Refund')):
       card(heading(r.claim||r.status)+(waiting?pending:'<p>'+(r.status==='Lost'?'The entry amount is included in rounds profit/loss.':'Credited to the practice balance.')+'</p>'+act('log','Claim History')))
-    if(studio.matches&&!waiting)return '<div class="round-desk">'+prices+stack(pred+card(records)+status)+'</div>'
+    if(desktop.matches&&!waiting)return '<div class="round-desk">'+prices+stack(pred+card(records)+status)+'</div>'
     return grid(prices+pred,card(records)+status)
   }
   function proof(which){
@@ -707,7 +710,7 @@ export function mount({logo,css,liveStart,openWallet,qr,shouldDismiss,afterTap=(
     const inviteCard=desktop.matches?'':card(heading('<span class="align"><span class="blue">'+icon('people')+'</span>Invite friends</span>',act('guide','How it works '+arrow))+
       inside('<span class="address">'+invite.slice(8)+'</span>')+'<div class="actions space">'+btn('copy:link','Copy link','primary')+btn('share','Share & QR')+'</div>')
     const wide=desktop.matches
-    const activity=studio.matches?'<div class="breakdown">'+ring(1200/35,'34.29%','Active','#475f72')+
+    const activity=desktop.matches?'<div class="breakdown">'+ring(1200/35,'34.29%','Active','#475f72')+
       '<div>'+row('Active',tag('1,200','green'),'filter:Active')+row('Inactive','2,300','filter:Inactive')+'</div></div>':
       '<div class="bar"><i style="width:34.29%;background:#00b781"></i></div>'+
       row(act('filter:Active','<i class="dot"></i>1,200 active'),act('filter:Inactive','<i class="dot off"></i>2,300 inactive'))
@@ -770,7 +773,7 @@ export function mount({logo,css,liveStart,openWallet,qr,shouldDismiss,afterTap=(
     const review=row('To wallet',short(example))+row('Est. network fee',gas)+'<hr>'+row('You receive',cash(total()))
     const submit=primary('all','Review Claim')
     const history=act('log','Claim History','link full')
-    if(studio.matches&&items.length){
+    if(desktop.matches&&items.length){
       const breakdown=card(heading('Claim Breakdown',tag(items.length+' sources'))+
         '<div class="payment-rows">'+items.map(x=>line(x.action,x.title,usd(x.value),x.desc)).join('')+
         '</div>'+btn('select','Choose Amounts','full'),'payout-items')
@@ -796,19 +799,22 @@ export function mount({logo,css,liveStart,openWallet,qr,shouldDismiss,afterTap=(
   }
   function level(){
     const history=heading('XP History',pick('activity',f.activity,true))
-    if(studio.matches)return '<div class="xp-desk">'+card(
+    if(desktop.matches)return '<div class="xp-desk">'+card(
       '<span class="align">'+levels+'<span><h2>Level '+rank+'</h2>'+small(remaining)+'</span></span>'+
       '<div>'+row('<h3>'+num(points,0)+' XP</h3>',tag(progress+'%','blue'))+
       '<div class="bar"><i style="width:'+progress+'%"></i></div><div class="mini"><span>'+num(rank*1000,0)+' XP</span><span>'+num((rank+1)*1000,0)+' XP</span></div></div>'+
       stack(btn('rules','XP Rules')+act('levels','View Levels '+arrow)),'xp-banner')+
       '<div class="card xp-list">'+heading('XP History',controls(resultCount+pick('activity',f.activity,true)))+output+'</div>'+
       small('XP tracks your level and has no cash value.')+'</div>'
-    return grid(history+(desktop.matches?row(tag('Activities'),resultCount):'')+output,
+    return grid(history+output,
       card(row('<span class="align">'+levels+'<span><h2>Level '+rank+'</h2>'+tag(num(points,0)+' XP','blue')+'</span></span>',btn('rules','XP rules','compact'))+
         '<div class="bar"><i style="width:'+progress+'%"></i></div><div class="mini"><span>'+num(rank*1000,0)+'</span><span>'+num((rank+1)*1000,0)+'</span></div>'+row(remaining,tag(progress+'%','blue'),'levels'))+
       '<p class="center">XP tracks your level and has no cash value.</p>').replace('class="grid"','class="grid rounds"')
   }
-  const batchSize=()=>page==='list'?25:page==='rounds'&&desktop.matches?7:10
+  const batchSize=()=>{
+    if(portraitDesk.matches&&(page==='rounds'||page==='xp'))return 24
+    return page==='list'?25:page==='rounds'&&desktop.matches?7:10
+  }
   function fill(scope=root,append=false){
     const out=scope.querySelector('#results')
     if(!out)return
@@ -833,7 +839,7 @@ export function mount({logo,css,liveStart,openWallet,qr,shouldDismiss,afterTap=(
     }else{
       items=xp.filter(x=>f.activity==='All activity'||(f.activity==='Rounds'?x.round:f.activity==='Invites'?x.person!=null:!x.value))
       draw=x=>line('activity:'+xp.indexOf(x),x.title,tag((x.value?'+':'')+x.value+' XP',x.value?'blue':'sub'),x.round?'#'+x.round:name(people[x.person]),date(x.t))
-      if(studio.matches){
+      if(desktop.matches){
         summary='<div class="xp-line sub"><span>Activity</span><span>Round / Referral</span><span>Date</span><span>Earned</span></div>'
         draw=x=>act('activity:'+xp.indexOf(x),'<span class="align">'+tag(icon(x.round?'clock':'people'),'tile-icon')+x.title+'</span><span>'+
           (x.round?'#'+x.round:name(people[x.person]))+'</span><span>'+date(x.t)+'</span>'+

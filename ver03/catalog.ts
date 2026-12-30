@@ -22,4 +22,4 @@ export const network = networks[active.network];
 export const profile = 'ca.ver03.' + network.id + '.' + game.id;
 export const seriesURL = game.feed + '?symbol=' + game.symbol;
 export const candlesURL = seriesURL + '&interval=' + game.candle;
-export const desktopQuery = '(min-width: 1100px)';
+export const desktopQuery = '(min-width: 960px)';
