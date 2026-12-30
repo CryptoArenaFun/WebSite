@@ -91,7 +91,9 @@ export function startLiveChart(start: number, el: Elements, quote: (q: Quote) =>
   let socket: WebSocket | undefined;
   let bootstrap: AbortController | undefined;
   let failures = 0;
-  const staleMs = 5000, deadlineMs = 10000;
+  const staleMs = 5000, deadlineMs = 6500;
+  let hiddenAt = 0, historyTimer = 0;
+  let buffered: {time: number; value: number} | undefined;
   let tickGrid: TickGrid | undefined;
   let tickGridUpdated = -Infinity;
   let receivedAt = 0, messageCount = 0, priceChanges = 0, feedState = "";
@@ -102,9 +104,11 @@ export function startLiveChart(start: number, el: Elements, quote: (q: Quote) =>
     // Only reveal a live chart after a frame and matching quote are ready.
     if (value !== "Live") { livePublished = false; status(value); }
   };
-  // Own one history request or socket. A stalled close must never gate the next attempt.
+  // A stream and its concurrent history request belong to one round and attempt.
   function releaseFeed() {
     window.clearTimeout(retry); retry = 0;
+    window.clearTimeout(historyTimer);
+    buffered = undefined;
     bootstrap?.abort();
     bootstrap = undefined;
     if (socket) {
@@ -115,6 +119,7 @@ export function startLiveChart(start: number, el: Elements, quote: (q: Quote) =>
   }
   const offline = () => {
     if (abort.signal.aborted) return;
+    failures = 0;
     releaseFeed();
     reportStatus("Reconnecting");
   };
@@ -123,16 +128,21 @@ export function startLiveChart(start: number, el: Elements, quote: (q: Quote) =>
     socket?.readyState === WebSocket.OPEN && performance.now()-receivedAt < staleMs &&
     lastTrade >= exchangeNow()-staleMs ? start * 1000 : undefined;
   currentTrade = trade;
-  const suspend = () => { suspended = true; };
+  const suspend = () => {
+    if (!suspended) hiddenAt = Date.now();
+    suspended = true;
+  };
   const resume = () => {
     if (abort.signal.aborted) return;
     if (document.hidden) return suspend();
     // A cached Live frame is not proof of connectivity after waking up.
     if (suspended && feedState === "Live") reportStatus("Waiting");
+    // Some mobile monotonic clocks pause during device sleep.
+    const slept = suspended && Date.now() - hiddenAt >= staleMs;
     suspended = false;
     if (!navigator.onLine) return offline();
-    if (bootstrap) return;
-    if (socket && socket.readyState <= WebSocket.OPEN && performance.now() - receivedAt < staleMs) return;
+    if (!slept && socket && socket.readyState <= WebSocket.OPEN && performance.now() - receivedAt < staleMs) return;
+    failures = 0;
     releaseFeed();
     void connect();
   };
@@ -146,13 +156,13 @@ export function startLiveChart(start: number, el: Elements, quote: (q: Quote) =>
     if (abort.signal.aborted) return;
     // A mobile browser may miss both network events while suspended. Use
     // the existing timer to recover an idle feed without bypassing backoff.
-    if (!document.hidden) {
-      if (!navigator.onLine) {
-        if (socket || bootstrap || retry) offline();
-        return;
-      }
-      if (!socket && !bootstrap && !retry) void connect();
+    if (document.hidden) return;
+    if (suspended) return resume();
+    if (!navigator.onLine) {
+      if (socket || bootstrap || retry) offline();
+      return;
     }
+    if (!socket && !bootstrap && !retry) void connect();
     canvas.dataset.streamMessages = String(messageCount);
     canvas.dataset.priceChanges = String(priceChanges);
     canvas.dataset.lastTradeTime = String(lastTrade);
@@ -331,39 +341,115 @@ export function startLiveChart(start: number, el: Elements, quote: (q: Quote) =>
     if (abort.signal.aborted) return;
     releaseFeed();
     reportStatus("Reconnecting");
-    if (!navigator.onLine) return;
-    const delay = Math.min(15000, 1000 * 2 ** Math.min(failures++, 4));
-    retry = window.setTimeout(() => { retry = 0; void connect(); }, delay);
+    if (document.hidden || !navigator.onLine) return;
+    const delay = Math.min(8000, 500 * 2 ** Math.min(failures++, 4));
+    retry = window.setTimeout(() => { retry = 0; connect(); }, delay);
   }
-  async function connect() {
-    if (abort.signal.aborted || bootstrap || socket) return;
+
+  function accept(time: number, value: number) {
+    if (time < lastTrade || time < exchangeNow() - staleMs) return;
+    // Never use a trade as the opening price. Hold only the newest trade
+    // while this round is still being verified, and recheck it on release.
+    if (targetOpen === undefined) {
+      if (!buffered || time >= buffered.time) buffered = {time, value};
+      return;
+    }
+    receivedAt = performance.now(); failures = 0; messageCount++;
+    if (value !== raw) priceChanges++;
+    lastTrade = time; raw = value; smoothed = ema(smoothed, raw);
+    const wasLive = feedState === "Live";
+    reportStatus("Live");
+    low = Math.min(low, raw); high = Math.max(high, raw);
+    // Never extrapolate the frozen clock across a network outage.
+    const stamp = performance.now();
+    // Continue ingesting and sampling while the canvas is off screen.
+    if(!visible || document.hidden){
+      tip=smoothed;
+      const sample={time:time/1000,value:tip};
+      direction=recordMotion(points,previousSample,sample,direction);
+      previousSample=sample;
+      if (!document.hidden && stamp-lastPublish>=250 && raw!==published){
+        quote({start,target,targetOpen:targetOpen!,price:raw});published=raw;lastPublish=stamp;
+      }
+    } else if(!wasLive)wake();
+    clock = Math.max(wasLive ? clock + (stamp - clockAt) / 1000 : visibleEnd, time / 1000); clockAt = stamp;
+  }
+
+  function connect() {
+    if (abort.signal.aborted || socket || bootstrap || document.hidden) return;
     if (!navigator.onLine) return offline();
     reportStatus(feedState === "Reconnecting" || !firstPaint ? "Reconnecting" : "Connecting");
+    try {
+      const stream = new WebSocket("wss://data-stream.binance.vision/ws/btcusdt@aggTrade");
+      socket = stream;
+      receivedAt = performance.now();
+      stream.onmessage = event => {
+        if (socket !== stream) return;
+        try {
+          const trade = JSON.parse(event.data), value = Number(trade.p), time = Number(trade.T);
+          if (trade.e !== "aggTrade" || trade.s !== "BTCUSDT" || !Number.isFinite(time) || !Number.isFinite(value) || value <= 0 ||
+              time < start * 1000 || time >= (start + 900) * 1000 || time > exchangeNow() + staleMs) return;
+          accept(time, value);
+        } catch { /* Ignore malformed messages. */ }
+      };
+      stream.onerror = stream.onclose = () => { if (socket === stream) reconnect(); };
+      void history(stream);
+    } catch { reconnect(); }
+  }
+
+  async function history(stream: WebSocket, attempt = 0) {
+    if (socket !== stream || bootstrap) return;
+    // Only cold starts need the official opening candle. For an already
+    // verified round, backfill the missing interval without blocking trades.
+    const warm = targetOpen !== undefined;
+    const cutoff = Math.min(exchangeNow(), (start + 900) * 1000 - 1);
     const requestAbort = new AbortController();
     bootstrap = requestAbort;
-    const fetchTimeout = window.setTimeout(() => {
-      if (bootstrap === requestAbort) reconnect();
-    }, 12000);
+    const failed = () => {
+      if (bootstrap !== requestAbort) return;
+      bootstrap = undefined;
+      requestAbort.abort();
+      if (!warm) return reconnect();
+      if (attempt < 2) historyTimer = window.setTimeout(() => void history(stream, attempt+1), 2000 * (attempt+1));
+    };
+    const fetchTimeout = window.setTimeout(failed, 5000);
     try {
       const url = "https://data-api.binance.vision/api/v3/klines?symbol=BTCUSDT&startTime=" + start * 1000 + "&endTime=" + ((start + 900) * 1000 - 1);
-      const responses = await Promise.all([
-        fetch(url + "&interval=1s&limit=900", { signal: requestAbort.signal, cache:"no-store" }),
-        fetch(url + "&interval=15m&limit=1", { signal: requestAbort.signal, cache:"no-store" }),
-      ]);
-      if (responses.some(r => !r.ok)) throw new Error("Market data unavailable");
-      const [candles, rounds]: [Candle[], Candle[]] = await Promise.all([responses[0].json(), responses[1].json()]);
-      if (bootstrap !== requestAbort) return;
-      const opening = rounds[0];
-      const openPrice = Number(opening?.[1]);
-      if (!opening || opening[0] !== start * 1000 || typeof opening[1] !== "string" ||
-          !Number.isFinite(openPrice) || openPrice <= 0) throw new Error("Missing round open");
-      // A reconnect must not silently replace this round's official opening price.
-      if (targetOpen !== undefined && Number(targetOpen) !== openPrice) throw new Error("Round open changed");
-      const snapshot = Math.min((start + 900) * 1000 - 1, exchangeNow());
+      const load = async (interval: string, limit: number): Promise<Candle[]> => {
+        const response = await fetch(url + "&interval=" + interval + "&limit=" + limit, {signal:requestAbort.signal, cache:"no-store"});
+        if (!response.ok) throw new Error("Market data unavailable");
+        return response.json();
+      };
+      const [candles, rounds] = await Promise.all([load("1s",900), warm ? undefined : load("15m",1)]);
+      if (bootstrap !== requestAbort || socket !== stream) return;
+      const snapshot = warm ? cutoff : Math.min((start + 900) * 1000 - 1, exchangeNow());
       const valid = candles.filter(c => c[0] >= start * 1000 && c[0] < (start + 900) * 1000 && c[0] <= snapshot)
         .sort((a, b) => a[0] - b[0]);
       if (!valid.length) throw new Error("Waiting for one-second history");
       if (valid.some(c => [c[2], c[3], c[4]].some(v => !Number.isFinite(Number(v)) || Number(v) <= 0))) throw new Error("Invalid history");
+      if (warm) {
+        // Preserve the live tail and never rewind price, clock or freshness.
+        const restored: Point[] = [{time:start, value:target}];
+        let value = target;
+        for (const candle of valid) {
+          const time = (candle[0] + 999) / 1000;
+          if (time > cutoff / 1000 || time <= restored[restored.length-1].time) continue;
+          value = ema(value, Number(candle[4]));
+          appendKeyframe(restored, {time, value});
+          low = Math.min(low, Number(candle[3])); high = Math.max(high, Number(candle[2]));
+        }
+        const end = restored[restored.length-1].time;
+        if (end > start) {
+          points = restored.concat(points.filter(point => point.time > end));
+          previousSample = undefined; direction = 0; fixed = new Path2D(); committed = 0;
+          wake();
+        }
+        return;
+      }
+      const opening = rounds?.[0];
+      const openPrice = Number(opening?.[1]);
+      if (!opening || opening[0] !== start * 1000 || typeof opening[1] !== "string" ||
+          !Number.isFinite(openPrice) || openPrice <= 0) throw new Error("Missing round open");
       targetOpen ??= opening[1]; target = openPrice;
       low = Math.min(target, ...valid.map(c => Number(c[3]))); high = Math.max(target, ...valid.map(c => Number(c[2])));
       // The exact 15-minute Open is the immutable first point, never EMA-smoothed.
@@ -382,39 +468,10 @@ export function startLiveChart(start: number, el: Elements, quote: (q: Quote) =>
       const range = paddedRange(low, high); minY = range.min; maxY = range.max;
       previousSample = undefined; direction = 0; paintedMode = undefined; fixed=new Path2D();committed=0;
       wake();
-      const stream = new WebSocket("wss://data-stream.binance.vision/ws/btcusdt@aggTrade");
-      socket = stream;
-      receivedAt = performance.now();
-      stream.onmessage = event => {
-        if (socket !== stream) return;
-        try {
-          const trade = JSON.parse(event.data), value = Number(trade.p), time = Number(trade.T);
-          if (trade.e !== "aggTrade" || trade.s !== "BTCUSDT" || !Number.isFinite(time) || !Number.isFinite(value) || value <= 0 || time < lastTrade || time < start * 1000 || time >= (start + 900) * 1000) return;
-          // Ignore buffered pre-sleep trades until the stream catches up.
-          if (time < exchangeNow() - staleMs) return;
-          receivedAt = performance.now(); failures = 0; messageCount++;
-          if (value !== raw) priceChanges++;
-          lastTrade = time; raw = value; smoothed = ema(smoothed, raw);
-          const wasLive = feedState === "Live";
-          reportStatus("Live");
-          low = Math.min(low, raw); high = Math.max(high, raw);
-          // Never extrapolate the frozen clock across a network outage.
-          const stamp = performance.now();
-          // Continue ingesting and sampling while the canvas is off screen.
-          if(!visible || document.hidden){
-            tip=smoothed;
-            const sample={time:time/1000,value:tip};
-            direction=recordMotion(points,previousSample,sample,direction);
-            previousSample=sample;
-            if (!document.hidden && stamp-lastPublish>=250 && raw!==published){
-              quote({start,target,targetOpen:targetOpen!,price:raw});published=raw;lastPublish=stamp;
-            }
-          } else if(!wasLive)wake();
-          clock = Math.max(wasLive ? clock + (stamp - clockAt) / 1000 : visibleEnd, time / 1000); clockAt = stamp;
-        } catch { /* Ignore malformed messages. */ }
-      };
-      stream.onerror = stream.onclose = () => { if (socket === stream) reconnect(); };
-    } catch { if (bootstrap === requestAbort) reconnect(); }
+      const pending = buffered;
+      buffered = undefined;
+      if (pending && stream.readyState === WebSocket.OPEN) accept(pending.time, pending.value);
+    } catch { failed(); }
     finally {
       window.clearTimeout(fetchTimeout);
       if (bootstrap === requestAbort) bootstrap = undefined;
