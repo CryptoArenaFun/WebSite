@@ -172,13 +172,6 @@ const Market = memo(function Market({start,participant,onLive}:Round) {
     </section>;
 });
 
-const wide = matchMedia('(min-width:960px)');
-function watchLayout(update: () => void) {
-  wide.addEventListener('change',update);
-  return () => wide.removeEventListener('change',update);
-}
-const wideScreen = () => wide.matches;
-
 // On shortened charts the badge is still full size. The chart writes both
 // coordinates in pixels relative to the same origin. Read only inline values
 // on a price update to avoid forcing layout in the chart's paint loop.
@@ -309,10 +302,9 @@ export function App() {
   const side = queued ? (queued.side==='Up' ? 'UP' : 'DOWN') : selectedSide;
   const availableBalance = book ? (book.ready ? book.balance()/100 : 0) : known ? Number(known.usdt / 10n**BigInt(network.decimals-2)) / 100 : 0;
   const availableText = book ? (book.ready ? ticks.format(availableBalance) : '—') : known ? formatUnits(known.usdt,2) : '—';
-  const desktop = useSyncExternalStore(watchLayout,wideScreen);
   const large=useSyncExternalStore(watchDesk,isDesk);
   const [poolPreference,setPoolPreference] = useState<boolean>();
-  const expanded = poolPreference ?? !desktop;
+  const expanded = poolPreference ?? !large;
   const [dialog,setDialog] = useState<'help'|'notifications'|'payout'|'profit'|'pool'|null>(null);
   const info = useRef<HTMLDialogElement>(null);
   const opener = useRef<HTMLButtonElement>(null);

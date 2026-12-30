@@ -1,5 +1,5 @@
 .round-timer .desk-only,.rr .spark {display:none}
-@media(min-width:1100px){
+@media(min-width:960px){
   :root {font-size:10px;scroll-padding-bottom:16px}
   #root .shell[data-version]{
     --gutter:clamp(20px,1.8vw,26px);
@@ -123,7 +123,7 @@
     #root .metrics .current-metric strong{font-size:23px}
   }
 }
-@media(min-width:1100px){
+@media(min-width:960px){
   #root .market>*{position:static;inset:auto}
   #root .market .feed{max-width:none;white-space:nowrap}
   #root .overview .metrics{background:none;border:0}
@@ -152,7 +152,7 @@
     #root .rr-strip button{padding-inline:10px}
   }
 }
-@media(min-width:1100px){
+@media(min-width:960px){
   #root .choices b .icon{margin-right:4px}
   #root .plot .price-badge{background:#1cd8a3;color:#0c1d26}
   #root .timing>div:first-child span{display:flex;align-items:center;gap:8px}
@@ -166,5 +166,70 @@
   @media(max-width:1340px){
     #root .prediction .payout-row .estimate-info{font-size:13px}
     #root .payout-row strong{font-size:15px}
+  }
+}
+
+/* A compact two-column workspace still uses the full set of desktop tools. */
+@media (960px <= width < 1100px){
+  #root .shell[data-version]{
+    --gutter:16px;column-gap:14px;padding-inline:20px;
+    grid-template-columns:minmax(0,1fr) clamp(362px,37.5vw,400px)
+  }
+  #root .market{gap:9px}
+  #root .market .bitcoin{width:39px;height:39px}
+  #root .market p{font-size:12px}
+  #root .metrics .current-metric strong{gap:5px;font-size:21px}
+  #root .metrics .change{font-size:11px;padding:4px 5px}
+  #root .metrics>div>span{font-size:12px}
+  #root .shell[data-version]>.rr{padding-inline:16px}
+  #root .rr-strip small{font-size:13px}
+  #root .rr-strip button{padding-inline:8px}
+  #root .section-title .help-link{font-size:13px}
+  #root .prediction .payout-row .estimate-info{font-size:12px}
+  #root .prediction .choices span{font-size:12px}
+  #root .timing{padding-inline:12px}
+  #root .timing strong{font-size:21px}
+  #root .prediction .payout-with-multiplier{gap:5px}
+}
+/* Give a tall desktop viewport a full-width plot. Keep the entry action
+   anchored to its form, even when the percentage editor expands. */
+@media (min-width:960px) and (min-height:1170px) and (max-aspect-ratio:9/10){
+  #root .shell[data-version]{
+    --gutter:clamp(22px,2.4vw,32px);
+    --lower:clamp(650px,46dvh,980px);
+    min-height:calc(100dvh - 76px);column-gap:20px;
+    grid-template-columns:minmax(0,1fr) minmax(478px,55%);
+    grid-template-rows:minmax(390px,1fr) 20px minmax(calc(var(--lower) - 142px),auto) minmax(142px,max-content)
+  }
+  #root .shell[data-version]>.overview{grid-area:1/1/2/-1}
+  #root .shell[data-version]>.prediction{grid-area:3/2;gap:12px}
+  #root .shell[data-version]>.predict-dock{grid-area:4/2;min-height:142px}
+  #root .shell[data-version]>.rr{grid-area:3/1/5/2;justify-content:flex-start;padding:var(--gutter);gap:18px}
+  #root .shell .rr .rr-strip{grid-template-columns:1fr;grid-template-rows:repeat(3,minmax(0,1fr));flex:1 1 0;min-height:0}
+  #root .shell .rr-strip button{padding:18px 0;border:0;border-top:var(--edge);grid-template-columns:1fr auto;grid-template-rows:auto 1fr;gap:14px}
+  #root .rr-strip button small{font-size:17px}
+  #root .rr-strip button b{grid-area:1/2;font-size:19px;justify-self:end}
+  #root .rr-strip button .spark{grid-area:2/1/3/3;width:100%;height:100%;max-height:172px;min-height:0;contain:size}
+  #root .market h1,#root .section-title h2,#root .rr>header h2{font-size:23px}
+  #root .market .bitcoin{width:50px;height:50px}
+  #root .market p,#root .market .feed,#root .section-title .help-link,#root .rr>header button{font-size:16px}
+  #root .metrics .current-metric strong{font-size:34px;gap:12px}
+  #root .metrics .change{font-size:15px;padding:5px 9px}
+  #root .metrics>div>span{font-size:16px}
+  #root .overview .metrics strong:not(.current-metric strong){font-size:27px}
+  #root .round-timer .dial{display:grid}
+  #root .overview .metrics .round-timer{grid-template-columns:auto auto}
+  #root .prediction .choices span,#root .amount-label span,#root .timing span,#root .predict-dock .network-note{font-size:15px}
+  #root .timing strong{font-size:26px}
+  #root .prediction .payout-row .estimate-info{font-size:15px}
+  #root .prediction .payout-row strong,#root .pool .pool-heading,#root .amount-label label{font-size:17px}
+  #root .predict-actions .predict{font-size:21px;height:62px}
+  @media(max-height:1450px){
+    #root .shell[data-version]{padding-block:14px;--gutter:18px}
+    #root .market{min-height:80px}
+    #root .overview .metrics{height:90px}
+    #root .prediction .choices{height:78px}
+    #root .timing{padding-block:10px}
+    #root .shell[data-version]>.prediction{gap:8px}
   }
 }
