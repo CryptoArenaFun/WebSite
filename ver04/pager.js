@@ -37,21 +37,29 @@ export function desktopGlide(main,previous){
 
 // Prepare one adjacent pane per idle period. A cold gesture still works synchronously.
 export function pager(main,dialog,keys,preview,commit,suppress,back,previous){
-  let drag,run,pending=false
+  let drag,run,pending=false,paused=false
   function prepare(retries=2){
-    if(pending||window.innerWidth>=960||quiet())return
+    if(pending)return
+    paused=false
+    if(window.innerWidth>=960||quiet())return
     pending=true
     const build=deadline=>{
       pending=false
-      if(run||drag||dialog.open||document.hidden||window.innerWidth>=960||window.scrollY||quiet())return
+      if(run||window.innerWidth>=960||quiet())return
       const view=main.querySelector('.pager')
-      if(!view||main.querySelector('input:focus,textarea:focus'))return
+      if(!view)return
+      // Retry from the corresponding UI event, never poll during interaction.
+      if(drag||dialog.open||document.hidden||window.scrollY||main.querySelector('input:focus,textarea:focus')){
+        paused=true
+        return
+      }
       const i=Number(view.dataset.index)
       const missing=[keys[i+1],keys[i-1]].filter(key=>key&&!view.querySelector('[data-prepared][data-page="'+key+'"]'))
       if(!missing.length)return
       // Avoid polling indefinitely on busy or high-refresh displays.
-      if(deadline&&deadline.timeRemaining()<6){
+      if(deadline&&!deadline.didTimeout&&deadline.timeRemaining()<6){
         if(retries)prepare(retries-1)
+        else paused=true
         return
       }
       const pane=preview(missing[0],false,true)
@@ -60,7 +68,9 @@ export function pager(main,dialog,keys,preview,commit,suppress,back,previous){
       if(missing.length>1)prepare()
     }
     setTimeout(()=>{
-      if(window.requestIdleCallback)window.requestIdleCallback(build)
+      // Some engines stop offering idle periods after touchcancel. A timed-out
+      // callback still has to pass all of the interaction and visibility checks.
+      if(window.requestIdleCallback)window.requestIdleCallback(build,{timeout:500})
       else build()
     },60)
   }
@@ -278,6 +288,11 @@ export function pager(main,dialog,keys,preview,commit,suppress,back,previous){
     if(!detail&&!e.target.closest('.tab-area'))return
     drag={detail,touch:e.pointerType==='touch',id:e.pointerId,x:e.clientX,y:e.clientY,last:e.clientX,at:e.timeStamp,speed:0}
   })
+  // Firefox may start selecting the incoming text even after pointer capture.
+  // Leave native selection alone until a horizontal gesture has actually won.
+  main.addEventListener('selectstart',e=>{
+    if(drag&&run&&!drag.touch)e.preventDefault()
+  })
   // A native horizontal fling can consume the next independent tap. Only
   // claim moves after this pager has locked a single-finger horizontal drag.
   main.addEventListener('touchmove',e=>{
@@ -306,7 +321,27 @@ export function pager(main,dialog,keys,preview,commit,suppress,back,previous){
     drag=null
     if(run)settle(!!run.other&&(!d.detail||d.last>d.x)&&swipeCommit(d.last-d.x,run.width,d.speed,e.timeStamp-d.at,name!=='pointerup'))
   })
-  window.addEventListener('blur',()=>{if(drag)reset()})
+  function resumePreparation(){
+    if(paused&&!drag&&!run&&!dialog.open&&!document.hidden&&!window.scrollY)prepare()
+  }
+  // An app switch can interrupt a drag without pointercancel or blur. Discard
+  // only an unfinished gesture. Never undo an accepted visit or pending Back.
+  function interrupt(){
+    if(drag)reset()
+  }
+  window.addEventListener('blur',interrupt)
+  window.addEventListener('pagehide',interrupt)
+  document.addEventListener('visibilitychange',()=>{
+    if(document.hidden)interrupt()
+    else resumePreparation()
+  })
+  window.addEventListener('pageshow',resumePreparation)
+  window.addEventListener('focus',resumePreparation)
+  window.addEventListener('scroll',resumePreparation,{passive:true})
+  window.addEventListener('pointerup',resumePreparation)
+  window.addEventListener('pointercancel',resumePreparation)
+  main.addEventListener('focusout',resumePreparation)
+  dialog.addEventListener('close',resumePreparation)
   window.addEventListener('resize',()=>{if(run&&run.width!==run.view.offsetWidth)reset()})
   return {reset,returning,prepare,defer(fn){
     if(!run)return false
