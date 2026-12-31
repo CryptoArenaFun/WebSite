@@ -98,7 +98,9 @@ try{
     }
     const finish=async candidate=>{
       await touch('touchEnd')
-      await wait(380)
+      // Wait for animation cleanup even on a busy test host. The separate
+      // first-tap checks below still touch controls during the animation.
+      await page.locator('.moving,.neighbour').first().waitFor({state:'detached',timeout:1500})
       assert.equal(await panel.locator(':scope > div:not([data-prepared])').count(),1)
       assert.ok(await panel.locator('[data-prepared]').count()<=2)
       assert.ok(await visible.evaluate(n=>!n.hasAttribute('inert')&&!n.hasAttribute('aria-hidden')&&!n.hasAttribute('data-page')))
@@ -131,6 +133,48 @@ try{
     await touch('touchCancel')
     await wait(400)
     assert.equal(await aborted.evaluate(n=>n.isConnected),false)
+    assert.equal(await page.evaluate(()=>history.length),before)
+    assert.equal(await page.locator('.tabs .on').getAttribute('data-a'),'home')
+    await staged.waitFor({state:'attached'})
+    // Selecting text must still work outside a locked mouse drag.
+    const selectionAllowed=()=>panel.evaluate(n=>n.dispatchEvent(new Event('selectstart',{bubbles:true,cancelable:true})))
+    assert.equal(await selectionAllowed(),true)
+    await page.mouse.move(315,345)
+    await page.mouse.down()
+    await page.mouse.move(175,345,{steps:4})
+    assert.equal(await selectionAllowed(),false)
+    await page.mouse.move(313,345)
+    await wait(140)
+    await page.mouse.up()
+    await wait(350)
+    assert.equal(await selectionAllowed(),true)
+    assert.equal(await page.locator('.tabs .on').getAttribute('data-a'),'home')
+    // Backgrounding can arrive without blur or pointercancel. A late release
+    // must not finish that gesture or add a history entry. Hold the next idle
+    // callback until the page is hidden so the resume path is deterministic.
+    await staged.waitFor({state:'attached'})
+    const interrupted=await begin()
+    await page.evaluate(()=>{
+      window.oldIdle=window.requestIdleCallback
+      window.requestIdleCallback=fn=>{window.deferredPane=fn;return 1}
+      Object.defineProperty(document,'hidden',{value:true,configurable:true})
+      document.dispatchEvent(new Event('visibilitychange'))
+    })
+    await page.waitForFunction(()=>!!window.deferredPane)
+    await page.evaluate(()=>{
+      window.requestIdleCallback=window.oldIdle
+      window.deferredPane({timeRemaining:()=>25})
+      delete window.oldIdle
+      delete window.deferredPane
+    })
+    assert.equal(await interrupted.evaluate(n=>n.isConnected),false)
+    assert.equal(await page.locator('.moving,.neighbour,[data-prepared]').count(),0)
+    await page.evaluate(()=>{
+      delete document.hidden
+      document.dispatchEvent(new Event('visibilitychange'))
+    })
+    await touch('touchEnd')
+    await staged.waitFor({state:'attached'})
     assert.equal(await page.evaluate(()=>history.length),before)
     assert.equal(await page.locator('.tabs .on').getAttribute('data-a'),'home')
     // Move the simulated exchange forward one candle while the finger is down.
